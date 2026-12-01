@@ -1,0 +1,180 @@
+import { createServer } from 'node:http';
+import { randomBytes } from 'node:crypto';
+import { pathToFileURL } from 'node:url';
+import { validHash, verifyPassword } from './password.mjs';
+
+const MAX_BODY = 256 * 1024;
+const TEACHER_TTL = 8 * 60 * 60 * 1000, STUDENT_TTL = 12 * 60 * 60 * 1000;
+const SLIDE_KEYS = new Set(['section','title','sub','kind','main','caption','take','img','code','step','count',
+  'cards','heads','rows','phases','label','points','formula','left','right','leftLabel','rightLabel']);
+const PRIVATE_KEYS = new Set(['notes','phaseNotes','legacyNneApiPhaseNotes','password','token','__proto__','constructor','prototype']);
+
+function clean(value, depth = 0, budget = { remaining: 16000 }) {
+  if (--budget.remaining < 0 || depth > 12) throw new Error('장면 데이터가 너무 큽니다.');
+  if (value === null || typeof value === 'boolean') return value;
+  if (typeof value === 'number') { if (!Number.isFinite(value)) throw new Error('숫자 형식 오류'); return value; }
+  if (typeof value === 'string') { if (value.length > 65536) throw new Error('문자열 길이 오류'); return value; }
+  if (Array.isArray(value)) return value.map(item => clean(item, depth + 1, budget));
+  if (!value || typeof value !== 'object') throw new Error('장면 형식 오류');
+  return Object.fromEntries(Object.entries(value).filter(([key]) => !PRIVATE_KEYS.has(key))
+    .map(([key, item]) => [key, clean(item, depth + 1, budget)]));
+}
+export function normalizePacket(packet) {
+  if (!packet || !Number.isInteger(packet.index) || packet.index < 0 || packet.index > 999)
+    throw new Error('장면 번호 오류');
+  if (!packet.slide || typeof packet.slide !== 'object' || Array.isArray(packet.slide) ||
+      typeof packet.slide.kind !== 'string' || !/^\d{2}$/.test(packet.slide.step || '') ||
+      !packet.state || typeof packet.state !== 'object' || Array.isArray(packet.state)) throw new Error('장면 형식 오류');
+  const slide = Object.fromEntries(Object.entries(packet.slide).filter(([key]) => SLIDE_KEYS.has(key)));
+  const links = (Array.isArray(packet.links) ? packet.links : []).slice(0, 10).map(link => {
+    const url = new URL(link.url);
+    if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || url.href.length > 2048)
+      throw new Error('링크는 HTTP/HTTPS 주소만 사용할 수 있습니다.');
+    return { label: String(link.label || url.hostname).slice(0, 100), url: url.href };
+  });
+  // The server owns revisions and only retains the currently published scene.
+  return clean({ index: packet.index, blackout: packet.blackout === true, slide, state: packet.state,
+    protocol: 5, version: '0.11.22', links });
+}
+
+export function createLectureServer(config = {}) {
+  const teacherId = config.teacherId ?? process.env.TEACHER_ID ?? '';
+  const passwordHash = config.passwordHash ?? process.env.TEACHER_PASSWORD_HASH ?? '';
+  const allowedOrigin = config.allowedOrigin ?? process.env.ALLOWED_ORIGIN ?? '';
+  const now = config.now ?? Date.now;
+  const leaseMs = config.leaseMs ?? 45000;
+  let validOrigin = false;
+  try { const u = new URL(allowedOrigin); validOrigin = u.origin === allowedOrigin &&
+    (u.protocol === 'https:' || u.protocol === 'http:' && ['localhost','127.0.0.1'].includes(u.hostname)); } catch {}
+  const configured = teacherId.length > 0 && teacherId.length <= 100 && validHash(passwordHash) && validOrigin;
+  const sessions = new Map(), streams = new Map(), buckets = new Map();
+  let revision = 0, current = null, publisher = null, lastHeartbeat = 0;
+  const envelope = () => ({ revision, active: current !== null, packet: current });
+  function sendEvent(response, data) {
+    if (response.destroyed || response.writableEnded) { streams.delete(response); return; }
+    if (response.writableLength > MAX_BODY * 2) { response.destroy(); return; }
+    response.write(`event: state\ndata: ${JSON.stringify(data)}\n\n`);
+  }
+  function broadcast() { for (const response of streams.keys()) sendEvent(response, envelope()); }
+  function stopLecture() { if (current || publisher) { current = null; publisher = null; revision++; broadcast(); } }
+  function dropSession(token) {
+    if (publisher === token) stopLecture();
+    sessions.delete(token);
+    for (const [response, owner] of streams) if (owner === token) { response.end(); streams.delete(response); }
+  }
+  function sweep() {
+    for (const [token, session] of sessions) if (session.expiresAt <= now()) dropSession(token);
+    if (publisher && now() - lastHeartbeat > leaseMs) stopLecture();
+    for (const [key, bucket] of buckets) if (bucket.until <= now()) buckets.delete(key);
+  }
+  function limited(key, max, duration = 60000) {
+    let bucket = buckets.get(key);
+    if (!bucket || bucket.until <= now()) { bucket = { count: 0, until: now() + duration }; buckets.set(key, bucket); }
+    return ++bucket.count > max;
+  }
+  function sessionFor(request) {
+    const token = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(request.headers.authorization || '')?.[1];
+    return token && sessions.has(token) ? { token, ...sessions.get(token) } : null;
+  }
+  function issue(role, name) {
+    const token = randomBytes(32).toString('base64url');
+    const expiresAt = now() + (role === 'teacher' ? TEACHER_TTL : STUDENT_TTL);
+    sessions.set(token, { role, name, expiresAt });
+    return { token, role, expiresAt };
+  }
+  async function readJson(request) {
+    if (!/^application\/json(?:;|$)/i.test(request.headers['content-type'] || ''))
+      throw Object.assign(new Error('JSON 요청이 필요합니다.'), { status: 415 });
+    let size = 0, chunks = [];
+    for await (const chunk of request) { size += chunk.length; if (size > MAX_BODY)
+      throw Object.assign(new Error('요청 용량 초과'), { status: 413 }); chunks.push(chunk); }
+    try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+    catch { throw Object.assign(new Error('JSON 형식 오류'), { status: 400 }); }
+  }
+  const server = createServer(async (request, response) => {
+    const origin = request.headers.origin;
+    response.setHeader('Cache-Control', 'no-store');
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    response.setHeader('Vary', 'Origin');
+    function reply(status, data) { response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' }); response.end(JSON.stringify(data)); }
+    if (origin && origin !== allowedOrigin) { reply(403, { error: '허용되지 않은 사이트입니다.' }); return; }
+    if (origin) {
+      response.setHeader('Access-Control-Allow-Origin', origin);
+      response.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+      response.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    }
+    if (request.method === 'OPTIONS') { response.writeHead(204); response.end(); return; }
+    const route = new URL(request.url, 'http://localhost').pathname;
+    if (request.method === 'GET' && route === '/health') {
+      reply(configured ? 200 : 503, { ready: configured, service: 'lecture-studio-live', protocol: 1 }); return;
+    }
+    if (!configured) { reply(503, { error: '강사 계정과 서버 접속 설정이 필요합니다.' }); return; }
+    sweep();
+    try {
+      // Never trust a client-supplied X-Forwarded-For. The private reverse proxy is also rate limited.
+      const ip = request.socket.remoteAddress;
+      if (request.method === 'POST' && route === '/teacher-sessions') {
+        if (limited('login:' + ip, 8, 300000) || limited('login-global', 30, 300000)) {
+          reply(429, { error: '로그인 시도가 많습니다. 5분 후 다시 시도하세요.' }); return;
+        }
+        const body = await readJson(request);
+        const correct = await verifyPassword(body.password, passwordHash);
+        if (!correct || body.id !== teacherId) { reply(401, { error: '아이디 또는 비밀번호가 올바르지 않습니다.' }); return; }
+        for (const [token, session] of sessions) if (session.role === 'teacher') dropSession(token);
+        reply(201, issue('teacher', teacherId)); return;
+      }
+      if (request.method === 'POST' && route === '/student-sessions') {
+        if (sessions.size >= 1000 || limited('join:' + ip, 300)) { reply(429, { error: '잠시 후 다시 참여해 주세요.' }); return; }
+        const body = await readJson(request);
+        const name = typeof body.name === 'string' ? body.name.trim() : '';
+        if (!name || [...name].length > 40 || /[\p{Cc}\p{Cf}]/u.test(name)) { reply(400, { error: '이름은 1~40자로 입력하세요.' }); return; }
+        reply(201, issue('student', name)); return;
+      }
+      const session = sessionFor(request);
+      if (!session) { reply(401, { error: '다시 접속해 주세요.' }); return; }
+      if (request.method === 'POST' && route === '/logout') { dropSession(session.token); reply(200, { ok: true }); return; }
+      if (request.method === 'GET' && route === '/events') {
+        if (session.role !== 'student') { reply(403, { error: '학생 접속이 필요합니다.' }); return; }
+        const owned = [...streams.values()].filter(token => token === session.token).length;
+        if (streams.size >= 500 || owned >= 2) { reply(429, { error: '접속 가능한 화면 수를 초과했습니다.' }); return; }
+        response.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'X-Accel-Buffering': 'no', 'Connection': 'keep-alive' });
+        response.flushHeaders(); streams.set(response, session.token); sendEvent(response, envelope());
+        response.on('close', () => streams.delete(response)); return;
+      }
+      if (request.method === 'POST' && ['/state','/heartbeat','/end'].includes(route)) {
+        if (session.role !== 'teacher') { reply(403, { error: '강사만 강의를 조작할 수 있습니다.' }); return; }
+        if (limited('publish:' + session.token, 400)) { reply(429, { error: '전송 속도를 낮춰 주세요.' }); return; }
+        if (route === '/end') { stopLecture(); reply(200, { ok: true }); return; }
+        if (route === '/state') {
+          const packet = normalizePacket(await readJson(request));
+          // A login/logout can revoke the token while the request body is arriving.
+          const liveSession = sessions.get(session.token);
+          if (liveSession?.role !== 'teacher' || liveSession.expiresAt <= now()) { reply(401, { error: '다시 접속해 주세요.' }); return; }
+          const changed = JSON.stringify(packet) !== JSON.stringify(current) || publisher !== session.token;
+          current = packet; publisher = session.token; lastHeartbeat = now();
+          if (changed) { revision++; broadcast(); }
+        } else if (publisher === session.token) lastHeartbeat = now();
+        reply(200, { ok: true, active: !!current, revision, students: new Set(streams.values()).size }); return;
+      }
+      reply(404, { error: '지원하지 않는 요청입니다.' });
+    } catch (error) {
+      if (!response.headersSent) reply(error.status || 400, { error: error.status ? error.message : '요청 데이터를 확인해 주세요.' });
+      else response.end();
+    }
+  });
+  server.requestTimeout = 15000; server.headersTimeout = 10000;
+  const timer = setInterval(() => { sweep(); for (const response of streams.keys()) response.write(': heartbeat\n\n'); }, 10000);
+  timer.unref();
+  return { server, configured, close: async () => {
+    clearInterval(timer); for (const response of streams.keys()) response.end();
+    server.closeAllConnections(); await new Promise(resolve => server.close(resolve));
+  } };
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const live = createLectureServer();
+  if (!live.configured) console.error('미설정: TEACHER_ID, TEACHER_PASSWORD_HASH, ALLOWED_ORIGIN을 서버에 설정하세요. 접속은 차단됩니다.');
+  live.server.listen(Number(process.env.PORT || 8787), process.env.HOST || '127.0.0.1', () => {
+    console.log('Lecture Studio live server listening; ready=' + live.configured);
+  });
+  for (const signal of ['SIGINT','SIGTERM']) process.on(signal, () => live.close().then(() => process.exit()));
+}
