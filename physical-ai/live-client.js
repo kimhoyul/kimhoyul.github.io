@@ -7,7 +7,7 @@
     try {
       const url = new URL(config.apiBase);
       if (url.username || url.password || url.search || url.hash || url.pathname !== '/' ||
-          !(url.protocol === 'https:' || url.protocol === 'http:' && ['localhost','127.0.0.1'].includes(url.hostname))) throw Error();
+          !(url.protocol === 'https:' || url.protocol === 'http:' && (['localhost','127.0.0.1'].includes(url.hostname) || config.portable && url.origin === location.origin))) throw Error();
       apiBase = url.origin;
     } catch { configError = '서버 주소 설정을 확인해 주세요.'; }
   }
@@ -48,6 +48,36 @@
     const data = await request('/health');
     if (!data.ready || data.service !== 'lecture-studio-live' || data.protocol !== 1) throw Error('강의 서버 설정 또는 버전을 확인해 주세요.');
   }
+  const storageKeys = [...Array(6)].map((_, i) => 'physicalai-lecture-step0' + (i + 1) + '-v1').concat('physicalai-narration-view-v1');
+  let saveTimer, saveChain = Promise.resolve(), savePending = false, saveGeneration = 0;
+  function portableNotice(text) {
+    document.querySelectorAll('[data-portable-save]').forEach(el => { el.textContent = text; });
+  }
+  function collectStorage() {
+    return Object.fromEntries(storageKeys.flatMap(key => { const value = localStorage.getItem(key); return value === null ? [] : [[key, value]]; }));
+  }
+  async function restorePortableData() {
+    if (!config.portable) return;
+    const data = await request('/teacher-data', undefined, teacherToken);
+    if (Object.keys(data.storage).length) {
+      for (const key of storageKeys) { if (key in data.storage) localStorage.setItem(key, data.storage[key]); else localStorage.removeItem(key); }
+      sessionEdits.clear(); edits = readEdits();
+      notesMode = localStorage.getItem('physicalai-narration-view-v1') || 'all';
+    } else await request('/teacher-data', { storage: collectStorage() }, teacherToken);
+    savePending = false;
+  }
+  window.lecturePortableSave = function() {
+    if (!config.portable || !teacherToken) return;
+    const generation = ++saveGeneration;
+    savePending = true; portableNotice('휴대형 data 저장 중…'); clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      const token = teacherToken, storage = collectStorage();
+      saveChain = saveChain.catch(() => {}).then(() => request('/teacher-data', { storage }, token))
+        .then(() => { if (generation === saveGeneration) { savePending = false; portableNotice('휴대형 data 저장됨'); } })
+        .catch(() => { savePending = true; portableNotice('data 저장 실패 · 브라우저에 보관됨 · 다시 저장하세요'); });
+    }, 250);
+  };
+  addEventListener('beforeunload', event => { if (savePending) { event.preventDefault(); event.returnValue = ''; } });
   function setStatus(text) {
     statusText = text;
     document.querySelectorAll('[data-live-status]').forEach(el => { el.textContent = text; });
@@ -58,7 +88,7 @@
       <p>학생은 이름을 입력해 강의에 참여하고, 강사가 보여 주는 현재 장면과 공유 링크를 볼 수 있습니다.</p>
       <p class="live-message" id="liveEntryMessage" role="status"></p><div class="live-forms">
       <form id="liveStudentForm"><h2>학생 접속</h2><label for="liveStudentName">학생 이름</label><input id="liveStudentName" autocomplete="name" maxlength="40" required><button class="primary" type="submit">강의 참여</button><p class="live-info">이름은 서버 메모리에 최대 12시간 보관되며, 나가기를 누르면 삭제됩니다.</p></form>
-      ${isRemoteStudent ? '' : '<form id="liveTeacherForm"><h2>강사 접속</h2><label for="liveTeacherId">강사 아이디</label><input id="liveTeacherId" autocomplete="username" maxlength="100" required><label for="liveTeacherPassword">비밀번호</label><input id="liveTeacherPassword" type="password" autocomplete="current-password" maxlength="256" required><button class="primary" type="submit">강사 로그인</button><p class="live-info">계정은 강의 서버에서 확인합니다.</p></form>'}
+      ${isRemoteStudent ? '' : '<form id="liveTeacherForm"><h2>강사 접속</h2><label for="liveTeacherId">강사 아이디</label><input id="liveTeacherId" autocomplete="username" maxlength="100" required><label for="liveTeacherPassword">비밀번호</label><input id="liveTeacherPassword" type="password" autocomplete="current-password" maxlength="256" required><button class="primary" type="submit">강사 로그인</button><p class="live-info">계정은 강의 서버에서 확인합니다. 휴대형 버전은 실행 프로그램에서 최초 계정을 생성하세요.</p></form>'}
       </div>${!apiBase && !isRemoteStudent ? '<p><button id="liveBackLocal">로컬 강의로 돌아가기</button></p>' : ''}</div>`;
     if (isRemoteStudent) entry.querySelector('.live-forms').style.gridTemplateColumns = '1fr';
     $('liveEntryMessage').textContent = message || (apiBase ? '접속할 유형을 선택해 주세요.' : configError || '온라인 서버 미설정 · 서버와 강사 계정을 설정한 후 참여할 수 있습니다.');
@@ -79,7 +109,7 @@
       try {
         await health(); const data = await request('/teacher-sessions', { id, password });
         onlineActive = false; clearTimeout(sendTimer); if (view === 'teacher') end(); view = 'home';
-        teacherToken = data.token; lastSent = ''; setStatus('강사 인증됨 · 강의 시작 대기');
+        teacherToken = data.token; await restorePortableData(); lastSent = ''; setStatus('강사 인증됨 · 강의 시작 대기');
         entry.hidden = true; $('app').hidden = false; renderHome();
       } catch (error) { $('liveEntryMessage').textContent = error.message; $('liveEntryMessage').classList.add('live-error'); }
       finally { if ($('liveTeacherPassword')) $('liveTeacherPassword').value = ''; if (button) button.disabled = false; }
@@ -193,11 +223,28 @@
     const button = document.createElement('button'); button.textContent = teacherToken ? '온라인 로그아웃' : '온라인 접속';
     button.onclick = async () => {
       if (!teacherToken) { showEntry(); return; }
+      if (config.portable && savePending) {
+        clearTimeout(saveTimer);
+        try { await saveChain.catch(() => {}); await request('/teacher-data', { storage: collectStorage() }, teacherToken); savePending = false; }
+        catch { notify('data 저장 실패 · 내용 내보내기로 백업한 후 다시 로그아웃하세요.'); return; }
+      }
       onlineActive = false; clearTimeout(sendTimer); const token = teacherToken;
       await enqueue(() => request('/logout', {}, token)); teacherToken = ''; lastSent = '';
       if (view === 'teacher') end(); setStatus('온라인 강의 로그아웃됨'); showEntry();
     };
-    tools.append(status,button); actions.appendChild(tools);
+    tools.append(status,button);
+    if (!config.portable) {
+      const download = document.createElement('a'); download.textContent = 'Windows 휴대형 다운로드';
+      download.href = 'https://github.com/kimhoyul/kimhoyul.github.io/releases/tag/physical-ai-v0.12.0';
+      download.target = '_blank'; download.rel = 'noopener noreferrer'; tools.append(download);
+    }
+    if (config.portable && teacherToken) {
+      const saved = document.createElement('span'); saved.dataset.portableSave = ''; saved.className = 'live-status';
+      saved.textContent = savePending ? '휴대형 data 저장 확인 필요' : '휴대형 data 저장됨'; tools.append(saved);
+      const roster = document.createElement('button'); roster.textContent = '접속 학생';
+      roster.onclick = async () => { try { const data = await request('/students', undefined, teacherToken); alert('접속 학생 ' + data.students.length + '명\n' + data.students.map(row => row.name).join('\n')); } catch (error) { notify(error.message); } };
+      tools.append(roster);
+    } actions.appendChild(tools);
   }
   if (!isStudent) {
     const originalHome = renderHome, originalTeacher = renderTeacher, originalSend = send, originalStart = start, originalEnd = end, originalOpenEdit = openEdit;

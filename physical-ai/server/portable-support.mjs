@@ -1,0 +1,103 @@
+import { networkInterfaces } from 'node:os';
+import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
+import { join } from 'node:path';
+import { timingSafeEqual } from 'node:crypto';
+import { hashPassword, validHash } from './password.mjs';
+
+export const VERSION = '0.12.0';
+export const isLoopback = ip => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip);
+const ipv4 = ip => ip?.replace(/^::ffff:/, '');
+const number = ip => ip.split('.').reduce((n, part) => (n * 256 + Number(part)) >>> 0, 0);
+export const isPrivate = ip => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip || '');
+export function lanInterfaces() {
+  return Object.entries(networkInterfaces()).flatMap(([name, entries]) => entries
+    .filter(row => !row.internal && row.family === 'IPv4' && isPrivate(row.address))
+    .map(row => ({ name, address: row.address, netmask: row.netmask })))
+    .sort((a, b) => Number(/virtual|vpn|vethernet|wsl|docker/i.test(a.name)) - Number(/virtual|vpn|vethernet|wsl|docker/i.test(b.name)));
+}
+export function checkPortableRequest(request, interfaces = lanInterfaces()) {
+  const port = request.socket.localPort;
+  const host = request.headers.host;
+  const localHosts = [`localhost:${port}`, `127.0.0.1:${port}`, `[::1]:${port}`];
+  const hosts = [...localHosts, ...interfaces.map(row => `${row.address}:${port}`)];
+  const ip = ipv4(request.socket.remoteAddress);
+  const permittedPeer = isLoopback(ip) || isPrivate(ip) && interfaces.some(row =>
+    (number(ip) & number(row.netmask)) === (number(row.address) & number(row.netmask)));
+  const origin = `http://${host}`;
+  return {
+    allowed: permittedPeer && hosts.includes(host) && (!request.headers.origin || request.headers.origin === origin) &&
+      (request.headers['sec-fetch-site'] !== 'cross-site' || request.method === 'GET' &&
+        request.headers['sec-fetch-mode'] === 'navigate' && request.headers['sec-fetch-dest'] === 'document'),
+    teacherLocal: isLoopback(ip) && localHosts.includes(host), origin
+  };
+}
+export function safeEqual(a, b) {
+  return typeof a === 'string' && typeof b === 'string' && Buffer.byteLength(a) === Buffer.byteLength(b) &&
+    timingSafeEqual(Buffer.from(a), Buffer.from(b));
+}
+export const allowedStorageKey = key => /^physicalai-lecture-step0[1-6]-v1$/.test(key) || key === 'physicalai-narration-view-v1';
+export function validateStorage(storage) {
+  if (!storage || typeof storage !== 'object' || Array.isArray(storage)) throw Error('저장 형식 오류');
+  const entries = Object.entries(storage);
+  if (entries.some(([key, value]) => !allowedStorageKey(key) || typeof value !== 'string' || value.length > 200000)) throw Error('저장 범위 오류');
+  for (const [key, value] of entries) {
+    if (key === 'physicalai-narration-view-v1') { if (!['all', 'current', 'next'].includes(value)) throw Error('설정 오류'); }
+    else { const data = JSON.parse(value); if (!data || typeof data !== 'object' || Array.isArray(data)) throw Error('편집 데이터 오류'); }
+  }
+  return Object.fromEntries(entries);
+}
+export async function createPortableStore(dataDir) {
+  await mkdir(dataDir, { recursive: true, mode: 0o700 });
+  async function read(name, fallback) {
+    try { return JSON.parse(await readFile(join(dataDir, name), 'utf8')); }
+    catch (error) { if (error.code === 'ENOENT') return fallback; throw Error(`${name} 파일을 읽을 수 없습니다. 원본을 보존하고 백업을 확인하세요.`); }
+  }
+  const credentials = await read('account.json', null);
+  if (credentials && (typeof credentials.id !== 'string' || !credentials.id || !validHash(credentials.passwordHash))) throw Error('로컬 계정 파일 오류');
+  let storage = validateStorage(await read('teacher-data.json', {})), setupBusy = false, writes = Promise.resolve();
+  async function atomic(name, value) {
+    const file = join(dataDir, name), temp = file + '.tmp';
+    await writeFile(temp, JSON.stringify(value, null, 2), { mode: 0o600 });
+    await rename(temp, file);
+  }
+  const store = {
+    credentials,
+    async setup(id, password) {
+      if (store.credentials || setupBusy) throw Object.assign(Error('이미 계정이 생성되어 있습니다.'), { status: 409 });
+      if (typeof id !== 'string' || !id.trim() || id.length > 100 || /[\p{Cc}\p{Cf}]/u.test(id)) throw Error('아이디는 1~100자로 입력하세요.');
+      setupBusy = true;
+      try {
+        const next = { id: id.trim(), passwordHash: await hashPassword(password) };
+        // Exclusive creation also protects against two processes racing on first setup.
+        await writeFile(join(dataDir, 'account.json'), JSON.stringify(next), { flag: 'wx', mode: 0o600 });
+        store.credentials = next;
+      } finally { setupBusy = false; }
+    },
+    readStorage: () => ({ ...storage }),
+    async saveStorage(value) {
+      const next = validateStorage(value);
+      const task = writes.catch(() => {}).then(async () => { await atomic('teacher-data.json', next); storage = next; });
+      writes = task; await task;
+    }
+  };
+  return store;
+}
+
+export async function servePortableStatic(request, response, root, access) {
+  const url = new URL(request.url, access.origin);
+  const files = { '/': ['index.html', 'text/html'], '/index.html': ['index.html', 'text/html'],
+    '/live-client.js': ['live-client.js', 'text/javascript'] };
+  if (url.pathname === '/live-config.js') {
+    response.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' });
+    response.end(`window.LECTURE_LIVE_CONFIG=Object.freeze(${JSON.stringify({ apiBase: access.origin, portable: true, localTeacher: access.teacherLocal })});`);
+    return true;
+  }
+  const file = files[url.pathname];
+  if (!file) return false;
+  if (!access.teacherLocal && ['/', '/index.html'].includes(url.pathname) && url.searchParams.get('student') !== 'live') {
+    response.writeHead(302, { Location: '/?student=live' }); response.end(); return true;
+  }
+  const bytes = await readFile(join(root, file[0]));
+  response.writeHead(200, { 'Content-Type': file[1] + '; charset=utf-8', 'Content-Length': bytes.length });
+  response.end(request.method === 'HEAD' ? undefined : bytes); return true;
+}

@@ -1,0 +1,4 @@
+/dist/
+**/node_modules/
+/physical-ai/data/
+/physical-ai/portable/bin/

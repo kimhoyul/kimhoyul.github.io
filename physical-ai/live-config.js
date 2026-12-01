@@ -1,3 +1,4 @@
-// Public endpoint only. Keep passwords, password hashes, and session tokens on the server.
-// Leave blank until the HTTPS server is deployed and /health reports ready: true.
+// GitHub Pages remains the public material/update page; no LAN endpoint is published here.
+// Portable server generates this file per request, using the page's exact origin.
+// Never add credentials, hashes or tokens to this public file.
 window.LECTURE_LIVE_CONFIG = Object.freeze({ apiBase: '' });
