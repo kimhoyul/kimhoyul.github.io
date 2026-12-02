@@ -12,7 +12,7 @@ using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("Lecture Studio Portable")]
-[assembly: System.Reflection.AssemblyVersion("0.13.1.0")]
+[assembly: System.Reflection.AssemblyVersion("0.13.2.0")]
 
 internal static class Program {
     [STAThread] static void Main() {
@@ -34,9 +34,9 @@ internal sealed class Studio : Form {
     public Studio() {
         byte[] random = new byte[32]; using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(random);
         key = BitConverter.ToString(random).Replace("-", "").ToLowerInvariant();
-        Text = "Lecture Studio Portable · v0.13.1"; Size = new Size(760, 650); MinimumSize = new Size(650, 590);
+        Text = "Lecture Studio Portable · v0.13.2"; Size = new Size(760, 650); MinimumSize = new Size(650, 590);
         StartPosition = FormStartPosition.CenterScreen; Font = new Font("맑은 고딕", 10);
-        BackColor = Color.FromArgb(244, 240, 248); ForeColor = Color.FromArgb(57, 43, 70); AutoScaleMode = AutoScaleMode.Dpi;
+        BackColor = Color.FromArgb(8, 9, 10); ForeColor = Color.FromArgb(244, 244, 245); AutoScaleMode = AutoScaleMode.Dpi;
         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(26), ColumnCount = 1, RowCount = 11 };
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
@@ -50,7 +50,7 @@ internal sealed class Studio : Form {
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 45));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
         layout.Controls.Add(new Label { Text = "Lecture Studio Portable", Font = new Font(Font.FontFamily, 22, FontStyle.Bold), AutoSize = true });
-        status.Text = "서버 시작 중…"; status.AutoSize = true; status.ForeColor = Color.FromArgb(49, 126, 107); layout.Controls.Add(status);
+        status.Text = "서버 시작 중…"; status.AutoSize = true; status.ForeColor = Color.FromArgb(79, 214, 160); layout.Controls.Add(status);
         layout.Controls.Add(new Label { Text = "학생 접속 주소 · 학원 LAN을 선택하세요", AutoSize = true });
         addresses.Dock = DockStyle.Fill; addresses.DropDownStyle = ComboBoxStyle.DropDownList; layout.Controls.Add(addresses);
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill };
@@ -64,13 +64,13 @@ internal sealed class Studio : Form {
         count.Text = "접속 학생 0명"; count.AutoSize = true; count.Font = new Font(Font.FontFamily, 13, FontStyle.Bold); layout.Controls.Add(count);
         scene.Text = "강의 시작 대기"; scene.AutoEllipsis = true; scene.Dock = DockStyle.Fill; layout.Controls.Add(scene);
         students.Dock = DockStyle.Fill; students.BorderStyle = BorderStyle.FixedSingle; layout.Controls.Add(students);
-        layout.Controls.Add(new Label { Text = "학생 명단은 이 PC에만 표시됩니다. 강사 계정은 localhost에서 로그인하세요.", AutoSize = true, ForeColor = Color.DimGray });
+        layout.Controls.Add(new Label { Text = "학생 명단은 이 PC에만 표시됩니다. 강사 계정은 localhost에서 로그인하세요.", AutoSize = true, ForeColor = Color.FromArgb(142, 143, 152) });
         var footer = new FlowLayoutPanel { Dock = DockStyle.Fill };
         var guide = new Button { Text = "실행·방화벽 안내", AutoSize = true }; guide.Click += delegate { OpenFile(Path.Combine(root, "사용안내.txt")); };
         var update = new Button { Text = "업데이트 페이지", AutoSize = true }; update.Click += delegate { OpenUrl("https://kimhoyul.github.io/physical-ai/"); };
         var quit = new Button { Text = "서버 종료", AutoSize = true }; quit.Click += delegate { Close(); };
         footer.Controls.Add(guide); footer.Controls.Add(update); footer.Controls.Add(quit); layout.Controls.Add(footer);
-        layout.Controls.Add(new Label { Text = "HTTP 내부망용 · 인터넷 불필요 · data 폴더는 업데이트 시 보존", AutoSize = true, ForeColor = Color.DimGray });
+        layout.Controls.Add(new Label { Text = "HTTP 내부망용 · 인터넷 불필요 · data 폴더는 업데이트 시 보존", AutoSize = true, ForeColor = Color.FromArgb(142, 143, 152) });
         Controls.Add(layout); StudioPalette.Apply(this); Shown += delegate { StartServer(); };
         timer.Interval = 2000; timer.Tick += delegate { RefreshStatus(); };
         FormClosing += delegate { StopServer(); };
@@ -156,7 +156,7 @@ internal sealed class SetupAccount : Form {
         Controls.Add(info); Controls.Add(new Label { Left = 25, Top = 97, Text = "강사 아이디" }); Controls.Add(id);
         Controls.Add(new Label { Left = 25, Top = 147, Width = 125, Text = "비밀번호 12자↑" }); Controls.Add(password);
         Controls.Add(new Label { Left = 25, Top = 197, Width = 120, Text = "비밀번호 확인" }); Controls.Add(confirm);
-        var message = new Label { Left = 25, Top = 240, Width = 400, Height = 45, ForeColor = Color.Firebrick }; Controls.Add(message);
+        var message = new Label { Left = 25, Top = 240, Width = 400, Height = 45, ForeColor = Color.FromArgb(245, 138, 166) }; Controls.Add(message);
         var create = new Button { Left = 270, Top = 295, Width = 150, Text = "계정 생성", Height = 36 }; Controls.Add(create); AcceptButton = create; StudioPalette.Apply(this);
         create.Click += delegate { if (password.Text != confirm.Text) { message.Text = "비밀번호 확인이 일치하지 않습니다."; return; }
             create.Enabled = false; try { studio.CreateAccount(id.Text, password.Text); password.Clear(); confirm.Clear(); DialogResult = DialogResult.OK; Close(); }
@@ -168,23 +168,25 @@ internal sealed class SetupAccount : Form {
 
 internal static class StudioPalette {
     public static void Apply(Control parent) {
-        parent.ForeColor = Color.FromArgb(64, 47, 80);
-        if (parent is Form) parent.BackColor = Color.FromArgb(244, 240, 248);
+        if (!(parent is Label) || parent.ForeColor == SystemColors.ControlText) parent.ForeColor = Color.FromArgb(244, 244, 245);
+        if (parent is Form || parent is Panel || parent is TableLayoutPanel || parent is FlowLayoutPanel) parent.BackColor = Color.FromArgb(8, 9, 10);
         foreach (Control item in parent.Controls) {
             var button = item as Button;
             if (button != null) {
                 button.FlatStyle = FlatStyle.Flat;
-                button.FlatAppearance.BorderColor = Color.FromArgb(211, 196, 227);
-                button.FlatAppearance.MouseOverBackColor = Color.FromArgb(236, 225, 248);
-                button.BackColor = Color.FromArgb(253, 250, 255);
+                button.FlatAppearance.BorderColor = Color.FromArgb(45, 46, 48);
+                button.FlatAppearance.MouseOverBackColor = Color.FromArgb(19, 20, 22);
+                button.BackColor = Color.FromArgb(13, 14, 16);
                 button.Padding = new Padding(7, 3, 7, 3);
                 button.MinimumSize = new Size(0, 34);
                 button.Cursor = Cursors.Hand;
             }
+            var combo = item as ComboBox;
+            if (combo != null) { combo.BackColor = Color.FromArgb(13, 14, 16); combo.ForeColor = Color.FromArgb(244, 244, 245); combo.FlatStyle = FlatStyle.Flat; }
             var input = item as TextBox;
-            if (input != null) { input.BackColor = Color.FromArgb(255, 253, 255); input.BorderStyle = BorderStyle.FixedSingle; }
+            if (input != null) { input.BackColor = Color.FromArgb(13, 14, 16); input.BorderStyle = BorderStyle.FixedSingle; }
             var list = item as ListBox;
-            if (list != null) { list.BackColor = Color.FromArgb(253, 250, 255); }
+            if (list != null) { list.BackColor = Color.FromArgb(13, 14, 16); }
             Apply(item);
         }
     }

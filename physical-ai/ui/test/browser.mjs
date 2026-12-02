@@ -34,6 +34,16 @@ await context.route('**/*', route => {
 const teacher = await context.newPage();
 async function shot(page, name, fullPage = false) { await page.screenshot({ path: join(output, name + '.png'), fullPage, animations: 'disabled' }); }
 async function until(page, fn) { await page.waitForFunction(fn, null, { timeout: 15000 }); }
+async function checkDark(page, selector, expectedBackground, expectedForeground) {
+  const actual = await page.locator(selector).first().evaluate(el => {
+    const style = getComputedStyle(el);
+    return { background: style.backgroundColor, foreground: style.color, scheme: getComputedStyle(document.documentElement).colorScheme };
+  });
+  assert.equal(actual.scheme, 'dark', selector + ' color scheme');
+  assert.equal(actual.background, expectedBackground, selector + ' background');
+  if (expectedForeground) assert.equal(actual.foreground, expectedForeground, selector + ' foreground');
+}
+const darkBG = 'rgb(8, 9, 10)', darkSurface = 'rgb(13, 14, 16)', darkStage = 'rgb(18, 19, 21)', lightInk = 'rgb(244, 244, 245)';
 async function login(page) {
   await page.goto(base);
   await page.locator('#liveTeacherId').fill('ui-test');
@@ -44,6 +54,8 @@ async function login(page) {
 try {
   await teacher.goto(base);
   await teacher.locator('#liveTeacherId').waitFor();
+  await checkDark(teacher, '.live-entry', darkBG, lightInk);
+  await checkDark(teacher, '.live-entry form', darkSurface, lightInk);
   await shot(teacher, '01-login');
   await login(teacher);
   await teacher.locator('#glassQuality select').waitFor();
@@ -52,6 +64,8 @@ try {
     await teacher.locator('#glassQuality select').selectOption('full');
     await until(teacher, () => document.querySelector('[data-glass-ready]'));
   }
+  await checkDark(teacher, 'body', darkBG, lightInk);
+  await checkDark(teacher, '.panel', darkSurface, lightInk);
   await shot(teacher, '02-home', true);
   results.push(nativeWebGL ? 'Official WebGL2 glass rendered; login; full home' : 'WebGL2 unavailable on this host; full-rendering check skipped; lightweight home verified');
   for (const step of ['02', '03', '04', '05', '06', '01']) {
@@ -64,19 +78,24 @@ try {
   await popup.waitForLoadState('load');
   await popup.locator('#studentPreview .stage').waitFor();
   await teacher.locator('#conn').filter({ hasText: '연결' }).waitFor();
+  await checkDark(teacher, '.sidebar', darkSurface, lightInk);
+  await checkDark(teacher, '.right', darkSurface, lightInk);
   await shot(teacher, '03-teacher');
   await teacher.setViewportSize({ width: 1366, height: 768 });
   assert.ok(await teacher.evaluate(() => document.querySelector('.workspace').getBoundingClientRect().bottom <= innerHeight + 1));
   await shot(teacher, '03b-teacher-1366');
   await teacher.setViewportSize({ width: 1440, height: 1000 });
+  await checkDark(popup, '.stage', darkStage, lightInk);
   await shot(popup, '04-student');
   results.push('All six courses selectable; direct student popup connected');
   await teacher.locator('#editNotesBtn').click();
   await teacher.locator('#notesDraft').fill('Liquid Glass persistence test — 단계별 대본');
+  await checkDark(teacher, '.notes-dialog', darkSurface, lightInk);
   await shot(teacher, '05-notes');
   await teacher.locator('#saveNotes').click();
   await until(teacher, () => document.querySelector('#notes').textContent.includes('Liquid Glass persistence test'));
   await teacher.locator('#codeBtn').click();
+  await checkDark(teacher, '#codeModal .dialog', darkSurface, lightInk);
   await shot(teacher, '06-code');
   await teacher.locator('#closeCode').click();
   results.push('Phase notes edited and saved; full source dialog');
@@ -103,6 +122,7 @@ try {
   await teacher.locator('#rosterModal').waitFor({ state: 'hidden' });
   // Exercise actual canvas input and undo, then page/phase pen reset.
   await popup.mouse.click(450, 350, { button: 'right' });
+  await checkDark(popup, '.student-pen-menu', darkSurface, lightInk);
   await shot(popup, '07-pen-menu');
   await popup.locator('[data-pen-toggle]').click();
   await popup.mouse.move(300, 300); await popup.mouse.down(); await popup.mouse.move(500, 400, { steps: 12 }); await popup.mouse.up();
@@ -150,6 +170,8 @@ try {
   results.push('Lecture end closes popup');
   await teacher.locator('#glassQuality select').selectOption('lite');
   await until(teacher, () => document.documentElement.dataset.glassQuality === 'lite' && !document.querySelector('[data-glass-ready]'));
+  await checkDark(teacher, 'body', darkBG, lightInk);
+  await checkDark(teacher, '.panel', darkSurface, lightInk);
   await shot(teacher, '10-lite', true);
   await teacher.reload();
   await login(teacher);
@@ -172,6 +194,8 @@ try {
   const fallback = await noGL.newPage(); await login(fallback);
   await until(fallback, () => document.documentElement.dataset.glassQuality === 'lite');
   assert.equal(await fallback.locator('#glassQuality option[value=full]').isDisabled(), true);
+  await checkDark(fallback, 'body', darkBG, lightInk);
+  await checkDark(fallback, '.panel', darkSurface, lightInk);
   await shot(fallback, '12-no-webgl');
   await noGL.close();
   results.push('Unavailable WebGL2 keeps fully functional readable CSS UI');
@@ -188,6 +212,7 @@ try {
     await until(teacher, () => document.documentElement.dataset.glassQuality === 'lite' && !document.querySelector('[data-glass-ready]'));
     results.push('GPU context loss restores lightweight surfaces without losing the lesson');
   }
+  results.push('Reference dark palette verified by computed CSS in login, home, workspace, slide, dialogs, whiteboard, lightweight and no-WebGL modes');
   assert.deepEqual(errors, []);
   assert.deepEqual(external, []);
   assert.deepEqual(failed, []);

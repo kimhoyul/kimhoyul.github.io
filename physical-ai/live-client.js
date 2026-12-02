@@ -16,16 +16,16 @@
   let sendTimer=null, sendChain = Promise.resolve(), lastSent = '', streamAbort, studentRun = 0, liveInk=null, publishBusy=false, publishAgain=false, publishForce=false, lastLinksSignature=null;
   const style = document.createElement('style');
   style.textContent = `
-    .live-entry{position:fixed;inset:0;overflow:auto;z-index:35;background:#f2f4f8;padding:40px 18px;color:#18233b}
+    .live-entry{position:fixed;inset:0;overflow:auto;z-index:35;background: var(--background);padding:40px 18px;color: var(--kind-new)}
     .live-entry>div{max-width:850px;margin:0 auto}.live-entry h1{font-size:30px;margin:8px 0 14px}
     .live-entry p{line-height:1.7}.live-forms{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:24px}
-    .live-entry form{padding:24px;border:1px solid #dce3ed;border-radius:12px;background:white}
-    .live-entry label{display:block;font-weight:650;margin:16px 0 6px}.live-entry input{width:100%;padding:12px;border:1px solid #bdcbe0;border-radius:6px}
-    .live-entry form button{margin-top:20px}.live-entry .live-message{min-height:24px;color:#526480;white-space:pre-line}
-    .live-entry .live-error{color:#ad343c}.live-info{font-size:14px;color:#66748a}.live-toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-    .live-status{font-size:13px;color:#536986}.live-student-status{position:fixed;left:12px;top:10px;z-index:12;display:flex;gap:10px;align-items:center;background:#17243ce8;color:#fff;padding:7px 10px;border-radius:6px;font-size:13px;max-width:calc(100% - 24px)}
+    .live-entry form{padding:24px;border: 1px solid var(--kind-new);border-radius:12px;background: var(--surface)}
+    .live-entry label{display:block;font-weight:650;margin:16px 0 6px}.live-entry input{width:100%;padding:12px;border: 1px solid var(--kind-new);border-radius:6px}
+    .live-entry form button{margin-top:20px}.live-entry .live-message{min-height:24px;color: var(--kind-new);white-space:pre-line}
+    .live-entry .live-error{color: var(--kind-removed)}.live-info{font-size:14px;color: var(--kind-new)}.live-toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+    .live-status{font-size:13px;color: var(--kind-new)}.live-student-status{position:fixed;left:12px;top:10px;z-index:12;display:flex;gap:10px;align-items:center;background: var(--surface);color: var(--kind-new);padding:7px 10px;border-radius:6px;font-size:13px;max-width:calc(100% - 24px)}
     .live-student-status button{font-size:12px;padding:5px 8px}.live-links{position:fixed;left:14px;bottom:16px;max-width:calc(100% - 180px);display:flex;gap:8px;flex-wrap:wrap;z-index:11}
-    .live-links a{background:#fff;color:#194ca8;border:1px solid #b8cbef;border-radius:7px;padding:10px 14px;max-width:100%;overflow-wrap:anywhere;font-weight:650;box-shadow:0 2px 10px #17274022}
+    .live-links a{background: var(--surface);color: var(--kind-new);border: 1px solid var(--kind-new);border-radius:7px;padding:10px 14px;max-width:100%;overflow-wrap:anywhere;font-weight:650;box-shadow: 0 2px 10px rgb(0 0 0 / .24)}
     @media(max-width:650px){.live-forms{grid-template-columns:1fr}.live-entry{padding:24px 14px}.live-links{max-width:calc(100% - 28px);bottom:65px}}
   `;
   document.head.appendChild(style);
@@ -252,7 +252,7 @@
     tools.append(status,button);
     if (!config.portable) {
       const download = document.createElement('a'); download.textContent = 'Windows 휴대형 다운로드';
-      download.href = 'https://github.com/kimhoyul/kimhoyul.github.io/releases/tag/physical-ai-v0.13.1';
+      download.href = 'https://github.com/kimhoyul/kimhoyul.github.io/releases/tag/physical-ai-v0.13.2';
       download.target = '_blank'; download.rel = 'noopener noreferrer'; tools.append(download);
     }
     if (config.portable && teacherToken) {
