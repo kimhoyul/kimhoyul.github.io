@@ -12,7 +12,7 @@ using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("Lecture Studio Portable")]
-[assembly: System.Reflection.AssemblyVersion("0.12.1.0")]
+[assembly: System.Reflection.AssemblyVersion("0.12.2.0")]
 
 internal static class Program {
     [STAThread] static void Main() {
@@ -34,7 +34,7 @@ internal sealed class Studio : Form {
     public Studio() {
         byte[] random = new byte[32]; using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(random);
         key = BitConverter.ToString(random).Replace("-", "").ToLowerInvariant();
-        Text = "Lecture Studio Portable · v0.12.1"; Size = new Size(760, 650); MinimumSize = new Size(650, 590);
+        Text = "Lecture Studio Portable · v0.12.2"; Size = new Size(760, 650); MinimumSize = new Size(650, 590);
         StartPosition = FormStartPosition.CenterScreen; Font = new Font("맑은 고딕", 10);
         BackColor = Color.FromArgb(242, 245, 250);
         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(26), ColumnCount = 1, RowCount = 11 };

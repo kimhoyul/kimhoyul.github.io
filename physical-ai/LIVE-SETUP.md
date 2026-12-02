@@ -1,10 +1,10 @@
-# Lecture Studio Portable 0.12.1
+# Lecture Studio Portable 0.12.2
 
 Windows x64 휴대형 폴더 패키지입니다. 실제 `Lecture Studio.exe` 실행 창과 공식 Node.js v26.14.0 LTS 런타임을 함께 제공합니다. EXE 단일 파일형이 아니며 ZIP 전체를 풀어 폴더째 사용합니다. Windows 10/11 기본 .NET Framework 4.8을 사용합니다.
 
 ## 실행
 
-1. [Windows 휴대형 배포](https://github.com/kimhoyul/kimhoyul.github.io/releases/tag/physical-ai-v0.12.1)에서 ZIP을 받아 쓰기 가능한 폴더에 전체 압축 해제합니다.
+1. [Windows 휴대형 배포](https://github.com/kimhoyul/kimhoyul.github.io/releases/tag/physical-ai-v0.12.2)에서 ZIP을 받아 쓰기 가능한 폴더에 전체 압축 해제합니다.
 2. `Lecture Studio.exe` 실행 후 최초 강사 아이디와 12자 이상의 새 비밀번호를 직접 만듭니다. 기본 계정·공개 비밀번호는 없습니다.
 3. **강사 화면 열기**에서 로그인하고 차시 선택 후 강의를 시작합니다. 강사는 `http://localhost:8787/`을 사용합니다.
 4. 실제 학원 유선/Wi-Fi 주소를 선택해 **주소 복사**를 누릅니다. VPN·가상 어댑터 주소는 선택하지 않습니다.
@@ -22,19 +22,19 @@ Windows x64 휴대형 폴더 패키지입니다. 실제 `Lecture Studio.exe` 실
 - 학생은 연결된 사설 IPv4 어댑터의 같은 서브넷에서만 접속합니다. public IP·임의 DNS Host·다른 Origin 요청을 거부합니다. 도메인 별칭·프록시는 지원하지 않습니다.
 - localhost와 LAN IP는 서로 다른 origin이며 각 화면은 자기 origin의 API만 사용합니다. localhost↔LAN CORS를 허용하지 않으며 공개 Pages에서도 LAN API로 요청하지 않습니다.
 - 링크로 여는 정상 최상위 문서 이동은 허용합니다. 다른 사이트의 API 요청에는 출처·JSON·토큰/제어 키 검사가 유지됩니다.
-- LAN의 `/`, `?student=app`, `#student`도 원격 읽기 전용 학생 모드로 처리합니다. 강사 로컬 팝업·앱은 localhost로 열어야 합니다.
+- LAN의 `/`, `?student=app`, `#student`도 원격 읽기 전용 학생 모드로 처리합니다. 강사 로컬 팝업은 localhost에서 열어야 합니다.
 - 학생 토큰은 메모리와 Authorization 헤더에만 사용합니다. 이름·세션·현재 장면을 DB나 로그에 기록하지 않습니다. 나가기·만료(최대 12시간)·서버 종료 시 삭제합니다. 명단은 연결된 고유 학생 세션 기준이며 영구 출석부가 아닙니다.
 - 기본 자료·기본 대본은 기존 공개 저장소와 HTML의 공개 자료입니다. 개인 수정 대본은 인증된 `/teacher-data`로만 읽고 저장하며 학생 전송 패킷에서는 대본 필드를 제거합니다. 정적 제공은 명시된 강의 파일뿐이며 서버 코드·data·`.env`는 노출하지 않습니다.
 
 ## 오프라인 및 기존 기능
 
-6개 차시·86개 장면과 모든 이미지 데이터는 v0.11.22와 동일합니다. 외부 CDN·폰트·이미지 요청 없이 로컬 자산과 인라인 SVG로 표시합니다. 강사 로컬 팝업/앱·전자칠판·Ctrl+Z·시연 단축키·8페이지 blackout·누적 코드 diff를 유지합니다. 강사 로컬 수강생 창에서 그린 펜 획은 현재 장면과 함께 LAN 학생에게 전달됩니다. 색·굵기·위치, Ctrl+Z, 펜 종료/장면 이동 초기화, 늦은 접속 복원을 지원하며 학생은 읽기 전용입니다. 화면당 200획·10,000점 한도를 둡니다.
+6개 차시·86개 장면과 모든 이미지 데이터는 v0.11.22와 동일합니다. 외부 CDN·폰트·이미지 요청 없이 로컬 자산과 인라인 SVG로 표시합니다. 강사 로컬 팝업·전자칠판·Ctrl+Z·시연 단축키·8페이지 blackout·누적 코드 diff를 유지합니다. 강사 로컬 수강생 창에서 그린 펜 획은 현재 장면과 함께 LAN 학생에게 전달됩니다. 색·굵기·위치, Ctrl+Z, 펜 종료/장면 이동 초기화, 늦은 접속 복원을 지원하며 학생은 읽기 전용입니다. 화면당 200획·10,000점 한도를 둡니다.
 
 외부 공유 링크, PyTorch/Unreal 등 실습 환경 설치·다운로드에는 인터넷 또는 사전 다운로드가 필요합니다. 이 패키지는 강의 운영 자산을 포함하며 개발 도구 전체를 배포하지 않습니다.
 
 LAN은 HTTP 평문이므로 신뢰하는 학원 내부망에서만 사용합니다. 같은 망의 공격자가 학생 이름·장면·학생 토큰을 엿보거나 변조할 수 있습니다. 민감한 이름 대신 별명을 사용할 수 있습니다. 강사 인증·제어는 loopback에만 허용되지만 내부망 암호화를 제공하지는 않습니다.
 
-학생 HTTP에서는 보안 컨텍스트 전용 API가 제한됩니다. 강사 localhost는 브라우저 loopback 예외를 사용하며, 기존 코드/앱 명령 복사가 실패하면 텍스트 선택·Ctrl+C 안내로 전환합니다. 런처 주소 복사는 Windows 클립보드를 사용합니다.
+학생 HTTP에서는 보안 컨텍스트 전용 API가 제한됩니다. 강사 localhost는 브라우저 loopback 예외를 사용하며, 기존 코드 복사가 실패하면 텍스트 선택·Ctrl+C 안내로 전환합니다. 런처 주소 복사는 Windows 클립보드를 사용합니다.
 
 ## 데이터와 업데이트
 
@@ -65,3 +65,7 @@ Windows PowerShell에서 `physical-ai/portable/build.ps1`을 실행합니다. �
 기존 외부 HTTPS 서버 설정은 [HTTPS 운영 참고](LIVE-SETUP-HTTPS.md)에 보존했습니다. 휴대형 강의에는 필요하지 않습니다.
 
 참고: [Node 공식 런타임](https://nodejs.org/dist/v26.14.0/), [Windows 전용 방화벽 규칙](https://learn.microsoft.com/powershell/module/netsecurity/new-netfirewallrule), [브라우저 클립보드 제한](https://developer.mozilla.org/en-US/docs/Web/API/Clipboard_API).
+
+## 수강생 창 열기
+
+v0.12.2부터 강의 시작 버튼을 누르면 일반 브라우저 팝업이 바로 열립니다. 주소 표시줄 없는 앱 모드 실행 안내와 Win+R 명령은 제거했습니다. 팝업이 차단되면 사이트의 팝업을 허용한 후 수강생 창 열기를 다시 누르세요. 기존 앱 모드 바로가기는 사용하지 않습니다.
