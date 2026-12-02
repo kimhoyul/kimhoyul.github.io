@@ -1,3 +1,9 @@
+# Lecture Studio Portable 0.13.3 — instructor home cleanup
+
+Removed the promotional home hero and summary card; the course list is the first section. Added static and browser assertions for the functional home. Original 86-scene and image data are unchanged. Windows/browser checks run in CI; this entry describes the scope, not a completed manual test.
+
+---
+
 # Lecture Studio Portable 0.13.2 — dark palette verification scope
 
 Reference: https://liquidglass.onemorethink.dev/docs/ai, upstream `288d8fcf9eb53ad73dccf5593eaea914e9b6b156` (`src/styles.css`, dark site tokens). Background #08090a, surface #0d0e10, stage #121315, foreground #f4f4f5, secondary #8e8f98, brand #3291ff. The palette is shared by normal, lightweight and GPU fallback modes. The original illustration pixels, chart series, pen swatches and course data are preserved. The browser workflow asserts computed colors and captures its existing screenshots; successful CI is required for release. This entry defines the new checks, not a claim that they already passed. Manual comparison with the live reference, actual classroom devices, and long sessions are not verified by this entry.

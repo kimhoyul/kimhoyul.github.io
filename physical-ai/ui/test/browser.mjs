@@ -66,6 +66,8 @@ try {
   }
   await checkDark(teacher, 'body', darkBG, lightInk);
   await checkDark(teacher, '.panel', darkSurface, lightInk);
+  assert.equal(await teacher.locator('.welcome-hero, #glassSummary, #glassHelp').count(), 0);
+  assert.equal(await teacher.locator('.course-section h2').innerText(), '강의 목록');
   await shot(teacher, '02-home', true);
   results.push(nativeWebGL ? 'Official WebGL2 glass rendered; login; full home' : 'WebGL2 unavailable on this host; full-rendering check skipped; lightweight home verified');
   for (const step of ['02', '03', '04', '05', '06', '01']) {

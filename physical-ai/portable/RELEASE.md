@@ -1,4 +1,6 @@
-Lecture Studio Portable **0.13.2 · Liquid Glass**
+Lecture Studio Portable **0.13.3 · Liquid Glass**
+
+강사 홈의 홍보용 제목, 설명, 소개 카드, 중복 안내 문구를 제거했습니다. 강의 목록이 바로 표시되며 미리보기, 대본 편집, 화면 분리 안내, 기존 기능은 유지합니다.
 
 공식 Liquid Glass 문서의 다크 테마 원본 색상(배경 #08090a, 표면 #0d0e10, 본문 #f4f4f5)을 그대로 사용합니다. 기존 파스텔 색상을 제거하고 강의 화면, 로그인, 대본, 팝업, 전자칠판, 실행 프로그램의 공통 색상을 교체했습니다. ZIP 전체를 풀고 `Lecture Studio.exe`를 실행하세요.
 
