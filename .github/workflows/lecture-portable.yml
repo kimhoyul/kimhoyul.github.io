@@ -32,13 +32,13 @@ jobs:
       - name: Run functional and security tests with bundled runtime
         shell: pwsh
         run: |
-          & './dist/Lecture-Studio-Portable-0.13.3-win-x64/runtime/node.exe' --test ./physical-ai/server/test/*.test.mjs
+          & './dist/Lecture-Studio-Portable-0.13.4-win-x64/runtime/node.exe' --test ./physical-ai/server/test/*.test.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Retain downloadable package
         uses: actions/upload-artifact@v4
         with:
-          name: Lecture-Studio-Portable-0.13.3-win-x64
-          path: dist/Lecture-Studio-Portable-0.13.3-win-x64.zip
+          name: Lecture-Studio-Portable-0.13.4-win-x64
+          path: dist/Lecture-Studio-Portable-0.13.4-win-x64.zip
       - name: Retain browser verification
         if: always()
         uses: actions/upload-artifact@v4
@@ -51,8 +51,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = if ('${{ github.ref }}' -eq 'refs/heads/main') { 'physical-ai-v0.13.3' } else { '${{ github.ref_name }}' }
-          if ($tag -ne 'physical-ai-v0.13.3') { throw "Package version and release tag do not match: $tag" }
-          $archive = './dist/Lecture-Studio-Portable-0.13.3-win-x64.zip'
-          (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() + '  Lecture-Studio-Portable-0.13.3-win-x64.zip' | Set-Content ./dist/package-SHA256.txt
-          gh release create $tag $archive ./dist/package-SHA256.txt --target '${{ github.sha }}' --title 'Lecture Studio Portable 0.13.3 · Windows x64' --notes-file ./physical-ai/portable/RELEASE.md
+          $tag = if ('${{ github.ref }}' -eq 'refs/heads/main') { 'physical-ai-v0.13.4' } else { '${{ github.ref_name }}' }
+          if ($tag -ne 'physical-ai-v0.13.4') { throw "Package version and release tag do not match: $tag" }
+          $archive = './dist/Lecture-Studio-Portable-0.13.4-win-x64.zip'
+          (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() + '  Lecture-Studio-Portable-0.13.4-win-x64.zip' | Set-Content ./dist/package-SHA256.txt
+          gh release create $tag $archive ./dist/package-SHA256.txt --target '${{ github.sha }}' --title 'Lecture Studio Portable 0.13.4 · Windows x64' --notes-file ./physical-ai/portable/RELEASE.md

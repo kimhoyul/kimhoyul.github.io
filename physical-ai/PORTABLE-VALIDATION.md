@@ -1,3 +1,9 @@
+# Lecture Studio Portable 0.13.4 — STEP 01 illustration update
+
+STEP 01 only: remove the global white SVG backing plate for course 01, directly change the opening and NNE diagram palettes, practice plugin card and feature edge-mask colors. The original embedded images, course content, feature source samples, masks and geometry are not changed. The browser test walks all 12 STEP 01 pages and demo phases, asserts transparent SVG backing and no non-input white rectangles, records the phase audit and screenshots. This entry is the verification plan; see the associated successful CI run for the result. Visual review of screenshot artifacts and separate classroom PCs are not asserted here. STEP 02–06 remain outside this illustration update.
+
+---
+
 # Lecture Studio Portable 0.13.3 — instructor home cleanup
 
 Removed the promotional home hero and summary card; the course list is the first section. Added static and browser assertions for the functional home. Original 86-scene and image data are unchanged. Windows/browser checks run in CI; this entry describes the scope, not a completed manual test.

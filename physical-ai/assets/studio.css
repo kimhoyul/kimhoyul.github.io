@@ -1,4 +1,4 @@
-/* Lecture Studio 0.13.3 — upstream Liquid Glass docs dark tokens (MIT). */
+/* Lecture Studio 0.13.4 — upstream Liquid Glass docs dark tokens (MIT). */
 :root {
   color-scheme: dark;
   /* Upstream Liquid Glass docs dark palette, 288d8fcf / src/styles.css. */
@@ -328,8 +328,21 @@ input::placeholder, textarea::placeholder { color: var(--muted-foreground); }
 [data-glass-quality=lite] header, [data-glass-quality=lite] .live-entry form, [data-glass-quality=lite] .sidebar, [data-glass-quality=lite] .right { background: var(--surface); }
 @media (forced-colors:active) { :focus-visible { outline-color: Highlight; } }
 
-/* 0.13.3: instructor utility home starts directly at the course list. */
+/* 0.13.4: instructor utility home starts directly at the course list. */
 .welcome { padding-top: 24px; }
 .course-section { margin-top: 0; }
 .section-heading { margin-bottom: 12px; }
 @media (max-width:650px) { .welcome { padding-top: 18px; } }
+
+/* 0.13.4 STEP 01 — dark illustrations are authored directly in the SVG renderers. */
+.stage[data-step="01"] svg:not(svg svg) { background: transparent; border-radius: 0; }
+.stage[data-step="01"] .nne-visual svg { background: transparent; }
+.stage[data-step="01"] .demo .demo-track i { background: #292c31; }
+.stage[data-step="01"] .demo .demo-track i.done { background: #4fd6a0; }
+.stage[data-step="01"] .demo .demo-track i.on { background: #3291ff; }
+.stage[data-step="01"] .demo-node .demo-link, .stage[data-step="01"] .demo-link, .stage[data-step="01"] .arrow { color: #8e8f98; }
+.stage[data-step="01"] .demo-link.on { color: #7cb0ff; }
+.stage[data-step="01"] .demo-node small { color: #8e8f98; }
+.stage[data-step="01"] .demo-node b { color: #7cb0ff; }
+.stage[data-step="01"] .demo-node.done b { color: #4fd6a0; }
+.stage[data-step="01"] .demo .demo-box h3, .stage[data-step="01"] .nne-detail { color: #f4f4f5; }

@@ -90,6 +90,46 @@ try {
   await checkDark(popup, '.stage', darkStage, lightInk);
   await shot(popup, '04-student');
   results.push('All six courses selectable; direct student popup connected');
+  // Walk every STEP 01 page and every demo phase through the real instructor UI.
+  const step01Report = [];
+  await teacher.evaluate(() => { selectCourse('01'); nav(0); });
+  for (let pageIndex = 0; pageIndex < 12; pageIndex++) {
+    await teacher.evaluate(n => nav(n), pageIndex);
+    const reset = teacher.locator('#d-reset');
+    if (await reset.count()) await reset.click();
+    let phase = 0;
+    for (;;) {
+      const result = await teacher.evaluate(() => {
+        const host = document.querySelector('#current');
+        const stage = host.querySelector('.stage');
+        if (!stage) return { diff: !!host.querySelector('.practice-diff-view'), svgCount: 0, opaque: [], whiteRects: [], maskWhite: 0, featureGrids: [] };
+        if (stage.dataset.step !== '01') throw Error('Incorrect STEP 01 stage marker');
+        const svgs = [...stage.querySelectorAll('svg')].filter(svg => !svg.parentElement.closest('svg'));
+        const white = value => { const m = value.match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/); return !!m && Math.min(+m[1],+m[2],+m[3]) > 205; };
+        const whiteRects = [...stage.querySelectorAll('svg rect')].filter(el => !el.closest('[data-feature-grid="input"]') && white(getComputedStyle(el).fill)).map(el => ({fill: getComputedStyle(el).fill, width: el.getAttribute('width'), height: el.getAttribute('height')}));
+        const featureGrids = [...stage.querySelectorAll('[data-feature-grid]')].map(el => ({kind: el.dataset.featureGrid, count: el.querySelectorAll('rect').length}));
+        return { diff: false, svgCount: svgs.length, opaque: svgs.map(el => getComputedStyle(el).backgroundColor).filter(c => c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent'), whiteRects, featureGrids, maskWhite: [...stage.querySelectorAll('[data-feature-grid]:not([data-feature-grid="input"]) rect')].filter(el => white(getComputedStyle(el).fill)).length };
+      });
+      assert.deepEqual(result.opaque, [], `STEP 01 page ${pageIndex+1} phase ${phase+1}: SVG backing plate`);
+      assert.deepEqual(result.whiteRects, [], `STEP 01 page ${pageIndex+1} phase ${phase+1}: white diagram rectangles`);
+      assert.equal(result.maskWhite, 0);
+      for (const grid of result.featureGrids) assert.equal(grid.count, 256);
+      step01Report.push({page: pageIndex+1, phase: phase+1, ...result});
+      if (phase === 0 || result.featureGrids.length || pageIndex === 0) await shot(teacher, 'step01-' + String(pageIndex+1).padStart(2,'0') + '-' + String(phase+1).padStart(2,'0'));
+      const next = teacher.locator('#d-next');
+      if (!await next.count() || !await next.isEnabled()) break;
+      if (phase >= 60) throw Error('Unexpected STEP 01 phase loop');
+      await next.click();
+      phase++;
+    }
+  }
+  assert.equal(new Set(step01Report.map(x => x.page)).size, 12);
+  await writeFile(join(output, 'step01-illustrations.json'), JSON.stringify(step01Report, null, 2));
+  results.push('STEP 01: 12 pages, ' + step01Report.length + ' phases; no white SVG backing plates or non-data white rectangles; crisp 16×16 feature grids');
+  await teacher.evaluate(() => { selectCourse('01'); nav(0); });
+  if (await teacher.locator('#d-reset').count()) await teacher.locator('#d-reset').click();
+  await popup.locator('#studentPreview .stage').waitFor();
+
   await teacher.locator('#editNotesBtn').click();
   await teacher.locator('#notesDraft').fill('Liquid Glass persistence test — 단계별 대본');
   await checkDark(teacher, '.notes-dialog', darkSurface, lightInk);
