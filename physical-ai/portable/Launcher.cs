@@ -12,7 +12,7 @@ using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("Lecture Studio Portable")]
-[assembly: System.Reflection.AssemblyVersion("0.12.3.0")]
+[assembly: System.Reflection.AssemblyVersion("0.13.0.0")]
 
 internal static class Program {
     [STAThread] static void Main() {
@@ -34,9 +34,9 @@ internal sealed class Studio : Form {
     public Studio() {
         byte[] random = new byte[32]; using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(random);
         key = BitConverter.ToString(random).Replace("-", "").ToLowerInvariant();
-        Text = "Lecture Studio Portable · v0.12.3"; Size = new Size(760, 650); MinimumSize = new Size(650, 590);
+        Text = "Lecture Studio Portable · v0.13.0"; Size = new Size(760, 650); MinimumSize = new Size(650, 590);
         StartPosition = FormStartPosition.CenterScreen; Font = new Font("맑은 고딕", 10);
-        BackColor = Color.FromArgb(242, 245, 250);
+        BackColor = Color.FromArgb(244, 240, 248); ForeColor = Color.FromArgb(57, 43, 70); AutoScaleMode = AutoScaleMode.Dpi;
         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(26), ColumnCount = 1, RowCount = 11 };
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
@@ -50,7 +50,7 @@ internal sealed class Studio : Form {
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 45));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
         layout.Controls.Add(new Label { Text = "Lecture Studio Portable", Font = new Font(Font.FontFamily, 22, FontStyle.Bold), AutoSize = true });
-        status.Text = "서버 시작 중…"; status.AutoSize = true; status.ForeColor = Color.FromArgb(32, 101, 87); layout.Controls.Add(status);
+        status.Text = "서버 시작 중…"; status.AutoSize = true; status.ForeColor = Color.FromArgb(49, 126, 107); layout.Controls.Add(status);
         layout.Controls.Add(new Label { Text = "학생 접속 주소 · 학원 LAN을 선택하세요", AutoSize = true });
         addresses.Dock = DockStyle.Fill; addresses.DropDownStyle = ComboBoxStyle.DropDownList; layout.Controls.Add(addresses);
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill };
@@ -71,7 +71,7 @@ internal sealed class Studio : Form {
         var quit = new Button { Text = "서버 종료", AutoSize = true }; quit.Click += delegate { Close(); };
         footer.Controls.Add(guide); footer.Controls.Add(update); footer.Controls.Add(quit); layout.Controls.Add(footer);
         layout.Controls.Add(new Label { Text = "HTTP 내부망용 · 인터넷 불필요 · data 폴더는 업데이트 시 보존", AutoSize = true, ForeColor = Color.DimGray });
-        Controls.Add(layout); Shown += delegate { StartServer(); };
+        Controls.Add(layout); StudioPalette.Apply(this); Shown += delegate { StartServer(); };
         timer.Interval = 2000; timer.Tick += delegate { RefreshStatus(); };
         FormClosing += delegate { StopServer(); };
     }
@@ -157,11 +157,35 @@ internal sealed class SetupAccount : Form {
         Controls.Add(new Label { Left = 25, Top = 147, Width = 125, Text = "비밀번호 12자↑" }); Controls.Add(password);
         Controls.Add(new Label { Left = 25, Top = 197, Width = 120, Text = "비밀번호 확인" }); Controls.Add(confirm);
         var message = new Label { Left = 25, Top = 240, Width = 400, Height = 45, ForeColor = Color.Firebrick }; Controls.Add(message);
-        var create = new Button { Left = 270, Top = 295, Width = 150, Text = "계정 생성", Height = 36 }; Controls.Add(create); AcceptButton = create;
+        var create = new Button { Left = 270, Top = 295, Width = 150, Text = "계정 생성", Height = 36 }; Controls.Add(create); AcceptButton = create; StudioPalette.Apply(this);
         create.Click += delegate { if (password.Text != confirm.Text) { message.Text = "비밀번호 확인이 일치하지 않습니다."; return; }
             create.Enabled = false; try { studio.CreateAccount(id.Text, password.Text); password.Clear(); confirm.Clear(); DialogResult = DialogResult.OK; Close(); }
             catch (Exception e) { message.Text = e.Message; } finally { create.Enabled = true; }
         };
         FormClosing += delegate { password.Clear(); confirm.Clear(); };
+    }
+}
+
+internal static class StudioPalette {
+    public static void Apply(Control parent) {
+        parent.ForeColor = Color.FromArgb(64, 47, 80);
+        if (parent is Form) parent.BackColor = Color.FromArgb(244, 240, 248);
+        foreach (Control item in parent.Controls) {
+            var button = item as Button;
+            if (button != null) {
+                button.FlatStyle = FlatStyle.Flat;
+                button.FlatAppearance.BorderColor = Color.FromArgb(211, 196, 227);
+                button.FlatAppearance.MouseOverBackColor = Color.FromArgb(236, 225, 248);
+                button.BackColor = Color.FromArgb(253, 250, 255);
+                button.Padding = new Padding(7, 3, 7, 3);
+                button.MinimumSize = new Size(0, 34);
+                button.Cursor = Cursors.Hand;
+            }
+            var input = item as TextBox;
+            if (input != null) { input.BackColor = Color.FromArgb(255, 253, 255); input.BorderStyle = BorderStyle.FixedSingle; }
+            var list = item as ListBox;
+            if (list != null) { list.BackColor = Color.FromArgb(253, 250, 255); }
+            Apply(item);
+        }
     }
 }

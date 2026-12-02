@@ -1,0 +1,202 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { resolve, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createLectureServer } from '../../server/server.mjs';
+import { createPortableStore, lanInterfaces } from '../../server/portable-support.mjs';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const output = resolve(process.env.LECTURE_SCREENSHOTS || join(root, '../../verification/liquid-glass-browser'));
+await mkdir(output, { recursive: true });
+const dataDir = await mkdtemp(join(tmpdir(), 'lecture-glass-browser-'));
+const store = await createPortableStore(dataDir);
+const password = 'isolated-browser-test-2026';
+await store.setup('ui-test', password);
+const app = createLectureServer({ portable: { store, staticRoot: root, controlKey: 'a'.repeat(64), interfaces: lanInterfaces } });
+await new Promise(resolve => app.server.listen(18873, '::', resolve));
+const base = 'http://localhost:18873';
+const lanHost = lanInterfaces()[0]?.address;
+const browser = await chromium.launch({ executablePath: process.env.LECTURE_BROWSER || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+const errors = [], external = [], failed = [];
+const results = [];
+const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
+context.on('page', page => {
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('response', response => { if (response.status() >= 400) failed.push([response.status(), response.url()]); });
+});
+await context.route('**/*', route => {
+  const url = new URL(route.request().url());
+  if (!['localhost', '127.0.0.1', lanHost].includes(url.hostname)) { external.push(url.href); return route.abort(); }
+  return route.continue();
+});
+const teacher = await context.newPage();
+async function shot(page, name, fullPage = false) { await page.screenshot({ path: join(output, name + '.png'), fullPage, animations: 'disabled' }); }
+async function until(page, fn) { await page.waitForFunction(fn, null, { timeout: 15000 }); }
+async function login(page) {
+  await page.goto(base);
+  await page.locator('#liveTeacherId').fill('ui-test');
+  await page.locator('#liveTeacherPassword').fill(password);
+  await page.locator('#liveTeacherForm button').click();
+  await page.locator('#start').waitFor({ state: 'visible' });
+}
+try {
+  await teacher.goto(base);
+  await teacher.locator('#liveTeacherId').waitFor();
+  await shot(teacher, '01-login');
+  await login(teacher);
+  await teacher.locator('#glassQuality select').waitFor();
+  const nativeWebGL = await teacher.locator('#glassQuality option[value=full]').isEnabled();
+  if (nativeWebGL) {
+    await teacher.locator('#glassQuality select').selectOption('full');
+    await until(teacher, () => document.querySelector('[data-glass-ready]'));
+  }
+  await shot(teacher, '02-home', true);
+  results.push(nativeWebGL ? 'Official WebGL2 glass rendered; login; full home' : 'WebGL2 unavailable on this host; full-rendering check skipped; lightweight home verified');
+  for (const step of ['02', '03', '04', '05', '06', '01']) {
+    await teacher.locator(`[data-course="${step}"]`).click();
+    await until(teacher, () => !!document.querySelector('#homePreview .stage h1'));
+  }
+  const popupPromise = teacher.waitForEvent('popup');
+  await teacher.locator('#start').click();
+  const popup = await popupPromise;
+  await popup.waitForLoadState('load');
+  await popup.locator('#studentPreview .stage').waitFor();
+  await teacher.locator('#conn').filter({ hasText: '연결' }).waitFor();
+  await shot(teacher, '03-teacher');
+  await teacher.setViewportSize({ width: 1366, height: 768 });
+  assert.ok(await teacher.evaluate(() => document.querySelector('.workspace').getBoundingClientRect().bottom <= innerHeight + 1));
+  await shot(teacher, '03b-teacher-1366');
+  await teacher.setViewportSize({ width: 1440, height: 1000 });
+  await shot(popup, '04-student');
+  results.push('All six courses selectable; direct student popup connected');
+  await teacher.locator('#editNotesBtn').click();
+  await teacher.locator('#notesDraft').fill('Liquid Glass persistence test — 단계별 대본');
+  await shot(teacher, '05-notes');
+  await teacher.locator('#saveNotes').click();
+  await until(teacher, () => document.querySelector('#notes').textContent.includes('Liquid Glass persistence test'));
+  await teacher.locator('#codeBtn').click();
+  await shot(teacher, '06-code');
+  await teacher.locator('#closeCode').click();
+  results.push('Phase notes edited and saved; full source dialog');
+  const student = await context.newPage();
+  await student.goto((lanHost ? `http://${lanHost}:18873` : base) + '/?student=live');
+  assert.equal(await student.locator('#liveTeacherForm').count(), 0);
+  await student.locator('#liveStudentName').fill('테스트 학생');
+  await student.locator('#liveStudentForm button').click();
+  await student.locator('#studentPreview .stage').waitFor();
+  await until(student, () => !document.body.textContent.includes('Liquid Glass persistence test'));
+  const before = await popup.locator('.stage h1').textContent();
+  await popup.keyboard.press('Shift+ArrowRight');
+  await popup.waitForFunction(old => document.querySelector('.stage h1')?.textContent !== old, before);
+  const nextTitle = await teacher.locator('#current .stage h1').textContent();
+  assert.notEqual(nextTitle, before);
+  await student.waitForFunction(title => document.querySelector('#studentPreview .stage h1')?.textContent === title, nextTitle);
+  assert.equal(await student.locator('#studentPreview .stage h1').textContent(), nextTitle);
+  results.push('Keyboard forwarded from student popup; LAN student scene sync; private notes excluded');
+  await teacher.getByRole('button', { name: '접속 학생', exact: true }).click();
+  await teacher.locator('#rosterModal').waitFor({ state: 'visible' });
+  assert.equal(await teacher.locator('#rosterModal li').textContent(), '테스트 학생');
+  await shot(teacher, '06b-roster');
+  await teacher.keyboard.press('Escape');
+  await teacher.locator('#rosterModal').waitFor({ state: 'hidden' });
+  // Exercise actual canvas input and undo, then page/phase pen reset.
+  await popup.mouse.click(450, 350, { button: 'right' });
+  await shot(popup, '07-pen-menu');
+  await popup.locator('[data-pen-toggle]').click();
+  await popup.mouse.move(300, 300); await popup.mouse.down(); await popup.mouse.move(500, 400, { steps: 12 }); await popup.mouse.up();
+  const hasInk = () => {
+    const canvas = document.querySelector('.student-ink-canvas');
+    return canvas && canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some((v, i) => i % 4 === 3 && v > 0);
+  };
+  await student.waitForFunction(hasInk);
+  await shot(student, '07b-synchronized-ink');
+  await popup.keyboard.press('Control+z');
+  await student.waitForFunction(() => {
+    const canvas = document.querySelector('.student-ink-canvas');
+    return canvas && !canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some((v, i) => i % 4 === 3 && v > 0);
+  });
+  await popup.keyboard.press('ArrowRight');
+  assert.equal(await popup.evaluate(() => document.body.classList.contains('student-pen-on')), true);
+  await teacher.locator('#next').click();
+  await until(popup, () => !document.body.classList.contains('student-pen-on'));
+  results.push('Canvas pen stroke, Ctrl+Z, page transition pen reset');
+  // Render every scene with existing lesson logic. This catches missing UI IDs and fitting failures.
+  const sceneReport = await teacher.evaluate(() => {
+    const report = [];
+    for (const course of COURSES) {
+      selectCourse(course.step);
+      for (let n = 0; n < course.slides.length; n++) {
+        nav(n);
+        const stage = document.querySelector('#current .stage');
+        if (!stage || !stage.querySelector('h1')?.textContent) throw Error(`Missing scene ${course.step}:${n}`);
+        report.push({ step: course.step, scene: n, title: stage.querySelector('h1').textContent });
+      }
+    }
+    selectCourse('01'); nav(7); return report;
+  });
+  assert.equal(sceneReport.length, 86);
+  await until(popup, () => document.body.classList.contains('student-blackout'));
+  assert.equal(await popup.locator('.stage').count(), 0);
+  await shot(popup, '08-blackout');
+  await teacher.locator('#pageFinalCode').click();
+  await shot(teacher, '09-final-code');
+  await teacher.locator('#closeFinalCode').click();
+  results.push('86/86 scenes render; C++ blackout and completed source');
+  await teacher.locator('#end').click();
+  await until(teacher, () => !!document.querySelector('#start'));
+  assert.equal(popup.isClosed(), true);
+  results.push('Lecture end closes popup');
+  await teacher.locator('#glassQuality select').selectOption('lite');
+  await until(teacher, () => document.documentElement.dataset.glassQuality === 'lite' && !document.querySelector('[data-glass-ready]'));
+  await shot(teacher, '10-lite', true);
+  await teacher.reload();
+  await login(teacher);
+  await until(teacher, () => document.querySelector('#homeNotesText').textContent.includes('Liquid Glass persistence test'));
+  results.push('Lightweight mode persisted; Portable data restored after reload');
+  await teacher.setViewportSize({ width: 390, height: 844 });
+  await shot(teacher, '11-mobile', true);
+  assert.equal(await teacher.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  results.push('390px responsive layout without horizontal overflow');
+  const reduced = await browser.newContext({ reducedMotion: 'reduce' });
+  const reducedPage = await reduced.newPage(); await reducedPage.goto(base);
+  await until(reducedPage, () => document.documentElement.dataset.glassQuality === 'lite');
+  results.push('Reduced motion automatically selects lightweight rendering');
+  await reduced.close();
+  const noGL = await browser.newContext();
+  await noGL.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function(type, ...args) { return type === 'webgl2' ? null : getContext.call(this, type, ...args); };
+  });
+  const fallback = await noGL.newPage(); await login(fallback);
+  await until(fallback, () => document.documentElement.dataset.glassQuality === 'lite');
+  assert.equal(await fallback.locator('#glassQuality option[value=full]').isDisabled(), true);
+  await shot(fallback, '12-no-webgl');
+  await noGL.close();
+  results.push('Unavailable WebGL2 keeps fully functional readable CSS UI');
+  const low = await browser.newContext();
+  await low.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { value: 4 }));
+  const lowPage = await low.newPage(); await lowPage.goto(base);
+  await until(lowPage, () => document.documentElement.dataset.glassQuality === 'lite');
+  await low.close(); results.push('Four-core PC automatically selects lightweight mode');
+  await teacher.setViewportSize({ width: 1440, height: 1000 });
+  if (nativeWebGL) {
+    await teacher.locator('#glassQuality select').selectOption('full');
+    await until(teacher, () => !!document.querySelector('[data-glass-ready]'));
+    await teacher.evaluate(() => document.dispatchEvent(new Event('webglcontextlost')));
+    await until(teacher, () => document.documentElement.dataset.glassQuality === 'lite' && !document.querySelector('[data-glass-ready]'));
+    results.push('GPU context loss restores lightweight surfaces without losing the lesson');
+  }
+  assert.deepEqual(errors, []);
+  assert.deepEqual(external, []);
+  assert.deepEqual(failed, []);
+  console.log(JSON.stringify({ passed: results, sceneCount: sceneReport.length, errors, external, failed, dataDir, output }, null, 2));
+} catch (error) {
+  await shot(teacher, 'failure', true).catch(() => {});
+  console.error(JSON.stringify({ passed: results, errors, failed, external }, null, 2));
+  throw error;
+} finally {
+  await writeFile(join(output, 'results.json'), JSON.stringify({ passed: results, errors, external, failed, dataDir }, null, 2));
+  await browser.close(); await app.close();
+}

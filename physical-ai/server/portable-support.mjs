@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { timingSafeEqual } from 'node:crypto';
 import { hashPassword, validHash } from './password.mjs';
 
-export const VERSION = '0.12.3';
+export const VERSION = '0.13.0';
 export const isLoopback = ip => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip);
 const ipv4 = ip => ip?.replace(/^::ffff:/, '');
 const number = ip => ip.split('.').reduce((n, part) => (n * 256 + Number(part)) >>> 0, 0);
@@ -86,7 +86,13 @@ export async function createPortableStore(dataDir) {
 export async function servePortableStatic(request, response, root, access) {
   const url = new URL(request.url, access.origin);
   const files = { '/': ['index.html', 'text/html'], '/index.html': ['index.html', 'text/html'],
-    '/live-client.js': ['live-client.js', 'text/javascript'] };
+    '/live-client.js': ['live-client.js', 'text/javascript'],
+    '/assets/studio.css': ['assets/studio.css', 'text/css'],
+    '/assets/utilities.css': ['assets/utilities.css', 'text/css'],
+    '/assets/studio-shell.js': ['assets/studio-shell.js', 'text/javascript'],
+    '/assets/glass.js': ['assets/glass.js', 'text/javascript'],
+    '/assets/glass.js.LEGAL.txt': ['assets/glass.js.LEGAL.txt', 'text/plain'],
+    '/assets/THIRD-PARTY-NOTICES.txt': ['assets/THIRD-PARTY-NOTICES.txt', 'text/plain'] };
   if (url.pathname === '/live-config.js') {
     response.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' });
     response.end(`window.LECTURE_LIVE_CONFIG=Object.freeze(${JSON.stringify({ apiBase: access.origin, portable: true, localTeacher: access.teacherLocal })});`);

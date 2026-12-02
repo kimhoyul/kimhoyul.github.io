@@ -62,7 +62,7 @@
     if (Object.keys(data.storage).length) {
       for (const key of storageKeys) { if (key in data.storage) localStorage.setItem(key, data.storage[key]); else localStorage.removeItem(key); }
       sessionEdits.clear(); edits = readEdits();
-      notesMode = localStorage.getItem('physicalai-narration-view-v1') || 'all';
+      window.lectureRestoreNotesMode?.(localStorage.getItem('physicalai-narration-view-v1') || 'all');
     } else await request('/teacher-data', { storage: collectStorage() }, teacherToken);
     savePending = false;
   }
@@ -84,7 +84,7 @@
   }
   function showEntry(message = '') {
     $('app').hidden = true; entry.hidden = false;
-    entry.innerHTML = `<div><div class="brand"><div class="logo">AI</div><strong>Lecture Studio</strong></div><h1>Physical AI 실시간 강의</h1>
+    entry.innerHTML = `<div><div class="brand"><div class="logo">LS</div><strong>Lecture Studio</strong></div><h1>Physical AI 실시간 강의</h1>
       <p>학생은 이름을 입력해 강의에 참여하고, 강사가 보여 주는 현재 장면과 공유 링크를 볼 수 있습니다.</p>
       <p class="live-message" id="liveEntryMessage" role="status"></p><div class="live-forms">
       <form id="liveStudentForm"><h2>학생 접속</h2><label for="liveStudentName">학생 이름</label><input id="liveStudentName" autocomplete="name" maxlength="40" required><button class="primary" type="submit">강의 참여</button><p class="live-info">이름은 서버 메모리에 최대 12시간 보관되며, 나가기를 누르면 삭제됩니다.</p></form>
@@ -252,14 +252,14 @@
     tools.append(status,button);
     if (!config.portable) {
       const download = document.createElement('a'); download.textContent = 'Windows 휴대형 다운로드';
-      download.href = 'https://github.com/kimhoyul/kimhoyul.github.io/releases/tag/physical-ai-v0.12.3';
+      download.href = 'https://github.com/kimhoyul/kimhoyul.github.io/releases/tag/physical-ai-v0.13.0';
       download.target = '_blank'; download.rel = 'noopener noreferrer'; tools.append(download);
     }
     if (config.portable && teacherToken) {
       const saved = document.createElement('span'); saved.dataset.portableSave = ''; saved.className = 'live-status';
       saved.textContent = savePending ? '휴대형 data 저장 확인 필요' : '휴대형 data 저장됨'; tools.append(saved);
       const roster = document.createElement('button'); roster.textContent = '접속 학생';
-      roster.onclick = async () => { try { const data = await request('/students', undefined, teacherToken); alert('접속 학생 ' + data.students.length + '명\n' + data.students.map(row => row.name).join('\n')); } catch (error) { notify(error.message); } };
+      roster.onclick = async () => { try { const data = await request('/students', undefined, teacherToken); window.lectureShowRoster ? window.lectureShowRoster(data.students) : alert('접속 학생 ' + data.students.length + '명\n' + data.students.map(row => row.name).join('\n')); } catch (error) { notify(error.message); } };
       tools.append(roster);
     } actions.appendChild(tools);
   }

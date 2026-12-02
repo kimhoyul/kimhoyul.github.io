@@ -1,4 +1,4 @@
-Lecture Studio Portable 0.12.3 · Windows x64
+Lecture Studio Portable 0.13.0 · Windows x64
 
 빠른 실행
 1. ZIP 전체를 쓰기 가능한 폴더에 압축 해제하세요. ZIP 안에서 직접 실행하지 마세요.
@@ -13,6 +13,11 @@ Lecture Studio Portable 0.12.3 · Windows x64
    학생은 강사가 넘긴 장면·시연 상태·링크만 받습니다. 키보드로 강의를 조작할 수 없습니다.
 7. 학생 명단은 실행 창과 로그인한 강사 화면에서만 확인합니다.
 8. 강의 종료 후 실행 창의 '서버 종료'를 누르거나 창을 닫으세요. 백그라운드 서버도 종료됩니다.
+
+화면 효과
+- 상단 화면 효과 메뉴: 자동 / Liquid Glass / 가볍게. 선택은 이 브라우저에 보관합니다.
+- WebGL2 미지원·저사양 감지 시 자동으로 가볍게 표시하며 강의 기능은 유지합니다.
+- 효과가 버거우면 가볍게를 선택하세요. 외부 폰트·CDN 없이 로컬 번들로 표시합니다.
 
 실행 조건
 - Windows 10/11 x64, 기본 .NET Framework 4.8, 최신 Edge/Chrome 권장.
@@ -71,7 +76,7 @@ Windows 방화벽 (임의 해제 금지)
   새 폴더의 초기 data 대신 기존 data 전체를 복사한 다음 새 EXE를 실행하세요.
   app/runtime/EXE만 교체하는 방법도 가능합니다. data를 새 기본값으로 덮어쓰지 마세요.
 - 업데이트 페이지: https://kimhoyul.github.io/physical-ai/
-  휴대형 배포: https://github.com/kimhoyul/kimhoyul.github.io/releases/tag/physical-ai-v0.12.3
+  휴대형 배포: https://github.com/kimhoyul/kimhoyul.github.io/releases/tag/physical-ai-v0.13.0
   강의 중 자동 업데이트나 인터넷 연결은 하지 않습니다.
 - 이름과 학생 토큰은 서버 메모리에만 남고 서버 종료/학생 나가기/최대 12시간 후 삭제됩니다.
   학생 출석부·IP·비밀번호·접속 토큰을 파일에 기록하지 않습니다. 현재 장면도 종료 시 지웁니다.
