@@ -1,4 +1,4 @@
-Lecture Studio Portable **0.13.0 · Liquid Glass**
+Lecture Studio Portable **0.13.1 · Liquid Glass**
 
 아이보리·바이올렛·민트·살구색의 새 팔레트와 유리 질감으로 전체 작업 공간을 개편했습니다. ZIP 전체를 풀고 `Lecture Studio.exe`를 실행하세요.
 

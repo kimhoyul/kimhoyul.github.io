@@ -190,11 +190,21 @@ body.student-mode::before { display: none; }
 .student-pen-menu button.active, .student-pen-menu button[aria-pressed=true] { background: #e9d9f7; color: #6d438d; border-color: #a27bbb; }
 .student-pen-menu .student-pen-help, .student-pen-menu .student-pen-label { color: #7a6189; }
 .student-pen-menu .student-pen-head { color: #654478; border-color: #e4d9ed; }
+.student-pen-menu .student-pen-head strong { color: #654478; }
 .student-pen-menu .student-pen-head svg { stroke: #8661a2; }
 .student-pen-menu .student-pen-state { background: #eee3f7; color: #765286; }
 .student-pen-menu button.student-pen-color { padding: 5px; border-radius: 50%; }
 .student-pen-menu .student-pen-toggle { background: #7853b6; color: white; border-color: #7853b6; }
 .student-pen-menu .student-pen-width { background: #fff; }
+.student-pen-menu button.student-pen-width { color: #755582; border: 1px solid #d8c8e4; background: #fff; }
+.student-pen-menu button.student-pen-width[aria-pressed=true] { color: #674185; background: #eee1f8; border-color: #9a72b5; }
+.student-pen-menu button.student-pen-width .stroke-preview::before { background: #9b7cb1; }
+.student-pen-menu button.student-pen-width[aria-pressed=true] { box-shadow: inset 0 0 0 1px #b794ce; }
+.student-pen-menu button.student-pen-width:hover, .student-pen-menu button.student-pen-color:hover { background: #e9dcf4; border-color: #a07cba; }
+.student-pen-menu button.student-pen-toggle:hover { background: #6842a4; border-color: #9067b9; }
+.student-pen-menu .student-pen-help { border-top-color: #ded0e9; }
+.student-pen-menu button.student-pen-color { background: #eee6f5; border-color: #d9c8e6; }
+.student-pen-menu button.student-pen-color[aria-pressed=true] { border-color: #8860a8; box-shadow: 0 0 0 2px #bfa2d74d; }
 .roster-list { list-style: none; padding: 0; max-height: 45dvh; overflow: auto; display: grid; gap: 8px; }
 .roster-list li { padding: 12px 16px; background: #f2ebf8; border: 1px solid #e7dcee; border-radius: 12px; color: #6f517f; }
 /* The teaching canvas stays white, with exact original diagrams, images and content. */

@@ -1,6 +1,6 @@
 # Lecture Studio · Liquid Glass UI
 
-v0.13.0 preserves the original lecture engine, content, popup protocol, LAN server and v1 data keys. The new home layout and shared theme cover the teacher workspace, notes/content/source dialogs, login, roster, student controls and whiteboard menu. The teaching canvas stays white with its original content and diagrams. The native Windows launcher uses the same palette with native controls.
+v0.13.1 preserves the original lecture engine, content, popup protocol, LAN server and v1 data keys. The new home layout and shared theme cover the teacher workspace, notes/content/source dialogs, login, roster, student controls and whiteboard menu. The teaching canvas stays white with its original content and diagrams. The native Windows launcher uses the same palette with native controls.
 
 ## Official components
 
