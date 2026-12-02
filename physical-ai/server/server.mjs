@@ -20,6 +20,21 @@ function clean(value, depth = 0, budget = { remaining: 16000 }) {
   return Object.fromEntries(Object.entries(value).filter(([key]) => !PRIVATE_KEYS.has(key))
     .map(([key, item]) => [key, clean(item, depth + 1, budget)]));
 }
+const INK_COLORS=new Set(['#e05252','#2861d3','#12816f','#f3c84b','#18233b','#ffffff']);
+const INK_WIDTHS=new Set([2,4,8,12]);
+const INK_MAX_STROKES=200,INK_MAX_POINTS=10000;
+export function normalizeInkSnapshot(value,epoch,scene){
+ if(!value||value.epoch!==epoch||value.scene!==scene||!Number.isSafeInteger(epoch)||epoch<1||!Array.isArray(value.strokes)||value.strokes.length>INK_MAX_STROKES)throw Error('필기 형식 오류');
+ let count=0;
+ const strokes=value.strokes.map(stroke=>{
+  if(!stroke||!INK_COLORS.has(stroke.color)||!INK_WIDTHS.has(stroke.width)||!Array.isArray(stroke.points)||!stroke.points.length||stroke.points.length%2)throw Error('필기 획 오류');
+  count+=stroke.points.length/2;if(count>INK_MAX_POINTS)throw Error('필기 용량 초과');
+  if(stroke.points.some(v=>!Number.isInteger(v)||v< -40000||v>50000))throw Error('필기 좌표 오류');
+  return {color:stroke.color,width:stroke.width,points:stroke.points.slice()}
+ });
+ return {epoch,scene,strokes}
+}
+function inkSceneFor(packet){const step=packet.slide.step;if(packet.blackout===true)return step+':'+packet.index+':blackout';const d=packet.state?.demo;return step+':'+packet.index+':'+(d?.mode??'demo')+':'+(d?.phase??packet.state?.loop??0)}
 export function normalizePacket(packet) {
   if (!packet || !Number.isInteger(packet.index) || packet.index < 0 || packet.index > 999)
     throw new Error('장면 번호 오류');
@@ -34,8 +49,14 @@ export function normalizePacket(packet) {
     return { label: String(link.label || url.hostname).slice(0, 100), url: url.href };
   });
   // The server owns revisions and only retains the currently published scene.
-  return clean({ index: packet.index, blackout: packet.blackout === true, slide, state: packet.state,
-    protocol: 5, version: VERSION, links });
+  const result=clean({ index: packet.index, blackout: packet.blackout === true, slide, state: packet.state,
+    protocol: 6, version: VERSION, links });
+  if (packet.inkEpoch!==undefined) {
+    if (!Number.isSafeInteger(packet.inkEpoch)||packet.inkEpoch<1) throw Error('필기 장면 번호 오류');
+    result.inkEpoch=packet.inkEpoch;
+    result.ink=normalizeInkSnapshot(packet.ink??{epoch:result.inkEpoch,scene:inkSceneFor(result),strokes:[]},result.inkEpoch,inkSceneFor(result));
+  } else if (packet.ink!==undefined) throw Error('필기 장면 번호가 필요합니다.');
+  return result;
 }
 
 export function createLectureServer(config = {}) {
@@ -195,6 +216,7 @@ export function createLectureServer(config = {}) {
           // A login/logout can revoke the token while the request body is arriving.
           const liveSession = sessions.get(session.token);
           if (liveSession?.role !== 'teacher' || liveSession.expiresAt <= now()) { reply(401, { error: '다시 접속해 주세요.' }); return; }
+          if (publisher === session.token && current?.inkEpoch && packet.inkEpoch && packet.inkEpoch < current.inkEpoch) { reply(409, { error: '이전 장면의 필기입니다.' }); return; }
           const changed = JSON.stringify(packet) !== JSON.stringify(current) || publisher !== session.token;
           current = packet; publisher = session.token; lastHeartbeat = now();
           if (changed) { revision++; broadcast(); }

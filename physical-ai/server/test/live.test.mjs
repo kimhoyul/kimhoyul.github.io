@@ -117,3 +117,30 @@ test('a token revoked while a publish body is arriving cannot resurrect a lectur
   await teacher(); slow.end(body.slice(10)); assert.equal(await pending,401);
   const next = await events(await student()); assert.equal((await next()).active,false);
 });
+
+test('teacher ink is broadcast to multiple students, retained for late join, and cleared by undo or scene change', async t => {
+  const {req,teacher,student,events}=await setup(t);const token=await teacher(),studentToken=await student('학생1');
+  const a=await events(studentToken),b=await events(await student('학생2'));await a();await b();
+  const scene='01:1:demo:2',base={...sample,inkEpoch:1,ink:{epoch:1,scene,strokes:[]}};
+  assert.equal((await req('/state',base,token)).status,200);await a();await b();
+  const stroke={color:'#e05252',width:4,points:[1000,2000,3000,4000]},second={color:'#2861d3',width:8,points:[5000,6000]};
+  const painted={...base,ink:{epoch:1,scene,strokes:[stroke,second]}};
+  assert.equal((await req('/state',painted,studentToken)).status,403);
+  assert.equal((await req('/state',painted,token)).status,200);
+  const frame=await a();assert.deepEqual(frame.packet.ink.strokes,[stroke,second]);assert.deepEqual(await b(),frame);
+  const late=await events(await student('늦게 참여'));assert.deepEqual(await late(),frame);
+  const undo={...painted,ink:{epoch:1,scene,strokes:[stroke]}};
+  assert.equal((await req('/state',undo,token)).status,200);assert.deepEqual((await a()).packet.ink.strokes,[stroke]);await b();await late();
+  const black={...base,index:7,blackout:true,inkEpoch:2,ink:{epoch:2,scene:'01:7:blackout',strokes:[stroke]}};
+  assert.equal((await req('/state',black,token)).status,200);assert.deepEqual((await a()).packet.ink,black.ink);await b();await late();
+  const next={...base,index:2,inkEpoch:3,ink:{epoch:3,scene:'01:2:demo:2',strokes:[]}};
+  assert.equal((await req('/state',next,token)).status,200);assert.deepEqual((await a()).packet.ink.strokes,[]);await b();await late();
+  assert.equal((await req('/state',{...next,ink:black.ink},token)).status,400);
+  assert.equal((await req('/state',black,token)).status,409);
+  await req('/end',{},token);assert.equal((await a()).active,false);assert.equal((await b()).active,false);
+});
+test('malformed and oversized ink is rejected without accepting other fields',()=>{
+  const base={...sample,inkEpoch:1};const ink={epoch:1,scene:'01:1:demo:2',strokes:[{color:'#e05252',width:4,points:[0,1,2,3],notes:'secret'}]};
+  assert.deepEqual(normalizePacket({...base,ink}).ink.strokes,[{color:'#e05252',width:4,points:[0,1,2,3]}]);
+  for(const bad of [{...ink,epoch:2},{...ink,scene:'old'},{...ink,strokes:[{color:'red',width:4,points:[1,2]}]},{...ink,strokes:[{color:'#e05252',width:4,points:[1]}]},{...ink,strokes:[{color:'#e05252',width:4,points:[1,50001]}]},{...ink,strokes:[{color:'#e05252',width:4,points:Array(20002).fill(1)}]}]) assert.throws(()=>normalizePacket({...base,ink:bad}));
+});

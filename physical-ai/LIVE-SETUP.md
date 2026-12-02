@@ -1,10 +1,10 @@
-# Lecture Studio Portable 0.12.0
+# Lecture Studio Portable 0.12.1
 
 Windows x64 휴대형 폴더 패키지입니다. 실제 `Lecture Studio.exe` 실행 창과 공식 Node.js v26.14.0 LTS 런타임을 함께 제공합니다. EXE 단일 파일형이 아니며 ZIP 전체를 풀어 폴더째 사용합니다. Windows 10/11 기본 .NET Framework 4.8을 사용합니다.
 
 ## 실행
 
-1. [Windows 휴대형 배포](https://github.com/kimhoyul/kimhoyul.github.io/releases/tag/physical-ai-v0.12.0)에서 ZIP을 받아 쓰기 가능한 폴더에 전체 압축 해제합니다.
+1. [Windows 휴대형 배포](https://github.com/kimhoyul/kimhoyul.github.io/releases/tag/physical-ai-v0.12.1)에서 ZIP을 받아 쓰기 가능한 폴더에 전체 압축 해제합니다.
 2. `Lecture Studio.exe` 실행 후 최초 강사 아이디와 12자 이상의 새 비밀번호를 직접 만듭니다. 기본 계정·공개 비밀번호는 없습니다.
 3. **강사 화면 열기**에서 로그인하고 차시 선택 후 강의를 시작합니다. 강사는 `http://localhost:8787/`을 사용합니다.
 4. 실제 학원 유선/Wi-Fi 주소를 선택해 **주소 복사**를 누릅니다. VPN·가상 어댑터 주소는 선택하지 않습니다.
@@ -28,7 +28,7 @@ Windows x64 휴대형 폴더 패키지입니다. 실제 `Lecture Studio.exe` 실
 
 ## 오프라인 및 기존 기능
 
-6개 차시·86개 장면과 모든 이미지 데이터는 v0.11.22와 동일합니다. 외부 CDN·폰트·이미지 요청 없이 로컬 자산과 인라인 SVG로 표시합니다. 강사 로컬 팝업/앱·전자칠판·Ctrl+Z·시연 단축키·8페이지 blackout·누적 코드 diff를 유지합니다. 펜 획은 기존 강사 로컬 수강생 창용이며 LAN에는 전송하지 않습니다.
+6개 차시·86개 장면과 모든 이미지 데이터는 v0.11.22와 동일합니다. 외부 CDN·폰트·이미지 요청 없이 로컬 자산과 인라인 SVG로 표시합니다. 강사 로컬 팝업/앱·전자칠판·Ctrl+Z·시연 단축키·8페이지 blackout·누적 코드 diff를 유지합니다. 강사 로컬 수강생 창에서 그린 펜 획은 현재 장면과 함께 LAN 학생에게 전달됩니다. 색·굵기·위치, Ctrl+Z, 펜 종료/장면 이동 초기화, 늦은 접속 복원을 지원하며 학생은 읽기 전용입니다. 화면당 200획·10,000점 한도를 둡니다.
 
 외부 공유 링크, PyTorch/Unreal 등 실습 환경 설치·다운로드에는 인터넷 또는 사전 다운로드가 필요합니다. 이 패키지는 강의 운영 자산을 포함하며 개발 도구 전체를 배포하지 않습니다.
 

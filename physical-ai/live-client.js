@@ -13,7 +13,7 @@
   }
   let teacherToken = '', studentToken = '', onlineActive = false, studentName = '';
   let statusText = apiBase ? '온라인 강의 로그인 필요' : configError || '온라인 서버 미설정 · 로컬 강의 사용 가능';
-  let sendTimer, sendChain = Promise.resolve(), lastSent = '', streamAbort, studentRun = 0;
+  let sendTimer=null, sendChain = Promise.resolve(), lastSent = '', streamAbort, studentRun = 0, liveInk=null, publishBusy=false, publishAgain=false, publishForce=false, lastLinksSignature=null;
   const style = document.createElement('style');
   style.textContent = `
     .live-entry{position:fixed;inset:0;overflow:auto;z-index:35;background:#f2f4f8;padding:40px 18px;color:#18233b}
@@ -108,7 +108,7 @@
       const id = $('liveTeacherId').value, password = $('liveTeacherPassword').value;
       try {
         await health(); const data = await request('/teacher-sessions', { id, password });
-        onlineActive = false; clearTimeout(sendTimer); if (view === 'teacher') end(); view = 'home';
+        onlineActive = false; clearTimeout(sendTimer); sendTimer=null; publishForce=false; publishAgain=false; liveInk=null; if (view === 'teacher') end(); view = 'home';
         teacherToken = data.token; await restorePortableData(); lastSent = ''; setStatus('강사 인증됨 · 강의 시작 대기');
         entry.hidden = true; $('app').hidden = false; renderHome();
       } catch (error) { $('liveEntryMessage').textContent = error.message; $('liveEntryMessage').classList.add('live-error'); }
@@ -124,8 +124,9 @@
   function renderLinks(links) {
     let bar = $('liveLinks');
     if (!bar) { bar = document.createElement('nav'); bar.id = 'liveLinks'; bar.className = 'live-links'; bar.setAttribute('aria-label','현재 장면의 공유 링크'); document.body.appendChild(bar); }
+    const safe=validLinks(links),signature=JSON.stringify(safe);if(lastLinksSignature===signature)return;lastLinksSignature=signature;
     bar.replaceChildren();
-    for (const link of validLinks(links)) {
+    for (const link of safe) {
       const anchor = document.createElement('a'); anchor.href = link.url; anchor.textContent = link.label;
       anchor.target = '_blank'; anchor.rel = 'noopener noreferrer'; bar.appendChild(anchor);
     }
@@ -137,6 +138,7 @@
     return result;
   };
   function clearStudent(message) {
+    studentInk?.reset(); remoteRenderSignature='';
     observer.unobserve($('studentPreview')); $('studentPreview').removeAttribute('data-blackout');
     $('studentPreview').style.removeProperty('background'); document.body.classList.remove('student-blackout');
     $('studentPreview').replaceChildren(); const wait = document.createElement('div'); wait.className = 'student-wait'; wait.textContent = message;
@@ -200,22 +202,37 @@
   function teacherError(error) {
     if (error.authToken && error.authToken !== teacherToken) return;
     lastSent = ''; setStatus(error.status === 401 ? '강사 인증 만료 · 다시 로그인 필요' : '온라인 연결 끊김 · 학생에게 미전송');
-    if (error.status === 401) { teacherToken = ''; onlineActive = false; }
+    if (error.status === 401) { teacherToken = ''; onlineActive = false; liveInk=null; }
   }
   function enqueue(work) { sendChain = sendChain.then(work).catch(teacherError); return sendChain; }
+  // Throttle stroke snapshots without starving state updates or piling up queued requests.
   function queuePublish(force = false) {
     if (!teacherToken || !onlineActive || view !== 'teacher') return;
-    clearTimeout(sendTimer);
-    sendTimer = setTimeout(() => enqueue(async () => {
-      if (!teacherToken || !onlineActive || view !== 'teacher') return;
-      const packet = { ...currentStudentPacket(), links: getSlide(idx).links || [] };
-      const signature = JSON.stringify(packet); if (!force && signature === lastSent) return;
-      const token = teacherToken, data = await request('/state', packet, token);
-      if (token !== teacherToken || !onlineActive) return;
-      lastSent = signature;
-      setStatus(`온라인 강의 중 · 학생 ${data.students}명 연결`);
-    }), 80);
+    publishForce ||= force;
+    if (publishBusy) { publishAgain = true; return; }
+    if (sendTimer !== null) return;
+    sendTimer = setTimeout(() => {
+      sendTimer=null; publishBusy=true; publishAgain=false;
+      enqueue(async () => {
+        if (!teacherToken || !onlineActive || view !== 'teacher') return;
+        const packet = { ...currentStudentPacket(), links: getSlide(idx).links || [] };
+        const scene = studentInkScene(packet,packet.blackout);
+        if (liveInk?.epoch !== packet.inkEpoch || liveInk?.scene !== scene) liveInk=null;
+        packet.ink=liveInk || {epoch:packet.inkEpoch,scene,strokes:[]};
+        const forced=publishForce;publishForce=false;
+        const signature=JSON.stringify(packet); if(!forced && signature===lastSent)return;
+        const token=teacherToken,data=await request('/state',packet,token);
+        if(token!==teacherToken||!onlineActive)return;
+        lastSent=signature;setStatus(`온라인 강의 중 · 학생 ${data.students}명 연결`);
+      }).finally(()=>{publishBusy=false;if(publishAgain||publishForce)queuePublish()});
+    },160);
   }
+  window.lectureLiveInk=function(ink){
+    if(!teacherToken||!onlineActive||view!=='teacher')return false;
+    const packet=currentStudentPacket(),scene=studentInkScene(packet,packet.blackout);
+    try{liveInk=normalizeInkSnapshot(ink,packet.inkEpoch,scene)}catch{return false}
+    queuePublish();return true
+  };
   function decorateTeacher() {
     const actions = document.querySelector('.head-actions'); if (!actions || $('liveTeacherTools')) return;
     const tools = document.createElement('div'); tools.id = 'liveTeacherTools'; tools.className = 'live-toolbar';
@@ -228,14 +245,14 @@
         try { await saveChain.catch(() => {}); await request('/teacher-data', { storage: collectStorage() }, teacherToken); savePending = false; }
         catch { notify('data 저장 실패 · 내용 내보내기로 백업한 후 다시 로그아웃하세요.'); return; }
       }
-      onlineActive = false; clearTimeout(sendTimer); const token = teacherToken;
+      onlineActive = false; clearTimeout(sendTimer); sendTimer=null; publishForce=false; publishAgain=false; liveInk=null; const token = teacherToken;
       await enqueue(() => request('/logout', {}, token)); teacherToken = ''; lastSent = '';
       if (view === 'teacher') end(); setStatus('온라인 강의 로그아웃됨'); showEntry();
     };
     tools.append(status,button);
     if (!config.portable) {
       const download = document.createElement('a'); download.textContent = 'Windows 휴대형 다운로드';
-      download.href = 'https://github.com/kimhoyul/kimhoyul.github.io/releases/tag/physical-ai-v0.12.0';
+      download.href = 'https://github.com/kimhoyul/kimhoyul.github.io/releases/tag/physical-ai-v0.12.1';
       download.target = '_blank'; download.rel = 'noopener noreferrer'; tools.append(download);
     }
     if (config.portable && teacherToken) {
@@ -251,9 +268,9 @@
     renderHome = function() { originalHome(); decorateTeacher(); };
     renderTeacher = function() { originalTeacher(); decorateTeacher(); };
     send = function() { originalSend(); queuePublish(); };
-    start = function() { onlineActive = !!teacherToken; lastSent = ''; originalStart(); queuePublish(true); };
+    start = function() { onlineActive = !!teacherToken; lastSent = ''; liveInk=null; originalStart(); queuePublish(true); };
     end = function() {
-      const wasOnline = onlineActive, token = teacherToken; onlineActive = false; clearTimeout(sendTimer); lastSent = '';
+      const wasOnline = onlineActive, token = teacherToken; onlineActive = false; clearTimeout(sendTimer); sendTimer=null; publishForce=false; publishAgain=false; liveInk=null; lastSent = '';
       if (wasOnline && token) enqueue(async () => { await request('/end', {}, token); if (!onlineActive) setStatus('강사 인증됨 · 강의 시작 대기'); });
       originalEnd(); if (token) setStatus('강사 인증됨 · 강의 시작 대기');
     };
