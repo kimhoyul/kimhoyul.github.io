@@ -20,6 +20,82 @@ test('lecture rendering has no external script, font, stylesheet or image depend
 test('local presentation opens a normal popup directly and does not require app mode', () => {
   assert.equal(/--app=|studentAppModal|showStudentAppDialog|BroadcastChannel\('physicalai-student-app-v1'\)/.test(page), false);
   const fn = name => page.split('\n').find(line => line.startsWith('function ' + name + '('));
-  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=6,STUDENT_VERSION='0.12.2',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.12.2#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
+  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=6,STUDENT_VERSION='0.12.3',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.12.3#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
   assert.equal(check(), true);
+});
+
+test('page changes stop the pen and discard pending ink while demo phases keep the pen enabled', () => {
+  const start = page.indexOf('function initStudentInk(');
+  const end = page.indexOf('function validStudentPayload(', start);
+  const createInk = new Function('document', 'window', 'setTimeout', 'clearTimeout', `
+    const esc = text => text;
+    const INK_MAX_STROKES = 10, INK_MAX_POINTS = 100;
+    ${page.slice(start, end)}
+    return { ink: initStudentInk(), pageKey: studentInkPage, sceneKey: studentInkScene };
+  `);
+  const toggle = Object.assign(new EventTarget(), { setAttribute() {} });
+  const bounds = { left: 0, top: 0, width: 1280, height: 720 };
+  let clears = 0, captured = false;
+  const canvas = Object.assign(new EventTarget(), {
+    setAttribute() {},
+    getContext: () => ({ setTransform() {}, clearRect() { clears++; }, beginPath() {}, arc() {}, fill() {} }),
+    getBoundingClientRect: () => bounds,
+    setPointerCapture() { captured = true; },
+    hasPointerCapture: () => captured,
+    releasePointerCapture() { captured = false; }
+  });
+  const label = {};
+  const menu = {
+    hidden: true, style: {}, setAttribute() {},
+    querySelector: selector => selector === '[data-pen-toggle]' ? toggle : label,
+    querySelectorAll: () => [],
+    getBoundingClientRect: () => ({ width: 200, height: 200 })
+  };
+  const classes = new Set();
+  const document = Object.assign(new EventTarget(), {
+    createElement: tag => tag === 'canvas' ? canvas : menu,
+    documentElement: { clientWidth: 1280, clientHeight: 720 },
+    body: { append() {}, classList: { toggle(name, enabled) { if (enabled) classes.add(name); else classes.delete(name); } } }
+  });
+  const pending = new Set();
+  const enqueue = fn => { pending.add(fn); return fn; };
+  const { ink, pageKey, sceneKey } = createInk(document, new EventTarget(), enqueue, timer => pending.delete(timer));
+  const show = (step, index, phase, epoch, blackout = false) => {
+    const packet = { slide: { step }, index, state: { demo: { phase } } };
+    ink.setScene(pageKey(packet), sceneKey(packet, blackout), blackout, epoch);
+  };
+  const rightClick = () => document.dispatchEvent(Object.assign(new Event('contextmenu'), { clientX: 20, clientY: 20 }));
+  const clickPen = () => toggle.dispatchEvent(new Event('click'));
+
+  show('01', 0, 0, 1);
+  rightClick();
+  clickPen();
+  show('01', 0, 1, 2);
+  assert.equal(ink.isEnabled(), true);
+  assert.equal(toggle.textContent, '펜 종료');
+
+  const clearsBeforeTurn = clears;
+  canvas.dispatchEvent(Object.assign(new Event('pointerdown'), { button: 0, pointerId: 1, clientX: 30, clientY: 30 }));
+  assert.equal(captured, true);
+  assert.equal(pending.size, 1);
+  show('01', 1, 0, 3, true);
+  assert.equal(ink.isEnabled(), false);
+  assert.equal(classes.has('student-pen-on'), false);
+  assert.equal(captured, false);
+  assert.equal(pending.size, 0);
+  assert.ok(clears > clearsBeforeTurn);
+  rightClick();
+  assert.equal(menu.hidden, false);
+  assert.equal(toggle.textContent, '펜 사용');
+  clickPen();
+  show('01', 1, 1, 3, true);
+  assert.equal(ink.isEnabled(), true);
+
+  rightClick();
+  assert.equal(menu.hidden, false);
+  show('02', 1, 0, 4);
+  assert.equal(ink.isEnabled(), false);
+  assert.equal(menu.hidden, true);
+  rightClick();
+  assert.equal(toggle.textContent, '펜 사용');
 });

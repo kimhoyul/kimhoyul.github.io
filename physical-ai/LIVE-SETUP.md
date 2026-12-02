@@ -1,10 +1,10 @@
-# Lecture Studio Portable 0.12.2
+# Lecture Studio Portable 0.12.3
 
 Windows x64 휴대형 폴더 패키지입니다. 실제 `Lecture Studio.exe` 실행 창과 공식 Node.js v26.14.0 LTS 런타임을 함께 제공합니다. EXE 단일 파일형이 아니며 ZIP 전체를 풀어 폴더째 사용합니다. Windows 10/11 기본 .NET Framework 4.8을 사용합니다.
 
 ## 실행
 
-1. [Windows 휴대형 배포](https://github.com/kimhoyul/kimhoyul.github.io/releases/tag/physical-ai-v0.12.2)에서 ZIP을 받아 쓰기 가능한 폴더에 전체 압축 해제합니다.
+1. [Windows 휴대형 배포](https://github.com/kimhoyul/kimhoyul.github.io/releases/tag/physical-ai-v0.12.3)에서 ZIP을 받아 쓰기 가능한 폴더에 전체 압축 해제합니다.
 2. `Lecture Studio.exe` 실행 후 최초 강사 아이디와 12자 이상의 새 비밀번호를 직접 만듭니다. 기본 계정·공개 비밀번호는 없습니다.
 3. **강사 화면 열기**에서 로그인하고 차시 선택 후 강의를 시작합니다. 강사는 `http://localhost:8787/`을 사용합니다.
 4. 실제 학원 유선/Wi-Fi 주소를 선택해 **주소 복사**를 누릅니다. VPN·가상 어댑터 주소는 선택하지 않습니다.
