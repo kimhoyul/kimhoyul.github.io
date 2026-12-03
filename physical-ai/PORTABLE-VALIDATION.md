@@ -1,3 +1,9 @@
+# Lecture Studio Portable 0.14.5 — constructor narration and conditional addition
+
+STEP 01 8-2 explicitly explains the constructor and shows a plus sign for the case where the declaration is missing. The existing constructor must not be duplicated. The completed header, subsequent diffs, and other course data remain unchanged. Browser checks cover the actual diff row and explanatory legend; source checks confirm the after-state matches the existing header.
+
+---
+
 # Lecture Studio Portable 0.14.4 — plugin discovery and model formats
 
 The 7-1/7-2 diagrams and narration were updated. The comparison distinguishes PyTorch checkpoint conventions, TensorFlow SavedModel, LiteRT/TFLite, and ONNX; the former exact shipped 7-1/7-2 phase overrides follow the new default, while distinct custom edits remain intact. All other course data and embedded images are unchanged. Browser regression checks include both new diagrams and the synchronized student popup. See CI for verification results.

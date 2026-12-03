@@ -10,7 +10,18 @@ const onnxPhase = {"title":"ORT와 AI 모델 형식","place":"ONNX Runtime · �
 test('all six courses, 86 scenes and embedded images retain their approved source snapshot', () => {
   const courses = /const COURSES = (.*);/.exec(page)[1], images = /const IMAGES = (.*);/.exec(page)[1];
   const hash = text => createHash('sha256').update(text).digest('hex');
-  assert.equal(hash(courses), '8334efffe702fb798a76b5306ff7b39753e9e0d3807fdb1a3a1cbc1a49edc154');
+  const prior = JSON.parse(courses);
+  const cpp = prior[0].slides[7];
+  const revisedConstructorNote = "자, 이제 Actor 클래스가 만들어졌으니까 NNERuntimeTest.h 파일을 열어 볼게요.\n\nActor를 부모로 선택해서 만들었기 때문에 상단의 include 문과 UCLASS, GENERATED_BODY, BeginPlay는 이미 작성되어 있을 거예요. 이 부분들은 그대로 유지할게요.\n\n그리고 public 영역에 ANNERuntimeTest();라는 선언이 보이죠? 이건 ANNERuntimeTest 클래스의 생성자예요. 객체가 생성될 때 초기 설정을 해 주는 함수인데요. 클래스와 이름이 같고 반환 타입이 없다는 특징이 있어요. 우리는 나중에 cpp 파일에서 이 생성자를 구현하면서 Tick을 비활성화할 거예요. 화면처럼 선언이 없다면 추가해 주시고, Actor 클래스를 만들 때 이미 자동으로 작성되어 있다면 그대로 두시면 됩니다.\n\n우리는 나중에 AI 모델 에셋을 저장하기 위해 UNNEModelData 타입을 사용할 거예요. 아직 헤더에서 이 클래스의 내부 기능을 사용할 필요는 없고 타입의 이름만 알고 있으면 되겠죠? 그래서 NNERuntimeTest.generated.h를 include한 줄 아래에 class UNNEModelData;를 추가해 주세요. 클래스 선언 바깥에 작성하면 됩니다.\n\n그리고 이번에는 게임이 시작될 때만 AI 모델을 실행할 거니까 Tick은 필요 없겠죠? 헤더에 자동으로 생성된 virtual void Tick(float DeltaTime) override; 선언을 지워 주세요. 생성자와 BeginPlay는 남겨 둡니다.\n\n자, 여기까지 수정했다면 지금 화면에 보이는 헤더와 같은 형태가 되겠죠? 이제 클래스 안에 실제로 사용할 변수와 함수들을 추가해 볼게요.";
+  assert.ok(cpp.notes.includes(revisedConstructorNote));
+  cpp.notes = cpp.notes.replace(revisedConstructorNote, "자, 이제 Actor 클래스가 만들어졌으니까 NNERuntimeTest.h 파일을 열어 볼게요.\n\nActor를 부모로 선택해서 만들었기 때문에 상단의 include 문과 UCLASS, GENERATED_BODY, 생성자, BeginPlay는 이미 작성되어 있을 거예요. 이 부분들은 그대로 유지할게요.\n\n우리는 나중에 AI 모델 에셋을 저장하기 위해 UNNEModelData 타입을 사용할 거예요. 아직 헤더에서 이 클래스의 내부 기능을 사용할 필요는 없고 타입의 이름만 알고 있으면 되겠죠? 그래서 NNERuntimeTest.generated.h를 include한 줄 아래에 class UNNEModelData;를 추가해 주세요. 클래스 선언 바깥에 작성하면 됩니다.\n\n그리고 이번에는 게임이 시작될 때만 AI 모델을 실행할 거니까 Tick은 필요 없겠죠? 헤더에 자동으로 생성된 virtual void Tick(float DeltaTime) override; 선언을 지워 주세요. 생성자와 BeginPlay는 남겨 둡니다.\n\n자, 여기까지 수정했다면 지금 화면에 보이는 헤더와 같은 형태가 되겠죠? 이제 클래스 안에 실제로 사용할 변수와 함수들을 추가해 볼게요.");
+  const delta = cpp.phases[1].diff;
+  const constructor = delta.rows.find(row => row[1] === '    ANNERuntimeTest();');
+  assert.deepEqual(constructor, ['+', '    ANNERuntimeTest();']);
+  assert.equal(delta.note, "생성자 선언은 없는 경우에만 추가(+). 이미 ANNERuntimeTest();가 있다면 그대로 유지하세요.");
+  constructor[0] = '';
+  delete delta.note;
+  assert.equal(hash(JSON.stringify(prior)), '8334efffe702fb798a76b5306ff7b39753e9e0d3807fdb1a3a1cbc1a49edc154');
   assert.equal(hash(images), '5cd53f7a8a1fe05bbd63224ce62c403ff72814f80742d569bdfcc5606320432c');
   const data = JSON.parse(courses);
   assert.equal(data.length, 6);
@@ -60,7 +71,7 @@ test('lecture rendering has no external script, font, stylesheet or image depend
 test('local presentation opens a normal popup directly and does not require app mode', () => {
   assert.equal(/--app=|studentAppModal|showStudentAppDialog|BroadcastChannel\('physicalai-student-app-v1'\)/.test(page), false);
   const fn = name => page.split('\n').find(line => line.startsWith('function ' + name + '('));
-  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=6,STUDENT_VERSION='0.14.4',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.14.4#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
+  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=6,STUDENT_VERSION='0.14.5',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.14.5#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
   assert.equal(check(), true);
 });
 
@@ -216,4 +227,23 @@ test('7-1 and 7-2 refresh only the exact superseded notes and preserve distinct 
   assert.ok(current.startsWith("우리가 만든 프로젝트에서도 NNE를 사용할 수 있도록 설정해 볼건데, 먼저 언리얼 에디터 상단의 Edit 메뉴에서 Plugins를 열어 주세요.\n\n플러그인 창이 열리면 검색창에 NNE를 입력해 볼게요.\n\n그리고 그중에 NNERuntimeORT라는 이름이 보이죠? 요걸 사용해 볼건데요."));
   assert.ok(current.includes(onnxIntro));
   for (const item of ['.pt / .pth','SavedModel','.tflite','.onnx','NNERuntimeORT','ONNX Runtime']) assert.ok(page.includes(item));
+});
+
+
+test('8-2 explains the constructor and visibly marks conditional addition without changing the completed header', () => {
+  const cpp = JSON.parse(/const COURSES = (.*);/.exec(page)[1])[0].slides[7];
+  const phase = cpp.phases[1];
+  const tpl = page.split(/\r?\n/).find(line => line.startsWith(' cppPractice:pairs(')).trimEnd();
+  const [,notes] = JSON.parse('['+tpl.slice(' cppPractice:pairs('.length,-2)+']');
+  assert.equal(notes[1], "자, 이제 Actor 클래스가 만들어졌으니까 NNERuntimeTest.h 파일을 열어 볼게요.\n\nActor를 부모로 선택해서 만들었기 때문에 상단의 include 문과 UCLASS, GENERATED_BODY, BeginPlay는 이미 작성되어 있을 거예요. 이 부분들은 그대로 유지할게요.\n\n그리고 public 영역에 ANNERuntimeTest();라는 선언이 보이죠? 이건 ANNERuntimeTest 클래스의 생성자예요. 객체가 생성될 때 초기 설정을 해 주는 함수인데요. 클래스와 이름이 같고 반환 타입이 없다는 특징이 있어요. 우리는 나중에 cpp 파일에서 이 생성자를 구현하면서 Tick을 비활성화할 거예요. 화면처럼 선언이 없다면 추가해 주시고, Actor 클래스를 만들 때 이미 자동으로 작성되어 있다면 그대로 두시면 됩니다.\n\n우리는 나중에 AI 모델 에셋을 저장하기 위해 UNNEModelData 타입을 사용할 거예요. 아직 헤더에서 이 클래스의 내부 기능을 사용할 필요는 없고 타입의 이름만 알고 있으면 되겠죠? 그래서 NNERuntimeTest.generated.h를 include한 줄 아래에 class UNNEModelData;를 추가해 주세요. 클래스 선언 바깥에 작성하면 됩니다.\n\n그리고 이번에는 게임이 시작될 때만 AI 모델을 실행할 거니까 Tick은 필요 없겠죠? 헤더에 자동으로 생성된 virtual void Tick(float DeltaTime) override; 선언을 지워 주세요. 생성자와 BeginPlay는 남겨 둡니다.\n\n자, 여기까지 수정했다면 지금 화면에 보이는 헤더와 같은 형태가 되겠죠? 이제 클래스 안에 실제로 사용할 변수와 함수들을 추가해 볼게요.");
+  assert.equal(cpp.notes, notes.join('\n\n'));
+  assert.equal(phase.diff.rows.filter(([m])=>m!=='-').map(([,line])=>line).join('\n'),phase.code);
+  assert.equal(phase.diff.rows.filter(([,line])=>line==='    ANNERuntimeTest();').length,1);
+  const markup = page.slice(page.indexOf('function practiceDiffMarkup('),page.indexOf('function mountPracticeDiff('));
+  const render = new Function('esc',markup+'\nreturn practiceDiffMarkup;')(value=>String(value));
+  const html = render(cpp,1);
+  assert.ok(html.includes('<span class="diff-sign">+</span><code>    ANNERuntimeTest();</code>'));
+  assert.ok(html.includes('class="practice-diff-note"'));
+  assert.ok(html.includes('이미 ANNERuntimeTest();가 있다면 그대로 유지하세요.'));
+  assert.deepEqual(cpp.phases[2].diff.rows.find(row=>row[1]==='    ANNERuntimeTest();'),['','    ANNERuntimeTest();']);
 });

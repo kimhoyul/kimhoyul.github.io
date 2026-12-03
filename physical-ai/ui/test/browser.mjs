@@ -135,6 +135,15 @@ try {
         await shot(popup, 'step01-07-02-onnx-student');
       }
       if (pageIndex === 6 && phase === 2) assert.equal(await teacher.locator('#current .stage h1').innerText(), 'NNERuntimeORT 활성화');
+      if (pageIndex === 7 && phase === 1) {
+        const ctor = teacher.locator('#current .practice-diff-row.add').filter({has:teacher.locator('code').filter({hasText:/^\s*ANNERuntimeTest\(\);\s*$/})});
+        assert.equal(await ctor.count(),1);
+        assert.equal(await ctor.locator('.diff-sign').innerText(),'+');
+        assert.ok((await teacher.locator('#current .practice-diff-note').innerText()).includes('이미 ANNERuntimeTest();가 있다면 그대로 유지하세요.'));
+        assert.ok((await teacher.locator('#notes').innerText()).includes('이건 ANNERuntimeTest 클래스의 생성자예요.'));
+        await ctor.scrollIntoViewIfNeeded();
+        await shot(teacher,'step01-08-02-constructor');
+      }
       if (phase === 0 || result.featureGrids.length || pageIndex === 0) await shot(teacher, 'step01-' + String(pageIndex+1).padStart(2,'0') + '-' + String(phase+1).padStart(2,'0'));
       const next = teacher.locator('#d-next');
       if (!await next.count() || !await next.isEnabled()) break;
