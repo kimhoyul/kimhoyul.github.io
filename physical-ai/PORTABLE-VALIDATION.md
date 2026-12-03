@@ -1,3 +1,9 @@
+# Lecture Studio Portable 0.14.3 — slide phase counter removal
+
+The shared slide header no longer renders the numeric `current / total 단계` label. Phase tracks, instructor controls, saved narration, and all 86 scenes remain unchanged. Browser tests assert the absence of the label across scenes and STEP 01 phases.
+
+---
+
 # Lecture Studio Portable 0.14.2 — ONNX introduction and legacy narration migration
 
 The new 7-2 introduction precedes plugin enablement. Existing six-phase local narration and imported JSON backups are mapped into seven phases without changing the original phase notes. The new intro retains the default note unless separately edited. Source data checks pin the approved course snapshot and verify all eight author-edited phase notes verbatim by SHA-256 (including full narration consistency). Browser tests exercise the new diagram, student popup, and importing a legacy six-phase backup. CI results are recorded in the associated build, not asserted here before the run.
