@@ -1,4 +1,6 @@
-Lecture Studio Portable **0.14.0 · Liquid Glass**
+Lecture Studio Portable **0.14.1 · Liquid Glass**
+
+STEP 01 5-1 Runtime의 역할: ChatGPT 앱, GPT 모델, 서버 측 모델 실행 시스템을 구분하는 비유를 기본 대본과 단계별 대본에 추가했습니다. 기존 사용자 저장 대본과 data 파일은 그대로 유지합니다.
 
 Windows 런처를 WinForms에서 WPF 기반의 커스텀 UI로 재작성했습니다. 흰색 시스템 타이틀바, 기본 콤보박스와 버튼 및 목록을 제거하고 웹 본체와 동일한 다크 팔레트, 라운드 카드, 커스텀 창 제어, LAN 선택 메뉴, 학생 명단, 최초 계정 생성 화면을 적용했습니다. 계정이 생성되면 중복 생성 버튼을 숨깁니다. 주소 목록은 메뉴를 여는 동안 갱신하지 않으며 주소 복사 성공 여부를 표시합니다. 기존 .NET Framework 4.8과 번들 Node 런타임만 사용하며 별도 설치는 필요하지 않습니다.
 

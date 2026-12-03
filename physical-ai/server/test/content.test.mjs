@@ -4,10 +4,15 @@ import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 
 const page = await readFile(new URL('../../index.html', import.meta.url), 'utf8');
-test('all six courses, 86 scenes and embedded images are identical to v0.11.22', () => {
+const runtimeAnalogy = "우리가 평소에 사용하는 ChatGPT를 생각해 보면 이해하기 쉬울 거예요.\n\n여러분이 ChatGPT 앱에서 질문을 입력하면 답변이 나오죠? 그런데 ChatGPT 앱 자체가 AI 모델인 것은 아니에요. GPT라는 AI 모델이 따로 있고, 서버에서는 그 모델을 실행해서 답변을 생성하는 시스템이 동작하고 있는 거예요.\n\nChatGPT 앱은 우리가 질문을 전달하고 그 결과를 받아 볼 수 있도록 만들어 놓은 프로그램인 거죠.\n\n우리도 마찬가지예요. 언리얼에서 작성한 C++ 코드가 NNE를 통해 AI 모델의 실행을 요청하면, Runtime이 실제로 모델에 정의된 연산을 수행하고 그 결과를 반환해 주는 거예요.";
+const runtimeAnalogyEncoded = JSON.stringify(runtimeAnalogy).slice(1,-1);
+
+test('all six courses, 86 scenes and embedded images are unchanged except the approved Runtime analogy', () => {
   const courses = /const COURSES = (.*);/.exec(page)[1], images = /const IMAGES = (.*);/.exec(page)[1];
   const hash = text => createHash('sha256').update(text).digest('hex');
-  assert.equal(hash(courses), '2db9f14fbcbea850b7e4856ed1212b763089f62f446b0990c4311c51e3bdde52');
+  assert.equal(courses.split(runtimeAnalogyEncoded).length, 2);
+  assert.equal(page.split(runtimeAnalogyEncoded).length, 3);
+  assert.equal(hash(courses.replace('\\n\\n'+runtimeAnalogyEncoded, '')), '2db9f14fbcbea850b7e4856ed1212b763089f62f446b0990c4311c51e3bdde52');
   assert.equal(hash(images), '5cd53f7a8a1fe05bbd63224ce62c403ff72814f80742d569bdfcc5606320432c');
   const data = JSON.parse(courses); assert.equal(data.length, 6); assert.equal(data.reduce((sum, row) => sum + row.slides.length, 0), 86);
 });
@@ -20,7 +25,7 @@ test('lecture rendering has no external script, font, stylesheet or image depend
 test('local presentation opens a normal popup directly and does not require app mode', () => {
   assert.equal(/--app=|studentAppModal|showStudentAppDialog|BroadcastChannel\('physicalai-student-app-v1'\)/.test(page), false);
   const fn = name => page.split('\n').find(line => line.startsWith('function ' + name + '('));
-  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=6,STUDENT_VERSION='0.14.0',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.14.0#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
+  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=6,STUDENT_VERSION='0.14.1',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.14.1#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
   assert.equal(check(), true);
 });
 
