@@ -42,7 +42,7 @@ test('the eight author-edited notes are preserved verbatim in the phase template
     }]
   ];
   for (const [name,index,expected] of snapshots) {
-    const line = page.split('\n').find(v => v.startsWith(' '+name+':pairs('));
+    const line = page.split(/\r?\n/).find(v => v.startsWith(' '+name+':pairs('))?.trimEnd();
     assert.ok(line);
     const [titles,notes] = JSON.parse('['+line.slice((' '+name+':pairs(').length,-2)+']');
     assert.equal(titles.length,notes.length);

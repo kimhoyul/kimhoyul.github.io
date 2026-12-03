@@ -1,3 +1,4 @@
+# v0.14.2: verify author narration with Windows and Unix line endings.
 param(
     [string]$OutputDirectory = (Join-Path $PSScriptRoot '..\..\dist'),
     [string]$RuntimeVersion = 'v26.14.0'
