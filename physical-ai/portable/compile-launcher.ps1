@@ -19,11 +19,12 @@ $compilerArgs += @($refs | ForEach-Object { '/reference:' + (Find-FrameworkAssem
 foreach ($file in @('LauncherTheme.xaml','LauncherView.xaml','LauncherAccount.xaml')) {
     $compilerArgs += '/resource:' + (Join-Path $PSScriptRoot $file) + ',LectureStudio.' + $file
 }
-$compilerArgs += (Join-Path $PSScriptRoot 'Launcher.cs')
 if ($Verification) {
-    $compilerArgs += @('/target:exe','/main:LauncherVerification',(Join-Path $PSScriptRoot 'LauncherVerification.cs'))
+    $compilerArgs += @('/target:exe','/main:LauncherVerification')
 } else {
     $compilerArgs += @('/target:winexe','/main:Program')
 }
+$compilerArgs += (Join-Path $PSScriptRoot 'Launcher.cs')
+if ($Verification) { $compilerArgs += (Join-Path $PSScriptRoot 'LauncherVerification.cs') }
 & $compiler @compilerArgs
 if ($LASTEXITCODE -ne 0) { throw "WPF launcher compilation failed ($LASTEXITCODE)" }
