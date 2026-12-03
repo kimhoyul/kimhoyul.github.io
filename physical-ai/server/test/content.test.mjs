@@ -10,7 +10,7 @@ const onnxPhase = {"title":"ORT와 AI 모델 형식","place":"ONNX Runtime · �
 test('all six courses, 86 scenes and embedded images retain their approved source snapshot', () => {
   const courses = /const COURSES = (.*);/.exec(page)[1], images = /const IMAGES = (.*);/.exec(page)[1];
   const hash = text => createHash('sha256').update(text).digest('hex');
-  assert.equal(hash(courses), '8334efffe702fb798a76b5306ff7b39753e9e0d3807fdb1a3a1cbc1a49edc154');
+  assert.equal(hash(courses), 'e2787f781724427f5d09819b0d406c45bc3c2e358462c00222773296b200a7ec');
   assert.equal(hash(images), '5cd53f7a8a1fe05bbd63224ce62c403ff72814f80742d569bdfcc5606320432c');
   const data = JSON.parse(courses);
   assert.equal(data.length, 6);
@@ -60,7 +60,7 @@ test('lecture rendering has no external script, font, stylesheet or image depend
 test('local presentation opens a normal popup directly and does not require app mode', () => {
   assert.equal(/--app=|studentAppModal|showStudentAppDialog|BroadcastChannel\('physicalai-student-app-v1'\)/.test(page), false);
   const fn = name => page.split('\n').find(line => line.startsWith('function ' + name + '('));
-  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=6,STUDENT_VERSION='0.14.4',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.14.4#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
+  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=7,STUDENT_VERSION='0.14.6',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.14.6#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
   assert.equal(check(), true);
 });
 
@@ -216,4 +216,45 @@ test('7-1 and 7-2 refresh only the exact superseded notes and preserve distinct 
   assert.ok(current.startsWith("우리가 만든 프로젝트에서도 NNE를 사용할 수 있도록 설정해 볼건데, 먼저 언리얼 에디터 상단의 Edit 메뉴에서 Plugins를 열어 주세요.\n\n플러그인 창이 열리면 검색창에 NNE를 입력해 볼게요.\n\n그리고 그중에 NNERuntimeORT라는 이름이 보이죠? 요걸 사용해 볼건데요."));
   assert.ok(current.includes(onnxIntro));
   for (const item of ['.pt / .pth','SavedModel','.tflite','.onnx','NNERuntimeORT','ONNX Runtime']) assert.ok(page.includes(item));
+});
+
+test('STEP 01 8-7 is a buildable runtime-name checkpoint and temporary code is removed in subsequent phases', () => {
+  const data = JSON.parse(/const COURSES = (.*);/.exec(page)[1]);
+  const s = data[0].slides[7], p = s.phases;
+  assert.equal(p.length, 23);
+  assert.equal(p[6].visual, 'runtimelistcheck');
+  const after = f => f.diff.rows.filter(r => r[0] !== '-').map(r => r[1]);
+  const before = f => f.diff.rows.filter(r => r[0] !== '+').map(r => r[1]);
+  assert.deepEqual(after(p[5]),before(p[7]));
+  assert.deepEqual(after(p[7]),before(p[8]));
+  const intermediate = after(p[5]).join('\n');
+  assert.match(intermediate,/GetAllRuntimeNames<INNERuntimeCPU>\(\)/);
+  assert.match(intermediate,/return false; \/\/ 중간 빌드용 임시 반환/);
+  assert.match(intermediate,/bool ANNERuntimeTest::RunInference\(\)\n\{\n    return false; \/\/ 중간 빌드용 임시 구현\n\}/);
+  assert.doesNotMatch(after(p[7]).join('\n'),/중간 빌드용 임시 반환/);
+  assert.match(after(p[7]).join('\n'),/GetRuntime<INNERuntimeCPU>\(TEXT\("NNERuntimeORTCpu"\)\)/);
+  assert.doesNotMatch(after(p[8]).join('\n'),/중간 빌드용/);
+  const final = data[0].codeFiles.find(f=>f.name==='NNERuntimeTest.cpp').text;
+  assert.doesNotMatch(final,/중간 빌드용/);
+});
+test('runtime checkpoint alone sends a visible code-free student packet; old 22-phase notes migrate once', () => {
+  const fn = name => page.split('\n').find(line=>line.startsWith('function '+name+'('));
+  const data=JSON.parse(/const COURSES = (.*);/.exec(page)[1]);
+  const payload=page.slice(page.indexOf('function studentPayload(){'),page.indexOf('function currentStudentPacket(){'));
+  const make = new Function('COURSES','phase','const sourceSceneIndex=(step,i)=>[0,2,11,12,13,14,15,16,8,9,10,6][i];const DATA=COURSES[0],idx=7,slideCount=DATA.slides.length,state={demo:{key:"01-17",mode:"demo",phase}};const getSlide=i=>({...DATA.slides[i],step:DATA.step,count:slideCount});\n'+fn('isCodePracticePage')+'\n'+fn('isRuntimeListCheckpoint')+'\n'+fn('isCodePracticeBlackout')+'\n'+payload+'\nreturn studentPayload();');
+  for(let i=0;i<23;i++) {
+    const packet=make(data,i);
+    assert.equal(packet.blackout,i!==6);
+    assert.doesNotMatch(JSON.stringify(packet),/GetAllRuntimeNames|GetRuntime<|phaseNotes|\bnotes\b|\bdiff\b/);
+    if(i===6){assert.equal(packet.state.demo.phase,6);assert.equal(packet.slide.phases[6].visual,'runtimelistcheck');assert.equal(packet.slide.phases.filter(Boolean).length,1);}
+  }
+  const migrate=new Function(fn('expandCppPracticePhaseNotes')+'\nreturn expandCppPracticePhaseNotes;')();
+  const legacy=Array.from({length:22},(_,i)=>'custom '+i);
+  const expected=[...legacy.slice(0,6),null,...legacy.slice(6)];
+  assert.deepEqual(migrate(legacy),expected);
+  assert.deepEqual(migrate(expected),expected);
+  assert.deepEqual(migrate(legacy,'custom checkpoint'),[...legacy.slice(0,6),'custom checkpoint',...legacy.slice(6)]);
+  assert.equal(legacy.length,22);
+  const load=new Function('COURSES','disk','const isStudent=false,sessionEdits=new Map(),storeKey="step01",storageFor=step=>"step"+step,sourceSceneIndex=(step,i)=>[0,2,11,12,13,14,15,16,8,9,10,6][i],storedEditObject=()=>disk;\n'+fn('expandProjectSetupPhaseNotes')+'\n'+fn('refreshProjectSetupPhaseNotes')+'\n'+fn('expandCppPracticePhaseNotes')+'\n'+fn('readEdits')+'\nreturn readEdits("step01");');
+  assert.deepEqual(load(data,{16:{phaseNotes:legacy}})[7].phaseNotes,expected);
 });

@@ -145,15 +145,18 @@ try {
   }
   assert.equal(new Set(step01Report.map(x => x.page)).size, 12);
   assert.equal(step01Report.filter(x => x.page === 7).length, 7);
+  assert.equal(step01Report.filter(x => x.page === 8).length, 23);
   // Import a legacy six-phase backup and ensure the saved plugin note moves to 7-3, not ONNX.
   await teacher.evaluate(() => nav(6));
   await teacher.locator('#editNotesBtn').click();
   teacher.once('dialog', dialog => dialog.accept());
-  const legacy = {format:'physicalai-lecture-notes',version:2,courses:{'01':{'15':{phaseNotes:['old-open','old-plugin',null,null,null,'old-build']}}}};
+  const legacy = {format:'physicalai-lecture-notes',version:2,courses:{'01':{'15':{phaseNotes:['old-open','old-plugin',null,null,null,'old-build']},'16':{phaseNotes:Array.from({length:22},(_,i)=>'old-cpp-'+i)}}}};
   await teacher.locator('#notesBackupFile').setInputFiles({name:'legacy-notes.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(legacy))});
   await until(teacher, () => JSON.parse(localStorage.getItem(storageFor('01')) || '{}')['15']?.phaseNotes?.length === 7);
   const migrated = await teacher.evaluate(() => JSON.parse(localStorage.getItem(storageFor('01')))['15'].phaseNotes);
   assert.deepEqual(migrated, ['old-open',null,'old-plugin',null,null,null,'old-build']);
+  const migratedCpp = await teacher.evaluate(() => JSON.parse(localStorage.getItem(storageFor('01')))['16'].phaseNotes);
+  assert.deepEqual(migratedCpp, [...Array.from({length:6},(_,i)=>'old-cpp-'+i),null,...Array.from({length:16},(_,i)=>'old-cpp-'+(i+6))]);
   results.push('New ONNX phase synchronized to student popup; six-phase JSON backup mapped by original phase');
   await writeFile(join(output, 'step01-illustrations.json'), JSON.stringify(step01Report, null, 2));
   results.push('STEP 01: 12 pages, ' + step01Report.length + ' phases; no white SVG backing plates or non-data white rectangles; crisp 16×16 feature grids');
@@ -234,6 +237,27 @@ try {
   await until(popup, () => document.body.classList.contains('student-blackout'));
   assert.equal(await popup.locator('.stage').count(), 0);
   await shot(popup, '08-blackout');
+  for(let i=0;i<5;i++) await teacher.locator('#d-next').click();
+  await until(popup, () => document.body.classList.contains('student-blackout'));
+  await until(student, () => document.body.classList.contains('student-blackout'));
+  await teacher.locator('#d-next').click();
+  for(const receiver of [popup,student]) {
+    await receiver.waitForFunction(() => !document.body.classList.contains('student-blackout') && document.querySelector('#studentPreview .stage h1')?.textContent === '빌드 및 Runtime 이름 확인');
+    assert.ok((await receiver.locator('#studentPreview').textContent()).includes('NNERuntimeORTCpu'));
+    assert.equal(await receiver.locator('.practice-diff-view').count(),0);
+  }
+  await shot(popup,'08-07-runtime-name-student');
+  await shot(teacher,'08-07-runtime-name-teacher');
+  await teacher.locator('#d-next').click();
+  for(const receiver of [popup,student]) {
+    await until(receiver, () => document.body.classList.contains('student-blackout'));
+    assert.equal(await receiver.locator('#studentPreview .stage').count(),0);
+  }
+  await teacher.locator('#d-prev').click();
+  for(const receiver of [popup,student]) await receiver.waitForFunction(() => document.querySelector('#studentPreview .stage h1')?.textContent === '빌드 및 Runtime 이름 확인');
+  await teacher.locator('#d-next').click();
+  for(const receiver of [popup,student]) await until(receiver, () => document.body.classList.contains('student-blackout'));
+  results.push('8-6 blackout → 8-7 visible runtime log → 8-8 blackout on popup and LAN, including reverse navigation');
   await teacher.locator('#pageFinalCode').click();
   await shot(teacher, '09-final-code');
   await teacher.locator('#closeFinalCode').click();

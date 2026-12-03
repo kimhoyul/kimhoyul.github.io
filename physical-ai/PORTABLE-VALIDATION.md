@@ -1,3 +1,9 @@
+# Lecture Studio Portable 0.14.6 — Runtime name checkpoint
+
+STEP 01 page 8 now has 23 phases. The intermediate CheckRuntime return and RunInference stub are removed in the next code phases. Source snapshot tests verify cumulative diffs, supplied narration, old 22-phase notes migration, and code-free student packets. Chrome tests verify blackout → visible 8-7 → blackout on both local popup and LAN receivers, including reverse navigation. Unreal Engine build and real runtime log output require verification in the user's UE project; the slide shows expected output, not a captured run. See CI for actual Windows package and browser results.
+
+---
+
 # Lecture Studio Portable 0.14.4 — plugin discovery and model formats
 
 The 7-1/7-2 diagrams and narration were updated. The comparison distinguishes PyTorch checkpoint conventions, TensorFlow SavedModel, LiteRT/TFLite, and ONNX; the former exact shipped 7-1/7-2 phase overrides follow the new default, while distinct custom edits remain intact. All other course data and embedded images are unchanged. Browser regression checks include both new diagrams and the synchronized student popup. See CI for verification results.

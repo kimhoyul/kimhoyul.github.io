@@ -1,4 +1,6 @@
-Lecture Studio Portable **0.14.4 · Liquid Glass**
+Lecture Studio Portable **0.14.6 · Liquid Glass**
+
+STEP 01 8-6에서 중간 빌드용 반환과 RunInference 임시 구현을 추가하고, 새 8-7에서 프로젝트 빌드·Actor 배치·Play·Output Log의 NNERuntimeORTCpu 확인을 진행합니다. 8-7에서만 로컬 팝업과 LAN 수강생 화면을 표시하며, 8-8에서 다시 검은 화면으로 전환하고 로그에서 확인한 이름을 GetRuntime에 전달합니다. 임시 코드는 8-8/8-9에서 실제 구현으로 교체합니다. 기존 22단계 대본은 23단계로 자동 이관하고, 제공된 백업 대본을 기본 대본에 반영했습니다. 완성 코드와 다른 차시는 유지합니다. v0.14.4를 기반으로 하며 폐기한 v0.14.5 태그는 재사용하지 않습니다.
 
 STEP 01 7-1에서 NNERuntimeORT 플러그인을 검색해 발견하고, 7-2에서 ORT의 의미 및 PyTorch(.pt/.pth), TensorFlow SavedModel, LiteRT(.tflite), ONNX(.onnx)의 차이를 설명하도록 대본과 다크 SVG 시각화를 교체했습니다. 7-3 이후와 나머지 강의 내용은 유지합니다. 기존 사용자 대본 중 직전 기본 문장과 완전히 같은 7-1/7-2 단계만 새 기본 대본으로 연결하며, 별도 수정 문장은 보존합니다.
 
