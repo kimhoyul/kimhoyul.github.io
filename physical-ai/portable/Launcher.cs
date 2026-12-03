@@ -1,86 +1,198 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
-using System.Drawing;
 using System.IO;
 using System.Net;
+using System.Reflection;
 using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text;
 using System.Web.Script.Serialization;
-using System.Windows.Forms;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Markup;
+using System.Windows.Media;
+using Ellipse = System.Windows.Shapes.Ellipse;
+using System.Windows.Shell;
+using System.Windows.Threading;
 
-[assembly: System.Reflection.AssemblyTitle("Lecture Studio Portable")]
-[assembly: System.Reflection.AssemblyVersion("0.13.4.0")]
+[assembly: AssemblyTitle("Lecture Studio Portable")]
+[assembly: AssemblyVersion("0.14.0.0")]
 
 internal static class Program {
     [STAThread] static void Main() {
-        Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
-        Application.Run(new Studio());
+        Application app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
+        StudioTheme.Install(app);
+        app.Run(new Studio());
     }
 }
-internal sealed class Studio : Form {
+
+internal static class StudioTheme {
+    internal static void Install(Application app) {
+        using (Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("LectureStudio.LauncherTheme.xaml")) {
+            if (stream == null) throw new InvalidOperationException("Launcher theme missing");
+            app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Load(stream));
+        }
+    }
+    internal static Grid View(string name) {
+        using (Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("LectureStudio." + name + ".xaml")) {
+            if (stream == null) throw new InvalidOperationException("Launcher view missing: " + name);
+            return (Grid)XamlReader.Load(stream);
+        }
+    }
+    internal static Brush Brush(string key) { return (Brush)Application.Current.FindResource(key); }
+    internal static Style Style(string key) { return (Style)Application.Current.FindResource(key); }
+    internal static T Find<T>(Grid root, string name) where T : FrameworkElement {
+        T value = root.FindName(name) as T;
+        if (value == null) throw new InvalidOperationException("Launcher control missing: " + name);
+        return value;
+    }
+}
+
+internal class StudioWindow : Window {
+    internal Grid ViewRoot { get; private set; }
+    internal Button CloseControl { get; private set; }
+    internal Button MaximizeControl { get; private set; }
+    internal Button MinimizeControl { get; private set; }
+    protected StudioWindow(string title, Grid body, double width, double height, bool resizable) {
+        Title = title; Width = width; Height = height;
+        WindowStartupLocation = resizable ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner;
+        ResizeMode = resizable ? ResizeMode.CanResize : ResizeMode.NoResize;
+        if (resizable) { MinWidth = 620; MinHeight = 520; }
+        WindowStyle = WindowStyle.None;
+        Background = StudioTheme.Brush("Background");
+        Foreground = StudioTheme.Brush("Ink");
+        FontFamily = new FontFamily("Segoe UI, Malgun Gothic");
+        FontSize = 13;
+        UseLayoutRounding = true; SnapsToDevicePixels = true;
+        WindowChrome.SetWindowChrome(this, new WindowChrome {
+            CaptionHeight = 46, ResizeBorderThickness = resizable ? new Thickness(6) : new Thickness(0),
+            GlassFrameThickness = new Thickness(0), CornerRadius = new CornerRadius(0), UseAeroCaptionButtons = false
+        });
+
+        var shell = new Grid();
+        shell.RowDefinitions.Add(new RowDefinition { Height = new GridLength(46) });
+        shell.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        var titlebar = new Border {
+            Background = StudioTheme.Brush("Background"), BorderBrush = StudioTheme.Brush("Line"),
+            BorderThickness = new Thickness(0,0,0,1), Padding = new Thickness(12,0,5,0)
+        };
+        var chrome = new DockPanel { LastChildFill = true };
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        DockPanel.SetDock(actions, Dock.Right); chrome.Children.Add(actions);
+        if (resizable) {
+            MinimizeControl = CaptionButton("—", "최소화", "ChromeButton");
+            MinimizeControl.Click += delegate { WindowState = WindowState.Minimized; };
+            MaximizeControl = CaptionButton("□", "최대화", "ChromeButton");
+            MaximizeControl.Click += delegate { WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized; };
+            actions.Children.Add(MinimizeControl); actions.Children.Add(MaximizeControl);
+        }
+        CloseControl = CaptionButton("×", "닫기", "ChromeClose");
+        CloseControl.Click += delegate { Close(); }; actions.Children.Add(CloseControl);
+        var brand = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        var logo = new Border {
+            Width = 27, Height = 27, CornerRadius = new CornerRadius(8), Background = StudioTheme.Brush("MutedSurface"),
+            BorderBrush = StudioTheme.Brush("StrongLine"), BorderThickness = new Thickness(1), Margin = new Thickness(2,0,9,0)
+        };
+        logo.Child = new TextBlock { Text = "LS", FontSize = 11, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        brand.Children.Add(logo);
+        brand.Children.Add(new TextBlock { Text = title, FontSize = 13, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+        chrome.Children.Add(brand); titlebar.Child = chrome; shell.Children.Add(titlebar);
+
+        ViewRoot = body; Grid.SetRow(body, 1); shell.Children.Add(body);
+        var frame = new Border { BorderBrush = StudioTheme.Brush("StrongLine"), BorderThickness = new Thickness(1), Background = StudioTheme.Brush("Background"), Child = shell };
+        Content = frame;
+        StateChanged += delegate {
+            if (MaximizeControl != null) {
+                bool maximized = WindowState == WindowState.Maximized;
+                MaximizeControl.Content = maximized ? "❐" : "□";
+                AutomationProperties.SetName(MaximizeControl, maximized ? "이전 크기로 복원" : "최대화");
+                MaximizeControl.ToolTip = maximized ? "복원" : "최대화";
+                frame.Margin = maximized ? new Thickness(7) : new Thickness(0);
+            }
+        };
+    }
+    Button CaptionButton(string text, string name, string style) {
+        var b = new Button { Content = text, Style = StudioTheme.Style(style), ToolTip = name };
+        AutomationProperties.SetName(b, name); WindowChrome.SetIsHitTestVisibleInChrome(b, true);
+        return b;
+    }
+    protected T Find<T>(string name) where T : FrameworkElement { return StudioTheme.Find<T>(ViewRoot, name); }
+    internal void Notice(string title, string message) {
+        var panel = new Grid { Margin = new Thickness(22,18,22,22) };
+        var stack = new StackPanel();
+        stack.Children.Add(new TextBlock { Text = title, FontSize = 20, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0,0,0,10) });
+        stack.Children.Add(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, Foreground = StudioTheme.Brush("MutedText"), FontSize = 13, Margin = new Thickness(0,0,0,20) });
+        var ok = new Button { Content = "확인", IsDefault = true, Style = StudioTheme.Style("PrimaryButton"), HorizontalAlignment = HorizontalAlignment.Right, MinWidth = 86 };
+        stack.Children.Add(ok); panel.Children.Add(stack);
+        var dialog = new StudioWindow(title, panel, 440, 270, false) { Owner = this, ShowInTaskbar = false, SizeToContent = SizeToContent.Height };
+        ok.Click += delegate { dialog.Close(); };
+        dialog.ShowDialog();
+    }
+}
+
+internal sealed class Studio : StudioWindow {
     readonly string root = AppDomain.CurrentDomain.BaseDirectory;
     readonly JavaScriptSerializer json = new JavaScriptSerializer();
     readonly string key;
     string serverError = "";
-    Process child; int port; bool stopping, configured, setupPrompted;
-    readonly Label status = new Label(), count = new Label(), scene = new Label();
-    readonly ComboBox addresses = new ComboBox();
-    readonly ListBox students = new ListBox();
-    readonly Button open = new Button(), copy = new Button(), account = new Button();
-    readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
-    public Studio() {
+    Process child; int port;
+    bool stopping, configured, setupPrompted, setupOpen, refreshing;
+    DateTime copyTime = DateTime.MinValue;
+    readonly TextBlock status, statusDetail, count, scene, addressHint;
+    readonly Ellipse statusDot;
+    readonly ComboBox addresses;
+    readonly ListBox students;
+    readonly FrameworkElement emptyRoster;
+    readonly Button open, copy, account;
+    readonly DispatcherTimer timer = new DispatcherTimer();
+
+    public Studio() : base("Lecture Studio Portable · v0.14.0", StudioTheme.View("LauncherView"), 780, 640, true) {
         byte[] random = new byte[32]; using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(random);
         key = BitConverter.ToString(random).Replace("-", "").ToLowerInvariant();
-        Text = "Lecture Studio Portable · v0.13.4"; Size = new Size(760, 650); MinimumSize = new Size(650, 590);
-        StartPosition = FormStartPosition.CenterScreen; Font = new Font("맑은 고딕", 10);
-        BackColor = Color.FromArgb(8, 9, 10); ForeColor = Color.FromArgb(244, 244, 245); AutoScaleMode = AutoScaleMode.Dpi;
-        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(26), ColumnCount = 1, RowCount = 11 };
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 45));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 35));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 35));
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 45));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
-        layout.Controls.Add(new Label { Text = "Lecture Studio Portable", Font = new Font(Font.FontFamily, 22, FontStyle.Bold), AutoSize = true });
-        status.Text = "서버 시작 중…"; status.AutoSize = true; status.ForeColor = Color.FromArgb(79, 214, 160); layout.Controls.Add(status);
-        layout.Controls.Add(new Label { Text = "학생 접속 주소 · 학원 LAN을 선택하세요", AutoSize = true });
-        addresses.Dock = DockStyle.Fill; addresses.DropDownStyle = ComboBoxStyle.DropDownList; layout.Controls.Add(addresses);
-        var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill };
-        copy.Text = "주소 복사"; copy.AutoSize = true; copy.Enabled = false;
-        copy.Click += delegate { try { if (addresses.SelectedItem != null) Clipboard.SetText(((Address)addresses.SelectedItem).Url); } catch { MessageBox.Show("주소를 선택해 Ctrl+C로 복사하세요."); } };
-        open.Text = "강사 화면 열기"; open.AutoSize = true; open.Enabled = false;
+        status = Find<TextBlock>("Status"); statusDetail = Find<TextBlock>("StatusDetail"); statusDot = Find<Ellipse>("StatusDot");
+        count = Find<TextBlock>("Count"); scene = Find<TextBlock>("Scene"); addressHint = Find<TextBlock>("AddressHint");
+        addresses = Find<ComboBox>("Addresses"); students = Find<ListBox>("Students"); emptyRoster = Find<FrameworkElement>("EmptyRoster");
+        open = Find<Button>("OpenTeacher"); copy = Find<Button>("Copy"); account = Find<Button>("Account");
+        addresses.SelectionChanged += delegate { copy.IsEnabled = addresses.SelectedItem != null && port != 0 && !stopping; };
+        copy.Click += delegate {
+            try {
+                var selected = addresses.SelectedItem as Address;
+                if (selected == null) return;
+                Clipboard.SetText(selected.Url);
+                copyTime = DateTime.UtcNow; addressHint.Text = "학생 접속 주소를 복사했습니다.";
+            } catch { Notice("주소 복사", "클립보드를 사용할 수 없습니다. 다시 시도하세요."); }
+        };
         open.Click += delegate { OpenUrl("http://localhost:" + port + "/"); };
-        account.Text = "최초 계정 생성"; account.AutoSize = true; account.Enabled = false;
-        account.Click += delegate { using (var setup = new SetupAccount(this)) setup.ShowDialog(this); RefreshStatus(); };
-        buttons.Controls.Add(copy); buttons.Controls.Add(open); buttons.Controls.Add(account); layout.Controls.Add(buttons);
-        count.Text = "접속 학생 0명"; count.AutoSize = true; count.Font = new Font(Font.FontFamily, 13, FontStyle.Bold); layout.Controls.Add(count);
-        scene.Text = "강의 시작 대기"; scene.AutoEllipsis = true; scene.Dock = DockStyle.Fill; layout.Controls.Add(scene);
-        students.Dock = DockStyle.Fill; students.BorderStyle = BorderStyle.FixedSingle; layout.Controls.Add(students);
-        layout.Controls.Add(new Label { Text = "학생 명단은 이 PC에만 표시됩니다. 강사 계정은 localhost에서 로그인하세요.", AutoSize = true, ForeColor = Color.FromArgb(142, 143, 152) });
-        var footer = new FlowLayoutPanel { Dock = DockStyle.Fill };
-        var guide = new Button { Text = "실행·방화벽 안내", AutoSize = true }; guide.Click += delegate { OpenFile(Path.Combine(root, "사용안내.txt")); };
-        var update = new Button { Text = "업데이트 페이지", AutoSize = true }; update.Click += delegate { OpenUrl("https://kimhoyul.github.io/physical-ai/"); };
-        var quit = new Button { Text = "서버 종료", AutoSize = true }; quit.Click += delegate { Close(); };
-        footer.Controls.Add(guide); footer.Controls.Add(update); footer.Controls.Add(quit); layout.Controls.Add(footer);
-        layout.Controls.Add(new Label { Text = "HTTP 내부망용 · 인터넷 불필요 · data 폴더는 업데이트 시 보존", AutoSize = true, ForeColor = Color.FromArgb(142, 143, 152) });
-        Controls.Add(layout); StudioPalette.Apply(this); Shown += delegate { StartServer(); };
-        timer.Interval = 2000; timer.Tick += delegate { RefreshStatus(); };
-        FormClosing += delegate { StopServer(); };
+        account.Click += delegate { ShowSetup(); };
+        Find<Button>("Guide").Click += delegate { OpenFile(Path.Combine(root, "사용안내.txt")); };
+        Find<Button>("Update").Click += delegate { OpenUrl("https://kimhoyul.github.io/physical-ai/"); };
+        Find<Button>("Quit").Click += delegate { Close(); };
+        timer.Interval = TimeSpan.FromSeconds(2);
+        timer.Tick += delegate { RefreshStatus(); };
+        Loaded += delegate { StartServer(); };
+        Closing += delegate(object sender, CancelEventArgs e) { StopServer(); };
     }
-    void OpenUrl(string url) { try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch (Exception e) { MessageBox.Show(e.Message); } }
-    void OpenFile(string path) { try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); } catch (Exception e) { MessageBox.Show(e.Message); } }
+    void SetStatus(string label, string detail, string tone) {
+        status.Text = label; statusDetail.Text = detail;
+        Brush brush = StudioTheme.Brush(tone);
+        status.Foreground = brush; statusDot.Fill = brush;
+    }
+    void OpenUrl(string url) { try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch (Exception e) { Notice("페이지 열기", e.Message); } }
+    void OpenFile(string path) { try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); } catch (Exception e) { Notice("파일 열기", e.Message); } }
+    void Post(Action action) {
+        if (stopping || Dispatcher.HasShutdownStarted) return;
+        try { Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(delegate { if (!stopping) action(); })); } catch (InvalidOperationException) { }
+    }
     void StartServer() {
         try {
             var data = Path.Combine(root, "data"); Directory.CreateDirectory(data);
-            // NTFS: only the current Windows user, SYSTEM and administrators. FAT/exFAT cannot enforce ACLs.
+            // Preserve the existing NTFS access restriction. FAT/exFAT cannot enforce ACLs.
             if (new DriveInfo(Path.GetPathRoot(data)).DriveFormat == "NTFS") {
                 var acl = new DirectorySecurity(); acl.SetAccessRuleProtection(true, false);
                 foreach (var sid in new [] { WindowsIdentity.GetCurrent().User,
@@ -96,98 +208,138 @@ internal sealed class Studio : Form {
             child = new Process { StartInfo = psi, EnableRaisingEvents = true };
             child.OutputDataReceived += delegate(object sender, DataReceivedEventArgs e) {
                 if (String.IsNullOrEmpty(e.Data)) return;
-                try { var ready = json.Deserialize<Dictionary<string, object>>(e.Data);
-                    if (ready.ContainsKey("event") && (string)ready["event"] == "ready") BeginInvoke((Action)delegate { port = Convert.ToInt32(ready["port"]); RefreshStatus(); timer.Start(); });
+                try {
+                    var ready = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(e.Data);
+                    if (ready.ContainsKey("event") && (string)ready["event"] == "ready")
+                        Post(delegate { port = Convert.ToInt32(ready["port"]); RefreshStatus(); if (!stopping) timer.Start(); });
                 } catch { }
             };
-            child.ErrorDataReceived += delegate(object sender, DataReceivedEventArgs e) { if (!String.IsNullOrEmpty(e.Data) && !stopping) BeginInvoke((Action)delegate { serverError += e.Data + "\n"; status.Text = e.Data; }); };
-            child.Exited += delegate { if (!stopping && IsHandleCreated) BeginInvoke((Action)delegate { timer.Stop(); status.Text = String.IsNullOrEmpty(serverError) ? "서버가 종료되었습니다. 다시 실행하세요." : "서버 종료: " + serverError.Trim(); open.Enabled = copy.Enabled = false; }); };
+            child.ErrorDataReceived += delegate(object sender, DataReceivedEventArgs e) {
+                if (!String.IsNullOrEmpty(e.Data)) Post(delegate {
+                    serverError += e.Data + "\n"; SetStatus("서버 오류", e.Data, "Danger");
+                });
+            };
+            child.Exited += delegate { Post(delegate {
+                timer.Stop(); port = 0; configured = false;
+                SetStatus("종료됨", String.IsNullOrEmpty(serverError) ? "서버가 종료되었습니다. 다시 실행하세요." : serverError.Trim(), "Danger");
+                open.IsEnabled = copy.IsEnabled = account.IsEnabled = addresses.IsEnabled = false;
+            }); };
             child.Start(); child.BeginOutputReadLine(); child.BeginErrorReadLine();
-        } catch (Exception e) { status.Text = "실행 실패"; MessageBox.Show(e.Message + "\nZIP을 모두 풀었는지, 폴더에 쓰기 권한이 있는지 확인하세요.", "실행 확인"); }
+        } catch (Exception e) {
+            SetStatus("실행 실패", e.Message, "Danger");
+            // Error is shown in the shell, rather than an unthemed native message box.
+        }
     }
     Dictionary<string, object> Api(string path, object body = null) {
         var req = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:" + port + path);
         req.Proxy = null; req.Timeout = 3000; req.ReadWriteTimeout = 3000; req.Headers["X-Portable-Key"] = key;
-        if (body != null) { req.Method = "POST"; req.ContentType = "application/json";
+        if (body != null) {
+            req.Method = "POST"; req.ContentType = "application/json";
             var bytes = Encoding.UTF8.GetBytes(json.Serialize(body)); req.ContentLength = bytes.Length;
             using (var stream = req.GetRequestStream()) stream.Write(bytes, 0, bytes.Length);
         }
         try { using (var response = req.GetResponse()) using (var reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8)) return json.Deserialize<Dictionary<string, object>>(reader.ReadToEnd()); }
-        catch (WebException e) { if (e.Response != null) using (var reader = new StreamReader(e.Response.GetResponseStream(), Encoding.UTF8)) {
-            var error = json.Deserialize<Dictionary<string, object>>(reader.ReadToEnd()); throw new Exception((string)error["error"]);
-        } throw; }
+        catch (WebException e) {
+            if (e.Response != null) using (var reader = new StreamReader(e.Response.GetResponseStream(), Encoding.UTF8)) {
+                var error = json.Deserialize<Dictionary<string, object>>(reader.ReadToEnd()); throw new Exception((string)error["error"]);
+            } throw;
+        }
+    }
+    void RefreshAddresses(object rows) {
+        var list = new List<Address>();
+        foreach (Dictionary<string, object> row in (IEnumerable)rows) list.Add(new Address { Name = (string)row["name"], Url = (string)row["url"] });
+        // Do not replace the item collection while the user is choosing an address.
+        if (!addresses.IsDropDownOpen) {
+            bool same = addresses.Items.Count == list.Count;
+            if (same) for (int i = 0; i < list.Count; i++) {
+                var prior = (Address)addresses.Items[i];
+                if (prior.Name != list[i].Name || prior.Url != list[i].Url) { same = false; break; }
+            }
+            if (!same) {
+                var prior = addresses.SelectedItem as Address; string selected = prior == null ? "" : prior.Url;
+                addresses.Items.Clear();
+                for (int i = 0; i < list.Count; i++) { addresses.Items.Add(list[i]); if (list[i].Url == selected) addresses.SelectedIndex = i; }
+                if (addresses.SelectedIndex < 0 && list.Count > 0) addresses.SelectedIndex = 0;
+            }
+        }
+        addresses.IsEnabled = addresses.Items.Count > 0;
+        copy.IsEnabled = addresses.SelectedItem != null;
+        if (DateTime.UtcNow - copyTime > TimeSpan.FromSeconds(3))
+            addressHint.Text = addresses.Items.Count == 0 ? "LAN IP 없음 · Wi-Fi 또는 유선 연결을 확인하세요." : "학원 내부망에서 학생이 접속할 주소입니다.";
+    }
+    void RefreshStudents(object rows) {
+        var names = new List<string>();
+        foreach (Dictionary<string, object> row in (IEnumerable)rows) names.Add((string)row["name"]);
+        bool same = students.Items.Count == names.Count;
+        if (same) for (int i = 0; i < names.Count; i++) if ((string)students.Items[i] != names[i]) { same = false; break; }
+        if (!same) { students.Items.Clear(); foreach (string name in names) students.Items.Add(name); }
+        count.Text = names.Count + "명";
+        emptyRoster.Visibility = names.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
     void RefreshStatus() {
-        if (port == 0 || stopping) return;
+        if (port == 0 || stopping || refreshing || setupOpen) return;
+        refreshing = true; bool prompt = false;
         try {
             var data = Api("/portable/status"); configured = (bool)data["ready"];
-            status.Text = configured ? "서버 실행 중 · 강사 로그인 후 강의를 시작하세요" : "최초 로컬 강사 계정 생성 필요";
-            open.Enabled = configured; account.Enabled = !configured;
-            string selected = addresses.SelectedItem == null ? "" : ((Address)addresses.SelectedItem).Url;
-            addresses.Items.Clear(); foreach (Dictionary<string, object> row in (System.Collections.IEnumerable)data["studentUrls"]) addresses.Items.Add(new Address { Name = (string)row["name"], Url = (string)row["url"] });
-            for (int i = 0; i < addresses.Items.Count; i++) if (((Address)addresses.Items[i]).Url == selected) addresses.SelectedIndex = i;
-            if (addresses.SelectedIndex < 0 && addresses.Items.Count > 0) addresses.SelectedIndex = 0;
-            copy.Enabled = addresses.Items.Count > 0;
-            if (addresses.Items.Count == 0) status.Text += " · LAN IP 없음: Wi-Fi/유선 연결을 확인하세요";
-            students.Items.Clear(); foreach (Dictionary<string, object> row in (System.Collections.IEnumerable)data["students"]) students.Items.Add((string)row["name"]);
-            count.Text = "접속 학생 " + students.Items.Count + "명";
+            SetStatus(configured ? "실행 중" : "계정 설정 필요",
+                configured ? "강사 화면에서 로그인하세요." : "이 PC에서 사용할 강사 계정을 생성하세요.",
+                configured ? "Success" : "Warning");
+            open.IsEnabled = configured; account.IsEnabled = !configured;
+            account.Visibility = configured ? Visibility.Collapsed : Visibility.Visible;
+            RefreshAddresses(data["studentUrls"]); RefreshStudents(data["students"]);
             var current = data["scene"] as Dictionary<string, object>;
             scene.Text = current == null ? "강의 시작 대기" : "STEP " + current["step"] + " · " + (Convert.ToInt32(current["index"]) + 1) + "페이지 · " + current["title"];
-            if (!configured && !setupPrompted) { setupPrompted = true; using (var setup = new SetupAccount(this)) setup.ShowDialog(this); RefreshStatus(); }
-        } catch (Exception e) { status.Text = "서버 연결 확인 필요: " + e.Message; }
+            if (!configured && !setupPrompted) { setupPrompted = true; prompt = true; }
+        } catch (Exception e) {
+            SetStatus("연결 확인", e.Message, "Warning");
+            open.IsEnabled = copy.IsEnabled = account.IsEnabled = false;
+        } finally { refreshing = false; }
+        if (prompt) ShowSetup();
+    }
+    void ShowSetup() {
+        if (setupOpen || stopping || configured || port == 0) return;
+        setupOpen = true;
+        try { new SetupAccount(this).ShowDialog(); }
+        finally { setupOpen = false; }
+        RefreshStatus();
     }
     internal void CreateAccount(string id, string password) { Api("/portable/setup", new { id = id, password = password }); }
+    internal int ServerPort { get { return port; } }
     void StopServer() {
         if (stopping) return; stopping = true; timer.Stop();
-        try { if (child != null && !child.HasExited) { try { Api("/portable/shutdown", new { }); } catch { }
-            child.StandardInput.Close(); if (!child.WaitForExit(4000)) child.Kill(); } } catch { }
+        try {
+            if (child != null && !child.HasExited) {
+                try { if (port != 0) Api("/portable/shutdown", new { }); } catch { }
+                child.StandardInput.Close(); if (!child.WaitForExit(4000)) child.Kill();
+            }
+        } catch { }
         if (child != null) child.Dispose();
     }
-    sealed class Address { public string Name, Url; public override string ToString() { return Url + "  [" + Name + "]"; } }
-}
-internal sealed class SetupAccount : Form {
-    public SetupAccount(Studio studio) {
-        Text = "최초 로컬 강사 계정"; ClientSize = new Size(460, 360); FormBorderStyle = FormBorderStyle.FixedDialog;
-        MaximizeBox = MinimizeBox = false; StartPosition = FormStartPosition.CenterParent; Font = studio.Font;
-        var info = new Label { Left = 25, Top = 15, Width = 410, Height = 75, Text = "이 PC에서 사용할 계정을 직접 만드세요.\n공개 기본 비밀번호는 없습니다. 비밀번호는 해시로만 저장됩니다." };
-        var id = new TextBox { Left = 150, Top = 94, Width = 270, MaxLength = 100 };
-        var password = new TextBox { Left = 150, Top = 144, Width = 270, MaxLength = 256, UseSystemPasswordChar = true };
-        var confirm = new TextBox { Left = 150, Top = 194, Width = 270, MaxLength = 256, UseSystemPasswordChar = true };
-        Controls.Add(info); Controls.Add(new Label { Left = 25, Top = 97, Text = "강사 아이디" }); Controls.Add(id);
-        Controls.Add(new Label { Left = 25, Top = 147, Width = 125, Text = "비밀번호 12자↑" }); Controls.Add(password);
-        Controls.Add(new Label { Left = 25, Top = 197, Width = 120, Text = "비밀번호 확인" }); Controls.Add(confirm);
-        var message = new Label { Left = 25, Top = 240, Width = 400, Height = 45, ForeColor = Color.FromArgb(245, 138, 166) }; Controls.Add(message);
-        var create = new Button { Left = 270, Top = 295, Width = 150, Text = "계정 생성", Height = 36 }; Controls.Add(create); AcceptButton = create; StudioPalette.Apply(this);
-        create.Click += delegate { if (password.Text != confirm.Text) { message.Text = "비밀번호 확인이 일치하지 않습니다."; return; }
-            create.Enabled = false; try { studio.CreateAccount(id.Text, password.Text); password.Clear(); confirm.Clear(); DialogResult = DialogResult.OK; Close(); }
-            catch (Exception e) { message.Text = e.Message; } finally { create.Enabled = true; }
-        };
-        FormClosing += delegate { password.Clear(); confirm.Clear(); };
+    sealed class Address {
+        public string Name, Url;
+        public override string ToString() { return Url + "  [" + Name + "]"; }
     }
 }
 
-internal static class StudioPalette {
-    public static void Apply(Control parent) {
-        if (!(parent is Label) || parent.ForeColor == SystemColors.ControlText) parent.ForeColor = Color.FromArgb(244, 244, 245);
-        if (parent is Form || parent is Panel || parent is TableLayoutPanel || parent is FlowLayoutPanel) parent.BackColor = Color.FromArgb(8, 9, 10);
-        foreach (Control item in parent.Controls) {
-            var button = item as Button;
-            if (button != null) {
-                button.FlatStyle = FlatStyle.Flat;
-                button.FlatAppearance.BorderColor = Color.FromArgb(45, 46, 48);
-                button.FlatAppearance.MouseOverBackColor = Color.FromArgb(19, 20, 22);
-                button.BackColor = Color.FromArgb(13, 14, 16);
-                button.Padding = new Padding(7, 3, 7, 3);
-                button.MinimumSize = new Size(0, 34);
-                button.Cursor = Cursors.Hand;
-            }
-            var combo = item as ComboBox;
-            if (combo != null) { combo.BackColor = Color.FromArgb(13, 14, 16); combo.ForeColor = Color.FromArgb(244, 244, 245); combo.FlatStyle = FlatStyle.Flat; }
-            var input = item as TextBox;
-            if (input != null) { input.BackColor = Color.FromArgb(13, 14, 16); input.BorderStyle = BorderStyle.FixedSingle; }
-            var list = item as ListBox;
-            if (list != null) { list.BackColor = Color.FromArgb(13, 14, 16); }
-            Apply(item);
-        }
+internal sealed class SetupAccount : StudioWindow {
+    readonly TextBox id;
+    readonly PasswordBox password, confirm;
+    readonly TextBlock message;
+    readonly Button create;
+    public SetupAccount(Studio studio) : base("최초 로컬 강사 계정", StudioTheme.View("LauncherAccount"), 460, 470, false) {
+        Owner = studio; ShowInTaskbar = false; SizeToContent = SizeToContent.Height;
+        id = Find<TextBox>("AccountId"); password = Find<PasswordBox>("AccountPassword"); confirm = Find<PasswordBox>("AccountConfirm");
+        message = Find<TextBlock>("AccountMessage"); create = Find<Button>("CreateAccount");
+        create.Click += delegate {
+            if (String.IsNullOrWhiteSpace(id.Text)) { message.Text = "강사 아이디를 입력하세요."; return; }
+            if (password.Password.Length < 12) { message.Text = "비밀번호는 12자 이상이어야 합니다."; return; }
+            if (password.Password != confirm.Password) { message.Text = "비밀번호 확인이 일치하지 않습니다."; return; }
+            create.IsEnabled = false;
+            try { studio.CreateAccount(id.Text, password.Password); password.Clear(); confirm.Clear(); DialogResult = true; }
+            catch (Exception e) { message.Text = e.Message; create.IsEnabled = true; }
+        };
+        Find<Button>("CancelAccount").Click += delegate { Close(); };
+        Loaded += delegate { id.Focus(); };
+        Closing += delegate { password.Clear(); confirm.Clear(); };
     }
 }

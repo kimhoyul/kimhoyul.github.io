@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { timingSafeEqual } from 'node:crypto';
 import { hashPassword, validHash } from './password.mjs';
 
-export const VERSION = '0.13.4';
+export const VERSION = '0.14.0';
 export const isLoopback = ip => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip);
 const ipv4 = ip => ip?.replace(/^::ffff:/, '');
 const number = ip => ip.split('.').reduce((n, part) => (n * 256 + Number(part)) >>> 0, 0);

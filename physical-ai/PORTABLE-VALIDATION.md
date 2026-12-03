@@ -1,3 +1,9 @@
+# Lecture Studio Portable 0.14.0 — native launcher verification scope
+
+The launcher is rebuilt in WPF with embedded XAML resource dictionaries and native custom window chrome. Its dark palette is derived from the reference site. The existing portable server endpoints, local control key, NTFS ACL restriction, bundled Node process, and data directory remain intact. The Windows workflow compiles the real executable and a separate verification executable sharing exactly the launcher source and embedded resources. It uses an isolated package copy and temporary port, renders the account and server screens, verifies startup and shutdown, validates password confirmation and saved hash, and captures the live LAN menu when available. This entry is the planned verification scope, not a claim of success before the workflow finishes. Screenshots are WPF renderings, not independent visual inspection on a user's PC. Web content changes are version-only.
+
+---
+
 # Lecture Studio Portable 0.13.4 — STEP 01 illustration update
 
 STEP 01 only: remove the global white SVG backing plate for course 01, directly change the opening and NNE diagram palettes, practice plugin card and feature edge-mask colors. The original embedded images, course content, feature source samples, masks and geometry are not changed. The browser test walks all 12 STEP 01 pages and demo phases, asserts transparent SVG backing and no non-input white rectangles, records the phase audit and screenshots. This entry is the verification plan; see the associated successful CI run for the result. Visual review of screenshot artifacts and separate classroom PCs are not asserted here. STEP 02–06 remain outside this illustration update.

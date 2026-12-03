@@ -1,6 +1,10 @@
+# Windows launcher
+
+Since v0.14.0 the portable launcher is a native WPF window with embedded XAML templates using the same dark design tokens as the web app. The existing .NET Framework 4.8 and Node dependencies are unchanged; the browser Liquid Glass engine remains separate.
+
 # Lecture Studio · Liquid Glass UI
 
-v0.13.4 preserves the original lecture engine, content, popup protocol, LAN server and v1 data keys. The functional home opens directly to the course list without a promotional hero. The home layout and shared theme cover the teacher workspace, notes/content/source dialogs, login, roster, student controls and whiteboard menu. The teaching canvas uses the reference dark stage; STEP 01 SVG diagrams use authored dark colors on a transparent surface; actual grayscale input pixels and other courses' embedded images are preserved. The reference dark site tokens from upstream src/styles.css replace the earlier pastel palette. The native Windows launcher uses the same palette with native controls.
+v0.14.0 preserves the original lecture engine, content, popup protocol, LAN server and v1 data keys. The functional home opens directly to the course list without a promotional hero. The home layout and shared theme cover the teacher workspace, notes/content/source dialogs, login, roster, student controls and whiteboard menu. The teaching canvas uses the reference dark stage; STEP 01 SVG diagrams use authored dark colors on a transparent surface; actual grayscale input pixels and other courses' embedded images are preserved. The reference dark site tokens from upstream src/styles.css replace the earlier pastel palette. The native Windows launcher uses the same palette with native controls.
 
 ## Official components
 
