@@ -1,6 +1,4 @@
-Lecture Studio Portable **0.14.5 · Liquid Glass**
-
-STEP 01 8-2 대본에 `ANNERuntimeTest();` 생성자 선언의 역할과 다음 cpp 단계에서 Tick을 비활성화하는 이유를 설명했습니다. 선언이 없는 경우 추가할 수 있도록 코드 비교 화면에 + 표시와 이미 생성되어 있으면 유지하라는 안내를 추가했습니다. 완성 헤더 및 다른 장면은 그대로 유지합니다.
+Lecture Studio Portable **0.14.4 · Liquid Glass**
 
 STEP 01 7-1에서 NNERuntimeORT 플러그인을 검색해 발견하고, 7-2에서 ORT의 의미 및 PyTorch(.pt/.pth), TensorFlow SavedModel, LiteRT(.tflite), ONNX(.onnx)의 차이를 설명하도록 대본과 다크 SVG 시각화를 교체했습니다. 7-3 이후와 나머지 강의 내용은 유지합니다. 기존 사용자 대본 중 직전 기본 문장과 완전히 같은 7-1/7-2 단계만 새 기본 대본으로 연결하며, 별도 수정 문장은 보존합니다.
 
