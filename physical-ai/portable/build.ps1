@@ -3,7 +3,7 @@ param(
     [string]$RuntimeVersion = 'v26.14.0'
 )
 $ErrorActionPreference = 'Stop'
-# Build v0.14.0: explicit .NET reference assemblies, no compiler response file.
+# Build v0.14.0: explicit framework references include the WPF XAML reader dependencies.
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $outputRoot = [IO.Path]::GetFullPath($OutputDirectory)
 foreach ($asset in @('glass.js','glass.js.LEGAL.txt','studio-shell.js','studio.css','utilities.css','THIRD-PARTY-NOTICES.txt')) {

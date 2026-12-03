@@ -13,7 +13,7 @@ function Find-FrameworkAssembly([string]$Name) {
     }
     throw "Required .NET Framework WPF assembly not found: $Name"
 }
-$refs = @('mscorlib.dll','System.dll','System.Core.dll','WindowsBase.dll','PresentationCore.dll','PresentationFramework.dll','System.Xaml.dll','System.Web.Extensions.dll')
+$refs = @('mscorlib.dll','System.dll','System.Core.dll','System.Xml.dll','System.Configuration.dll','WindowsBase.dll','PresentationCore.dll','PresentationFramework.dll','System.Xaml.dll','System.Web.Extensions.dll')
 $compilerArgs = @('/noconfig','/nostdlib+','/nologo','/platform:x64','/optimize+',"/out:$Output")
 $compilerArgs += @($refs | ForEach-Object { '/reference:' + (Find-FrameworkAssembly $_) })
 foreach ($file in @('LauncherTheme.xaml','LauncherView.xaml','LauncherAccount.xaml')) {
