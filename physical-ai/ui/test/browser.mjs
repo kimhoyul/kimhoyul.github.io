@@ -116,10 +116,19 @@ try {
       assert.equal(result.maskWhite, 0);
       for (const grid of result.featureGrids) assert.equal(grid.count, 256);
       step01Report.push({page: pageIndex+1, phase: phase+1, ...result});
+      if (pageIndex === 6 && phase === 0) {
+        const plugin = await teacher.locator('#current .stage').textContent();
+        for (const label of ['Edit','Plugins','NNERuntimeORT']) assert.ok(plugin.includes(label), label);
+        assert.ok((await teacher.locator('#notes').innerText()).includes('요걸 사용해 볼건데요.'));
+        await shot(teacher, 'step01-07-01-plugin-search');
+      }
       if (pageIndex === 6 && phase === 1) {
-        assert.equal(await teacher.locator('#current .stage h1').innerText(), 'ONNX란 무엇인가?');
-        assert.ok((await teacher.locator('#current .stage').textContent()).includes('Model.onnx'));
-        await popup.waitForFunction(() => document.querySelector('#studentPreview .stage h1')?.textContent === 'ONNX란 무엇인가?');
+        assert.equal(await teacher.locator('#current .stage h1').innerText(), 'ORT와 AI 모델 형식');
+        const comparison = await teacher.locator('#current .stage').textContent();
+        for (const label of ['ORT','ONNX Runtime','.pt / .pth','SavedModel','.tflite','.onnx']) assert.ok(comparison.includes(label), label);
+        assert.ok((await teacher.locator('#notes').innerText()).includes('자, 여기서 이 ORT는 ONNX Runtime을 의미해요.'));
+
+        await popup.waitForFunction(() => document.querySelector('#studentPreview .stage h1')?.textContent === 'ORT와 AI 모델 형식');
         assert.ok((await teacher.locator('#notes').innerText()).includes('Open Neural Network Exchange'));
         await shot(teacher, 'step01-07-02-onnx');
         assert.equal(await popup.locator('.stage .demo-top > span').count(), 0);

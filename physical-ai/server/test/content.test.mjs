@@ -4,13 +4,13 @@ import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 
 const page = await readFile(new URL('../../index.html', import.meta.url), 'utf8');
-const onnxIntro = "플러그인에서 NNE를 검색하면 NNERuntimeORT라는 이름이 나올 거예요. 여기서 ORT는 ONNX Runtime을 의미하는데요. 활성화하기 전에 먼저 ONNX가 무엇인지 알아볼게요.\n\nONNX는 Open Neural Network Exchange의 약자로, AI 모델을 서로 다른 환경에서 사용할 수 있도록 표현하는 공개 표준 형식이에요.\n\n앞으로 우리는 Python에서 PyTorch를 사용해서 AI 모델을 학습시킬 건데요. PyTorch에서 학습한 모델을 그대로 언리얼 C++ 코드에서 실행할 수 있는 것은 아니에요. 그래서 학습된 모델을 ONNX 형식으로 내보내는 거예요.\n\n예를 들어 학습이 끝난 모델을 Model.onnx라는 파일로 만들면, 그 파일에는 모델이 어떤 연산을 수행하는지에 대한 구조와 학습된 가중치 같은 값들이 들어 있어요. 이렇게 저장한 모델을 지원하는 다른 실행 환경으로 가져갈 수 있는 거죠.\n\n그런데 ONNX 파일 자체가 계산하는 것은 아니에요. ONNX Runtime처럼 ONNX 형식을 지원하는 실행 시스템이 그 파일을 읽고 실제로 연산을 수행하는 거예요.\n\n언리얼에서는 NNE의 인터페이스를 통해 ONNX Runtime 기반의 실행 환경을 이용할 수 있도록 NNERuntimeORT 플러그인을 제공해요. 그래서 이제 그 플러그인을 활성화해 보도록 할게요.";
-const onnxPhase = {"title":"ONNX란 무엇인가?","place":"Open Neural Network Exchange · 모델 교환 형식","code":"","visual":"onnxintro"};
+const onnxIntro = "자, 여기서 이 ORT는 ONNX Runtime을 의미해요.\n\nONNX는 Open Neural Network Exchange의 약자로, AI 모델의 연산 구조와 학습된 값 등을 서로 다른 환경에서도 사용할 수 있도록 표현하는 공개 표준 형식이에요. 그러니까 ONNX Runtime은 ONNX 형식으로 저장된 모델을 읽어서 실행해 주는 시스템이라고 이해하면 됩니다.\n\n그런데 AI 모델을 저장하는 형식이 ONNX만 있는 건 아니에요. 우리가 앞으로 사용할 PyTorch에서는 보통 .pt나 .pth라는 확장자를 사용해서 모델의 가중치나 학습 상태를 저장할 수 있어요. 예를 들어 가중치만 저장했다면 다시 모델 구조를 코드로 만든 다음 그 가중치를 불러와야겠죠?\n\nTensorFlow에는 SavedModel이라는 형식도 있어요. 모델의 연산과 학습된 값을 폴더 형태로 저장하고 TensorFlow 환경에서 실행하거나 배포할 때 사용할 수 있어요.\n\nTensorFlow Lite, 지금은 LiteRT라고 부르는 실행 환경에서는 .tflite 형식을 사용해요. 스마트폰이나 소형 장치처럼 기기 자체에서 모델을 효율적으로 실행하려는 목적에 많이 쓰이는 형식이에요.\n\n이렇게 저장 형식마다 주로 사용하는 실행 환경과 목적이 조금씩 다른데요. ONNX는 특정 학습 프레임워크에 종속되지 않고 지원되는 다른 실행 환경으로 모델을 전달하는 데 초점을 둔 형식이에요. 물론 파일 이름의 확장자만 바꾸는 게 아니라 모델을 변환해야 하고, 실행 환경에서도 그 모델의 연산을 지원해야 합니다.\n\n우리도 Python에서 PyTorch로 학습한 모델을 ONNX 형식으로 내보낸 다음 언리얼에서 NNE와 NNERuntimeORT를 이용해 실행할 거예요. 그래서 지금 이 플러그인을 사용할 겁니다.";
+const onnxPhase = {"title":"ORT와 AI 모델 형식","place":"ONNX Runtime · 모델 저장 형식 비교","code":"","visual":"onnxintro"};
 
 test('all six courses, 86 scenes and embedded images retain their approved source snapshot', () => {
   const courses = /const COURSES = (.*);/.exec(page)[1], images = /const IMAGES = (.*);/.exec(page)[1];
   const hash = text => createHash('sha256').update(text).digest('hex');
-  assert.equal(hash(courses), '9b8cad24018eff15faa8e627cc0e7860c91bfbbb6d8a51b316760da6d5da64ba');
+  assert.equal(hash(courses), '8334efffe702fb798a76b5306ff7b39753e9e0d3807fdb1a3a1cbc1a49edc154');
   assert.equal(hash(images), '5cd53f7a8a1fe05bbd63224ce62c403ff72814f80742d569bdfcc5606320432c');
   const data = JSON.parse(courses);
   assert.equal(data.length, 6);
@@ -22,7 +22,7 @@ test('all six courses, 86 scenes and embedded images retain their approved sourc
   assert.equal(setup.notes.split(onnxIntro).length, 2);
 });
 
-test('the eight author-edited notes are preserved verbatim in the phase templates and complete narration', () => {
+test('author-edited notes and the revised ORT introduction are preserved in the phase templates and complete narration', () => {
   const hash = text => createHash('sha256').update(text).digest('hex');
   const data = JSON.parse(/const COURSES = (.*);/.exec(page)[1]);
   const snapshots = [
@@ -38,7 +38,8 @@ test('the eight author-edited notes are preserved verbatim in the phase template
       2:'a21d4edf44ebdc34469fe5540ac4c53f70de1b54b633ebd0f4c4ad00838d7c8e'
     }],
     ['projectSetup', 6, {
-      0:'d75163e6aa8cccae88a028d5b2f4ac8c36ab44efbf5b29980742947219f1a5ad'
+      0:'170e25f1e7f7d3b9c5c774e1495ec9389dcb64ec506b2b6b6cbadecb695751bd',
+      1:'ead06d44e988de4a08ae9c66be7284d968cf7d502e656e7683264d58eea90ba0'
     }]
   ];
   for (const [name,index,expected] of snapshots) {
@@ -59,7 +60,7 @@ test('lecture rendering has no external script, font, stylesheet or image depend
 test('local presentation opens a normal popup directly and does not require app mode', () => {
   assert.equal(/--app=|studentAppModal|showStudentAppDialog|BroadcastChannel\('physicalai-student-app-v1'\)/.test(page), false);
   const fn = name => page.split('\n').find(line => line.startsWith('function ' + name + '('));
-  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=6,STUDENT_VERSION='0.14.3',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.14.3#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
+  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=6,STUDENT_VERSION='0.14.4',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.14.4#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
   assert.equal(check(), true);
 });
 
@@ -176,7 +177,7 @@ test('STEP 01 page 7 inserts ONNX before enabling the plugin and migrates six-ph
   const current = migrate(legacy);
   assert.deepEqual(migrate(current), current);
   const data = JSON.parse(/const COURSES = (.*);/.exec(page)[1]);
-  const load = new Function('COURSES','disk', 'const isStudent=false,sessionEdits=new Map(),storeKey="step01",storageFor=step=>"step"+step,sourceSceneIndex=(step,i)=>[0,2,11,12,13,14,15,16,8,9,10,6][i],storedEditObject=()=>disk;\n'+fn('expandProjectSetupPhaseNotes')+'\n'+fn('readEdits')+'\nreturn readEdits("step01");');
+  const load = new Function('COURSES','disk', 'const isStudent=false,sessionEdits=new Map(),storeKey="step01",storageFor=step=>"step"+step,sourceSceneIndex=(step,i)=>[0,2,11,12,13,14,15,16,8,9,10,6][i],storedEditObject=()=>disk;\n'+fn('expandProjectSetupPhaseNotes')+'\n'+fn('refreshProjectSetupPhaseNotes')+'\n'+fn('readEdits')+'\nreturn readEdits("step01");');
   const oldRow = {title:'custom title', notes:'custom whole notes', phaseNotes:legacy};
   const rows = load(data, {15:oldRow, 16:{phaseNotes:['other page']}});
   assert.deepEqual(rows[6], {...oldRow,phaseNotes:current});
@@ -200,4 +201,19 @@ test('student slide headers omit numeric phase counters and preserve their phase
     }
   }
   assert.ok(page.includes('<span class="dctl-live">${d.phase+1} / ${total}</span>'));
+});
+
+
+test('7-1 and 7-2 refresh only the exact superseded notes and preserve distinct instructor edits', () => {
+  const fn = name => page.split(/\r?\n/).find(line => line.startsWith('function ' + name + '('));
+  const refresh = new Function(fn('refreshProjectSetupPhaseNotes') + '\nreturn refreshProjectSetupPhaseNotes;')();
+  const previous = ["우리가 만든 프로젝트에서도 NNE를 사용할 수 있도록 설정해 볼건데, 먼저 언리얼 에디터 상단의 Edit 메뉴에서 Plugins를 열어 주세요.\n\n플러그인 창이 열리면 검색창에 NNE를 입력해 볼게요.","플러그인에서 NNE를 검색하면 NNERuntimeORT라는 이름이 나올 거예요. 여기서 ORT는 ONNX Runtime을 의미하는데요. 활성화하기 전에 먼저 ONNX가 무엇인지 알아볼게요.\n\nONNX는 Open Neural Network Exchange의 약자로, AI 모델을 서로 다른 환경에서 사용할 수 있도록 표현하는 공개 표준 형식이에요.\n\n앞으로 우리는 Python에서 PyTorch를 사용해서 AI 모델을 학습시킬 건데요. PyTorch에서 학습한 모델을 그대로 언리얼 C++ 코드에서 실행할 수 있는 것은 아니에요. 그래서 학습된 모델을 ONNX 형식으로 내보내는 거예요.\n\n예를 들어 학습이 끝난 모델을 Model.onnx라는 파일로 만들면, 그 파일에는 모델이 어떤 연산을 수행하는지에 대한 구조와 학습된 가중치 같은 값들이 들어 있어요. 이렇게 저장한 모델을 지원하는 다른 실행 환경으로 가져갈 수 있는 거죠.\n\n그런데 ONNX 파일 자체가 계산하는 것은 아니에요. ONNX Runtime처럼 ONNX 형식을 지원하는 실행 시스템이 그 파일을 읽고 실제로 연산을 수행하는 거예요.\n\n언리얼에서는 NNE의 인터페이스를 통해 ONNX Runtime 기반의 실행 환경을 이용할 수 있도록 NNERuntimeORT 플러그인을 제공해요. 그래서 이제 그 플러그인을 활성화해 보도록 할게요."];
+  const custom = ['different opening', 'different ORT', null, null, 'custom Build.cs', null, null];
+  assert.deepEqual(refresh([...previous, 'custom plugin', null, null, null, null]), [null,null,'custom plugin',null,null,null,null]);
+  assert.deepEqual(refresh(custom), custom);
+  const data = JSON.parse(/const COURSES = (.*);/.exec(page)[1]);
+  const current = data[0].slides[6].notes;
+  assert.ok(current.startsWith("우리가 만든 프로젝트에서도 NNE를 사용할 수 있도록 설정해 볼건데, 먼저 언리얼 에디터 상단의 Edit 메뉴에서 Plugins를 열어 주세요.\n\n플러그인 창이 열리면 검색창에 NNE를 입력해 볼게요.\n\n그리고 그중에 NNERuntimeORT라는 이름이 보이죠? 요걸 사용해 볼건데요."));
+  assert.ok(current.includes(onnxIntro));
+  for (const item of ['.pt / .pth','SavedModel','.tflite','.onnx','NNERuntimeORT','ONNX Runtime']) assert.ok(page.includes(item));
 });

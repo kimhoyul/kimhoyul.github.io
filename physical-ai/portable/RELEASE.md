@@ -1,4 +1,6 @@
-Lecture Studio Portable **0.14.3 · Liquid Glass**
+Lecture Studio Portable **0.14.4 · Liquid Glass**
+
+STEP 01 7-1에서 NNERuntimeORT 플러그인을 검색해 발견하고, 7-2에서 ORT의 의미 및 PyTorch(.pt/.pth), TensorFlow SavedModel, LiteRT(.tflite), ONNX(.onnx)의 차이를 설명하도록 대본과 다크 SVG 시각화를 교체했습니다. 7-3 이후와 나머지 강의 내용은 유지합니다. 기존 사용자 대본 중 직전 기본 문장과 완전히 같은 7-1/7-2 단계만 새 기본 대본으로 연결하며, 별도 수정 문장은 보존합니다.
 
 모든 강의 자료의 시연 헤더에서 `4 / 4 단계`와 같은 단계 숫자 표시를 제거했습니다. 시연 단계 이동, 진행 막대, 강사용 조작부 및 수정 대본은 그대로 유지합니다.
 

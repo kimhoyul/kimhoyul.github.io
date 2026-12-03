@@ -1,3 +1,9 @@
+# Lecture Studio Portable 0.14.4 — plugin discovery and model formats
+
+The 7-1/7-2 diagrams and narration were updated. The comparison distinguishes PyTorch checkpoint conventions, TensorFlow SavedModel, LiteRT/TFLite, and ONNX; the former exact shipped 7-1/7-2 phase overrides follow the new default, while distinct custom edits remain intact. All other course data and embedded images are unchanged. Browser regression checks include both new diagrams and the synchronized student popup. See CI for verification results.
+
+---
+
 # Lecture Studio Portable 0.14.3 — slide phase counter removal
 
 The shared slide header no longer renders the numeric `current / total 단계` label. Phase tracks, instructor controls, saved narration, and all 86 scenes remain unchanged. Browser tests assert the absence of the label across scenes and STEP 01 phases.
