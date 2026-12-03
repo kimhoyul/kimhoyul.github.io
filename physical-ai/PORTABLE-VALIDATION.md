@@ -1,3 +1,9 @@
+# Lecture Studio Portable 0.14.2 — ONNX introduction and legacy narration migration
+
+The new 7-2 introduction precedes plugin enablement. Existing six-phase local narration and imported JSON backups are mapped into seven phases without changing the original phase notes. The new intro retains the default note unless separately edited. Source data checks pin the approved course snapshot and verify all eight author-edited phase notes verbatim by SHA-256 (including full narration consistency). Browser tests exercise the new diagram, student popup, and importing a legacy six-phase backup. CI results are recorded in the associated build, not asserted here before the run.
+
+---
+
 # Lecture Studio Portable 0.14.0 — native launcher verification scope
 
 The launcher is rebuilt in WPF with embedded XAML resource dictionaries and native custom window chrome. Its dark palette is derived from the reference site. The existing portable server endpoints, local control key, NTFS ACL restriction, bundled Node process, and data directory remain intact. The Windows workflow compiles the real executable and a separate verification executable sharing exactly the launcher source and embedded resources. It uses an isolated package copy and temporary port, renders the account and server screens, verifies startup and shutdown, validates password confirmation and saved hash, and captures the live LAN menu when available. This entry is the planned verification scope, not a claim of success before the workflow finishes. Screenshots are WPF renderings, not independent visual inspection on a user's PC. Web content changes are version-only.

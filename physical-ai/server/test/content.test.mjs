@@ -4,17 +4,51 @@ import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 
 const page = await readFile(new URL('../../index.html', import.meta.url), 'utf8');
-const runtimeAnalogy = "우리가 평소에 사용하는 ChatGPT를 생각해 보면 이해하기 쉬울 거예요.\n\n여러분이 ChatGPT 앱에서 질문을 입력하면 답변이 나오죠? 그런데 ChatGPT 앱 자체가 AI 모델인 것은 아니에요. GPT라는 AI 모델이 따로 있고, 서버에서는 그 모델을 실행해서 답변을 생성하는 시스템이 동작하고 있는 거예요.\n\nChatGPT 앱은 우리가 질문을 전달하고 그 결과를 받아 볼 수 있도록 만들어 놓은 프로그램인 거죠.\n\n우리도 마찬가지예요. 언리얼에서 작성한 C++ 코드가 NNE를 통해 AI 모델의 실행을 요청하면, Runtime이 실제로 모델에 정의된 연산을 수행하고 그 결과를 반환해 주는 거예요.";
-const runtimeAnalogyEncoded = JSON.stringify(runtimeAnalogy).slice(1,-1);
+const onnxIntro = "플러그인에서 NNE를 검색하면 NNERuntimeORT라는 이름이 나올 거예요. 여기서 ORT는 ONNX Runtime을 의미하는데요. 활성화하기 전에 먼저 ONNX가 무엇인지 알아볼게요.\n\nONNX는 Open Neural Network Exchange의 약자로, AI 모델을 서로 다른 환경에서 사용할 수 있도록 표현하는 공개 표준 형식이에요.\n\n앞으로 우리는 Python에서 PyTorch를 사용해서 AI 모델을 학습시킬 건데요. PyTorch에서 학습한 모델을 그대로 언리얼 C++ 코드에서 실행할 수 있는 것은 아니에요. 그래서 학습된 모델을 ONNX 형식으로 내보내는 거예요.\n\n예를 들어 학습이 끝난 모델을 Model.onnx라는 파일로 만들면, 그 파일에는 모델이 어떤 연산을 수행하는지에 대한 구조와 학습된 가중치 같은 값들이 들어 있어요. 이렇게 저장한 모델을 지원하는 다른 실행 환경으로 가져갈 수 있는 거죠.\n\n그런데 ONNX 파일 자체가 계산하는 것은 아니에요. ONNX Runtime처럼 ONNX 형식을 지원하는 실행 시스템이 그 파일을 읽고 실제로 연산을 수행하는 거예요.\n\n언리얼에서는 NNE의 인터페이스를 통해 ONNX Runtime 기반의 실행 환경을 이용할 수 있도록 NNERuntimeORT 플러그인을 제공해요. 그래서 이제 그 플러그인을 활성화해 보도록 할게요.";
+const onnxPhase = {"title":"ONNX란 무엇인가?","place":"Open Neural Network Exchange · 모델 교환 형식","code":"","visual":"onnxintro"};
 
-test('all six courses, 86 scenes and embedded images are unchanged except the approved Runtime analogy', () => {
+test('all six courses, 86 scenes and embedded images retain their approved source snapshot', () => {
   const courses = /const COURSES = (.*);/.exec(page)[1], images = /const IMAGES = (.*);/.exec(page)[1];
   const hash = text => createHash('sha256').update(text).digest('hex');
-  assert.equal(courses.split(runtimeAnalogyEncoded).length, 2);
-  assert.equal(page.split(runtimeAnalogyEncoded).length, 3);
-  assert.equal(hash(courses.replace('\\n\\n'+runtimeAnalogyEncoded, '')), '2db9f14fbcbea850b7e4856ed1212b763089f62f446b0990c4311c51e3bdde52');
+  assert.equal(hash(courses), '9b8cad24018eff15faa8e627cc0e7860c91bfbbb6d8a51b316760da6d5da64ba');
   assert.equal(hash(images), '5cd53f7a8a1fe05bbd63224ce62c403ff72814f80742d569bdfcc5606320432c');
-  const data = JSON.parse(courses); assert.equal(data.length, 6); assert.equal(data.reduce((sum, row) => sum + row.slides.length, 0), 86);
+  const data = JSON.parse(courses);
+  assert.equal(data.length, 6);
+  assert.equal(data.reduce((sum, row) => sum + row.slides.length, 0), 86);
+  const setup = data[0].slides[6];
+  assert.equal(setup.phases.length, 7);
+  assert.deepEqual(setup.phases[1], onnxPhase);
+  assert.equal(setup.phases[2].visual, 'enable');
+  assert.equal(setup.notes.split(onnxIntro).length, 2);
+});
+
+test('the eight author-edited notes are preserved verbatim in the phase templates and complete narration', () => {
+  const hash = text => createHash('sha256').update(text).digest('hex');
+  const data = JSON.parse(/const COURSES = (.*);/.exec(page)[1]);
+  const snapshots = [
+    ['opening', 0, {
+      0:'d4d17fbe3c4ca35ff05aa67da7825ecec53531d244f8e1433566de4c99c73426',
+      1:'0c7b3e3e44490a3a4988388a296eb7948fd3d52d1629781d97ef711d5c4841b0',
+      2:'c6547fc19747b9facb7b97d52f03bfa2058a2986f5cc3d40f3ee8317d1c8adf0',
+      3:'f49145d923590b56bcadd88c708da6dde39c5d705a8e50e1bb5106fc85b9a40e',
+      4:'1f5221dada38a6ec1db7e389fe9f94035866ef9d0cb7cc24ee03d8ad14d25d08'
+    }],
+    ['runtimeConcept', 4, {
+      0:'2603e44b32293dc7b3194b35d91bce10d952dccfd8835f245ad1dae7936bd7ca',
+      2:'a21d4edf44ebdc34469fe5540ac4c53f70de1b54b633ebd0f4c4ad00838d7c8e'
+    }],
+    ['projectSetup', 6, {
+      0:'d75163e6aa8cccae88a028d5b2f4ac8c36ab44efbf5b29980742947219f1a5ad'
+    }]
+  ];
+  for (const [name,index,expected] of snapshots) {
+    const line = page.split('\n').find(v => v.startsWith(' '+name+':pairs('));
+    assert.ok(line);
+    const [titles,notes] = JSON.parse('['+line.slice((' '+name+':pairs(').length,-2)+']');
+    assert.equal(titles.length,notes.length);
+    for (const [phase,digest] of Object.entries(expected)) assert.equal(hash(notes[Number(phase)]),digest);
+    assert.equal(data[0].slides[index].notes,notes.join('\n\n'));
+  }
 });
 test('lecture rendering has no external script, font, stylesheet or image dependencies', () => {
   assert.deepEqual([...page.matchAll(/<script\s+(?:defer\s+)?src="([^"]+)"/g)].map(row => row[1]), ['live-config.js', 'live-client.js', 'assets/studio-shell.js', 'assets/glass.js']);
@@ -25,7 +59,7 @@ test('lecture rendering has no external script, font, stylesheet or image depend
 test('local presentation opens a normal popup directly and does not require app mode', () => {
   assert.equal(/--app=|studentAppModal|showStudentAppDialog|BroadcastChannel\('physicalai-student-app-v1'\)/.test(page), false);
   const fn = name => page.split('\n').find(line => line.startsWith('function ' + name + '('));
-  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=6,STUDENT_VERSION='0.14.1',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.14.1#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
+  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=6,STUDENT_VERSION='0.14.2',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.14.2#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
   assert.equal(check(), true);
 });
 
@@ -129,4 +163,25 @@ test('STEP 01 uses explicitly dark illustration palettes without changing source
   assert.match(page, /const nc=\{ink:'#f4f4f5',muted:'#8e8f98',blue:'#7cb0ff',green:'#4fd6a0'/);
   assert.match(page, /raw===1\?\(kind==='combined'\?'#4fd6a0':'#7cb0ff'\):'#131416'/);
   assert.match(page, /data-feature-grid=/);
+});
+
+
+test('STEP 01 page 7 inserts ONNX before enabling the plugin and migrates six-phase notes without shifting their meaning', () => {
+  const fn = name => page.split('\n').find(line => line.startsWith('function ' + name + '('));
+  const migrate = new Function(fn('expandProjectSetupPhaseNotes') + '\nreturn expandProjectSetupPhaseNotes;')();
+  const legacy = ['open', 'enable', 'restart', null, 'dependencies', 'build'];
+  assert.deepEqual(migrate(legacy), ['open', null, 'enable', 'restart', null, 'dependencies', 'build']);
+  assert.deepEqual(migrate(legacy, 'custom ONNX'), ['open', 'custom ONNX', 'enable', 'restart', null, 'dependencies', 'build']);
+  assert.deepEqual(legacy, ['open', 'enable', 'restart', null, 'dependencies', 'build']);
+  const current = migrate(legacy);
+  assert.deepEqual(migrate(current), current);
+  const data = JSON.parse(/const COURSES = (.*);/.exec(page)[1]);
+  const load = new Function('COURSES','disk', 'const isStudent=false,sessionEdits=new Map(),storeKey="step01",storageFor=step=>"step"+step,sourceSceneIndex=(step,i)=>[0,2,11,12,13,14,15,16,8,9,10,6][i],storedEditObject=()=>disk;\n'+fn('expandProjectSetupPhaseNotes')+'\n'+fn('readEdits')+'\nreturn readEdits("step01");');
+  const oldRow = {title:'custom title', notes:'custom whole notes', phaseNotes:legacy};
+  const rows = load(data, {15:oldRow, 16:{phaseNotes:['other page']}});
+  assert.deepEqual(rows[6], {...oldRow,phaseNotes:current});
+  assert.deepEqual(rows[7], {phaseNotes:['other page']});
+  assert.equal(oldRow.phaseNotes.length, 6);
+  assert.match(page, /sourceSceneIndex\(c\.step,i\)===15&&n===7&&value\.phaseNotes\.length===6/);
+  assert.match(page, /if\(f\.visual==='onnxintro'\)/);
 });

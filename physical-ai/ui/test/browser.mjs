@@ -115,6 +115,15 @@ try {
       assert.equal(result.maskWhite, 0);
       for (const grid of result.featureGrids) assert.equal(grid.count, 256);
       step01Report.push({page: pageIndex+1, phase: phase+1, ...result});
+      if (pageIndex === 6 && phase === 1) {
+        assert.equal(await teacher.locator('#current .stage h1').innerText(), 'ONNX란 무엇인가?');
+        assert.ok((await teacher.locator('#current .stage').textContent()).includes('Model.onnx'));
+        await popup.waitForFunction(() => document.querySelector('#studentPreview .stage h1')?.textContent === 'ONNX란 무엇인가?');
+        assert.ok((await teacher.locator('#notes').innerText()).includes('Open Neural Network Exchange'));
+        await shot(teacher, 'step01-07-02-onnx');
+        await shot(popup, 'step01-07-02-onnx-student');
+      }
+      if (pageIndex === 6 && phase === 2) assert.equal(await teacher.locator('#current .stage h1').innerText(), 'NNERuntimeORT 활성화');
       if (phase === 0 || result.featureGrids.length || pageIndex === 0) await shot(teacher, 'step01-' + String(pageIndex+1).padStart(2,'0') + '-' + String(phase+1).padStart(2,'0'));
       const next = teacher.locator('#d-next');
       if (!await next.count() || !await next.isEnabled()) break;
@@ -124,6 +133,17 @@ try {
     }
   }
   assert.equal(new Set(step01Report.map(x => x.page)).size, 12);
+  assert.equal(step01Report.filter(x => x.page === 7).length, 7);
+  // Import a legacy six-phase backup and ensure the saved plugin note moves to 7-3, not ONNX.
+  await teacher.evaluate(() => nav(6));
+  await teacher.locator('#editNotesBtn').click();
+  teacher.once('dialog', dialog => dialog.accept());
+  const legacy = {format:'physicalai-lecture-notes',version:2,courses:{'01':{'15':{phaseNotes:['old-open','old-plugin',null,null,null,'old-build']}}}};
+  await teacher.locator('#notesBackupFile').setInputFiles({name:'legacy-notes.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(legacy))});
+  await until(teacher, () => JSON.parse(localStorage.getItem(storageFor('01')) || '{}')['15']?.phaseNotes?.length === 7);
+  const migrated = await teacher.evaluate(() => JSON.parse(localStorage.getItem(storageFor('01')))['15'].phaseNotes);
+  assert.deepEqual(migrated, ['old-open',null,'old-plugin',null,null,null,'old-build']);
+  results.push('New ONNX phase synchronized to student popup; six-phase JSON backup mapped by original phase');
   await writeFile(join(output, 'step01-illustrations.json'), JSON.stringify(step01Report, null, 2));
   results.push('STEP 01: 12 pages, ' + step01Report.length + ' phases; no white SVG backing plates or non-data white rectangles; crisp 16×16 feature grids');
   await teacher.evaluate(() => { selectCourse('01'); nav(0); });

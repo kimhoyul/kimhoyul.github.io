@@ -1,4 +1,8 @@
-Lecture Studio Portable **0.14.1 · Liquid Glass**
+Lecture Studio Portable **0.14.2 · Liquid Glass**
+
+백업 JSON에 담긴 강사 수정 대본 8개(1-1~1-5, 5-1, 5-3, 7-1)를 원문 그대로 기본 대본 및 전체 대본에 반영했습니다.
+
+STEP 01 7-2에 ONNX 소개 장면을 추가했습니다. PyTorch → Model.onnx → Unreal/NNE의 흐름과 ONNX Runtime의 차이를 설명한 후 기존 플러그인 활성화 단계(7-3)로 넘어갑니다. 기존 6단계로 저장된 대본 및 JSON 백업은 7단계 구조로 자동 매핑되며 다른 장면의 대본은 유지됩니다.
 
 STEP 01 5-1 Runtime의 역할: ChatGPT 앱, GPT 모델, 서버 측 모델 실행 시스템을 구분하는 비유를 기본 대본과 단계별 대본에 추가했습니다. 기존 사용자 저장 대본과 data 파일은 그대로 유지합니다.
 
