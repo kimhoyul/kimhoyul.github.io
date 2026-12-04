@@ -1,3 +1,7 @@
+Lecture Studio Portable **0.15.17 · Liquid Glass**
+
+STEP 04를 코드 작성 중심으로 재구성했습니다. Python 파일 생성, 클래스, Linear, Weight/Bias, forward 순으로 작성하고 개념 시연을 연결합니다. 강사 누적 코드 diff를 재사용하며 기존 완성 코드 및 이전 수정 대본을 보존합니다. 총 6차시 69장면입니다.
+
 Lecture Studio Portable **0.15.16 · Liquid Glass**
 
 STEP 04의 기존 2페이지(입력값 변경 시연)를 제거하고 1-2에서 nn.Linear(3, 3) 설명으로 연결합니다. 총 6차시 67장면입니다. 기존 저장 ID와 삭제된 페이지의 수정 대본 및 참고자료를 보존합니다. 실습 코드는 변경하지 않습니다.
