@@ -472,8 +472,8 @@ try {
   await shot(popup,'step04-01-02-expected-output');
   results.push('STEP 04 test model introduction and expected-output arithmetic align with both narration phases on instructor/popup/LAN');
   const step04Counts={"2":4,"3":4,"4":4,"5":4,"6":3,"7":5,"8":5,"9":5,"10":5,"11":4,"12":5},step04Checkpoints={"2-4":"9, 5, 7","3-2":"9개 Weight","4-4":"3, 5, 7","5-1":"import torch.nn as nn","5-2":"nn.Linear(3, 3)","5-3":"torch.eye(3) * 2.0","5-4":"return self.linear(x)","6-1":"model.eval()","6-2":"dtype=torch.float32","6-3":"output_data = model(input_data)","7-3":"ONNX","8-1":"model_path = Path(__file__).with_name(\"TestModel.onnx\")","8-4":"dynamo=False","9-2":"onnx_model = onnx.load(str(model_path))","9-3":"onnx.checker.check_model(onnx_model)","9-5":"CPUExecutionProvider","10-2":"result = session.run([\"output\"], {\"input\": input_data.numpy()})[0]","10-5":"torch.testing.assert_close(output_data, torch.from_numpy(result))","11-1":".\\.venv\\Scripts\\python.exe CreateTestModel.py","11-3":"ONNX Export Success","12-4":"NNE Model Data"};
-  for(let pageNo=2;pageNo<=12;pageNo++){
-    await teacher.evaluate(n=>nav(n),pageNo-1);
+  for(let pageNo=3;pageNo<=12;pageNo++){
+    await teacher.evaluate(n=>nav(n),pageNo-2);
     for(let phaseNo=1;phaseNo<=step04Counts[pageNo];phaseNo++){
       const id=pageNo+'-'+phaseNo,word=step04Checkpoints[id];
       for(const [receiver,selector] of [[teacher,'#current .stage'],[popup,'#studentPreview .stage'],[student,'#studentPreview .stage']]){
@@ -487,7 +487,7 @@ try {
       if(phaseNo<step04Counts[pageNo])await teacher.locator('#d-next').click();
     }
   }
-  results.push('STEP 04 pages 2–12: every phase matches its distinct visual, retained phase count and synchronized screens');
+  results.push('STEP 04 pages 2–11: every phase matches its distinct visual, retained phase count and synchronized screens');
 
   // Render every scene with existing lesson logic. This catches missing UI IDs and fitting failures.
   const sceneReport = await teacher.evaluate(() => {
@@ -510,7 +510,7 @@ try {
     }
     selectCourse('02'); nav(2); return report;
   });
-  assert.equal(sceneReport.length, 68);
+  assert.equal(sceneReport.length, 67);
   await until(popup, () => document.body.classList.contains('student-blackout'));
   assert.equal(await popup.locator('.stage').count(), 0);
   await shot(popup, '08-blackout');
@@ -562,7 +562,7 @@ try {
   await teacher.evaluate(()=>nav(6));
   await popup.waitForFunction(()=>!document.body.classList.contains('student-blackout'));
   assert.ok((await teacher.locator('#notes').textContent()).includes('Inference Test PASS'));
-  results.push('68/68 scenes render; STEP 02 final Runtime verification, STEP 05 inference blackout and completed source');
+  results.push('67/67 scenes render; STEP 02 final Runtime verification, STEP 05 inference blackout and completed source');
   await teacher.locator('#end').click();
   await until(teacher, () => !!document.querySelector('#start'));
   assert.equal(popup.isClosed(), true);

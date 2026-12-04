@@ -1,3 +1,7 @@
+Lecture Studio Portable **0.15.16 · Liquid Glass**
+
+STEP 04의 기존 2페이지(입력값 변경 시연)를 제거하고 1-2에서 nn.Linear(3, 3) 설명으로 연결합니다. 총 6차시 67장면입니다. 기존 저장 ID와 삭제된 페이지의 수정 대본 및 참고자료를 보존합니다. 실습 코드는 변경하지 않습니다.
+
 Lecture Studio Portable **0.15.15 · Liquid Glass**
 
 STEP 04 1-2에서 이어지는 2~12페이지의 단계별 대본과 시연 화면을 전면 재구성했습니다. 입력 변경과 Weight/Bias, 완전연결 계층, 가중치 직접 지정, Python 파일 생성 및 import, 클래스/forward, Tensor와 추론, ONNX Export, 구조 검사, CPU 세션, 동일 입력 검증, 실제 실행 결과 및 Unreal 임포트를 순서대로 설명합니다. 공통 Linear/Export 시연의 불필요한 반복을 제거했습니다. 1-1·1-2, 모든 기존 전체 실습 코드, 68개 장면 및 단계 ID/개수, 사용자 편집 대본과 참고자료를 보존합니다. 이전 기본 대본과 정확히 일치하는 저장 문구만 갱신합니다.
