@@ -39,7 +39,7 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot '사용안내.txt') -Destination
 Copy-Item -LiteralPath (Join-Path $repoRoot 'physical-ai\PORTABLE-VALIDATION.md') -Destination (Join-Path $package '검증기록.md')
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'firewall-private.ps1') -Destination $package
 @{ port = 8787 } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $package 'data\settings.json') -Encoding utf8
-"data 폴더는 강사 계정·대본·설정을 저장합니다. 업데이트로 덮어쓰지 마세요." | Set-Content -LiteralPath (Join-Path $package 'data\보존하세요.txt') -Encoding utf8
+"data 폴더는 강사 계정·대본·대본에 연결한 참고 이미지·설정을 저장합니다. 업데이트로 덮어쓰지 마세요. 강사 자료가 포함된 JSON 백업은 별도로 안전하게 보관하세요." | Set-Content -LiteralPath (Join-Path $package 'data\보존하세요.txt') -Encoding utf8
 $source = (& git -C $repoRoot rev-parse HEAD).Trim()
 @{ version = '0.14.9'; runtime = $RuntimeVersion; runtimeArchiveSHA256 = $expected; baseCommit = $source; builtAtUTC = [DateTime]::UtcNow.ToString('o') } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $package 'BUILD.json') -Encoding utf8
 $manifest = Get-ChildItem -LiteralPath $package -Recurse -File | ForEach-Object { "{0}  {1}" -f (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.FullName.Substring($package.Length + 1).Replace('\','/') }
