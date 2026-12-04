@@ -105,6 +105,7 @@ try {
         if (!stage) return { diff: !!host.querySelector('.practice-diff-view'), svgCount: 0, opaque: [], whiteRects: [], maskWhite: 0, featureGrids: [] };
         if (stage.dataset.step !== '01') throw Error('Incorrect STEP 01 stage marker');
         if (stage.querySelector('.demo-top > span')) throw Error('Unexpected numeric stage counter');
+        if ([...stage.querySelectorAll('.demo-top > strong')].some(el=>/시연/.test(el.textContent))) throw Error('Unexpected generic demo header');
         const svgs = [...stage.querySelectorAll('svg')].filter(svg => !svg.parentElement.closest('svg'));
         const white = value => { const m = value.match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/); return !!m && Math.min(+m[1],+m[2],+m[3]) > 205; };
         const whiteRects = [...stage.querySelectorAll('svg rect')].filter(el => !el.closest('[data-feature-grid="input"]') && white(getComputedStyle(el).fill)).map(el => ({fill: getComputedStyle(el).fill, width: el.getAttribute('width'), height: el.getAttribute('height')}));
@@ -132,6 +133,7 @@ try {
         assert.ok((await teacher.locator('#notes').innerText()).includes('Open Neural Network Exchange'));
         await shot(teacher, 'step01-07-02-onnx');
         assert.equal(await popup.locator('.stage .demo-top > span').count(), 0);
+        assert.equal(await popup.locator('.stage .demo-top > strong').filter({hasText:/시연/}).count(),0);
         await shot(popup, 'step01-07-02-onnx-student');
       }
       if (pageIndex === 6 && phase === 2) assert.equal(await teacher.locator('#current .stage h1').innerText(), 'NNERuntimeORT 활성화');
@@ -402,6 +404,7 @@ try {
         const title=stage?.querySelector('h1')?.textContent||diff?.querySelector('.practice-diff-title')?.textContent;
         if(!title)throw Error(`Missing scene ${course.step}:${n}`);
         if(stage?.querySelector('.demo-top > span'))throw Error(`Unexpected numeric stage counter ${course.step}:${n}`);
+        if(stage&&[...stage.querySelectorAll('.demo-top > strong')].some(el=>/시연/.test(el.textContent)))throw Error(`Unexpected generic demo header ${course.step}:${n}`);
         report.push({step:course.step,scene:n,title});
       }
     }

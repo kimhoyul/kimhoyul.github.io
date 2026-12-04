@@ -69,7 +69,7 @@ test('lecture rendering has no external script, font, stylesheet or image depend
 test('local presentation opens a normal popup directly and does not require app mode', () => {
   assert.equal(/--app=|studentAppModal|showStudentAppDialog|BroadcastChannel\('physicalai-student-app-v1'\)/.test(page), false);
   const fn = name => page.split('\n').find(line => line.startsWith('function ' + name + '('));
-  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=8,STUDENT_VERSION='0.15.7',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.15.7#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
+  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=8,STUDENT_VERSION='0.15.8',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.15.8#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
   assert.equal(check(), true);
 });
 
@@ -193,18 +193,23 @@ test('STEP 01 page 7 keeps the six-phase migration and the retired practice row 
   assert.match(page,/if\(f\.visual==='onnxintro'\)/);
 });
 
-test('student slide headers omit numeric phase counters and preserve their phase tracks', () => {
+test('student slide headers omit generic demo labels and numeric phase counters but retain phase tracks and specific practice titles', () => {
   const source = page.split(/\r?\n/).find(line => line.startsWith('const head='));
   assert.ok(source);
   const render = new Function('esc', source + '\nreturn head;')(value => value);
   for (const total of [1,4,7,16,22]) {
     for (let phase=0; phase<total; phase++) {
-      const html = render(phase,total,'시연');
+      const html = render(phase,total,'');
+      assert.doesNotMatch(html, /<strong>|시연/);
       assert.doesNotMatch(html, /<span>\d+\s*\/\s*\d+\s*단계<\/span>/);
       assert.match(html, /class="demo-track"/);
       if (phase < 16) assert.match(html, /<i class="on">/);
     }
   }
+  assert.match(render(0,7,'프로젝트 설정'), /<strong>프로젝트 설정<\/strong>/);
+  assert.match(render(0,7,'C\+\+ 코드 작성'), /<strong>C\+\+ 코드 작성<\/strong>/);
+  assert.match(lessonFn('renderDemo'), /return wrap\(p,total,'',html\)/);
+  assert.doesNotMatch(lessonFn('renderDemo'), /시연 ·/);
   assert.ok(page.includes('<span class="dctl-live">${d.phase+1} / ${total}</span>'));
 });
 

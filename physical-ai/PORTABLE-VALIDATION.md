@@ -1,3 +1,7 @@
+# Lecture Studio Portable 0.15.8 — Remove generic demo headers
+
+The shared demo renderer omits generic demo header labels and fallback text while preserving right-aligned phase tracks, specific practice titles, controls, all authored content, scene IDs and embedded images. Unit coverage checks empty and explicit titles and phase track markup; browser coverage checks the common header across all 69 scenes, every STEP 01 phase, and the student popup. Existing portable build, functional/security, launcher and browser verification precede release publication.
+
 # Lecture Studio Portable 0.15.7 — STEP 03 phase 4-3 transition
 
 Only STEP 03 scene 4 phase 3 narration and its full scene narration are updated. Phase 4-2, 4-4, the 17 authored phase digests, all code files, embedded images, demo behavior, scene IDs, and GitHub synchronization behavior remain unchanged. A regression test checks the preceding exact phase text, full narration consistency, old-default-only migration, custom edits, and null phases. Windows packaging, functional/security tests, launcher and browser verification run in the existing CI workflow before publishing.
