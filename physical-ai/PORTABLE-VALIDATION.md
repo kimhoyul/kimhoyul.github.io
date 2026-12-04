@@ -1,3 +1,9 @@
+# Lecture Studio Portable 0.15.0 — Split NNE curriculum
+
+Six courses, 69 scenes: STEP 01 environment only (11), STEP 02 Runtime verification (3 scenes, 9 practice phases), STEP 03 (9), STEP 04 (12), STEP 05 actual inference (8 scenes, 18 practice phases), STEP 06 (26). STEP 05 final header and CPP remain byte-identical to 0.14.10. Tests verify cumulative diffs, the intermediate and final runtime checks, the unchanged final code, legacy 22/23-phase notes and teacher reference migration, preservation of retired notes, explicit edits/deletions, popup/LAN blackout boundaries, and existing clipboard behavior. Actual Unreal Engine project compilation and model execution remain classroom-side checks. See CI for Windows build and browser results.
+
+---
+
 # Lecture Studio Portable 0.14.10 — Clipboard reference images
 
 Teacher notes support image clipboard paste in the selected narration and a dedicated clipboard attachment dialog, including replacement. Browser tests dispatch ClipboardEvent/DataTransfer with actual PNG blobs, exercise the read button with a simulated ClipboardItem and denied permission, cancellation, text paste pass-through, persistence and existing student privacy checks. This is not a manual test of the user's Windows clipboard or browser permission settings. The existing validated image and data paths are unchanged; course data and code are retained. See CI for package verification.

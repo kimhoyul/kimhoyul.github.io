@@ -7,14 +7,23 @@ const page = await readFile(new URL('../../index.html', import.meta.url), 'utf8'
 const onnxIntro = "자, 여기서 이 ORT는 ONNX Runtime을 의미해요.\n\nONNX는 Open Neural Network Exchange의 약자로, AI 모델의 연산 구조와 학습된 값 등을 서로 다른 환경에서도 사용할 수 있도록 표현하는 공개 표준 형식이에요. 그러니까 ONNX Runtime은 ONNX 형식으로 저장된 모델을 읽어서 실행해 주는 시스템이라고 이해하면 됩니다.\n\n그런데 AI 모델을 저장하는 형식이 ONNX만 있는 건 아니에요. 우리가 앞으로 사용할 PyTorch에서는 보통 .pt나 .pth라는 확장자를 사용해서 모델의 가중치나 학습 상태를 저장할 수 있어요. 예를 들어 가중치만 저장했다면 다시 모델 구조를 코드로 만든 다음 그 가중치를 불러와야겠죠?\n\nTensorFlow에는 SavedModel이라는 형식도 있어요. 모델의 연산과 학습된 값을 폴더 형태로 저장하고 TensorFlow 환경에서 실행하거나 배포할 때 사용할 수 있어요.\n\nTensorFlow Lite, 지금은 LiteRT라고 부르는 실행 환경에서는 .tflite 형식을 사용해요. 스마트폰이나 소형 장치처럼 기기 자체에서 모델을 효율적으로 실행하려는 목적에 많이 쓰이는 형식이에요.\n\n이렇게 저장 형식마다 주로 사용하는 실행 환경과 목적이 조금씩 다른데요. ONNX는 특정 학습 프레임워크에 종속되지 않고 지원되는 다른 실행 환경으로 모델을 전달하는 데 초점을 둔 형식이에요. 물론 파일 이름의 확장자만 바꾸는 게 아니라 모델을 변환해야 하고, 실행 환경에서도 그 모델의 연산을 지원해야 합니다.\n\n우리도 Python에서 PyTorch로 학습한 모델을 ONNX 형식으로 내보낸 다음 언리얼에서 NNE와 NNERuntimeORT를 이용해 실행할 거예요. 그래서 지금 이 플러그인을 사용할 겁니다.";
 const onnxPhase = {"title":"ORT와 AI 모델 형식","place":"ONNX Runtime · 모델 저장 형식 비교","code":"","visual":"onnxintro"};
 
-test('all six courses, 86 scenes and embedded images retain their approved source snapshot', () => {
+const lessonData=()=>JSON.parse(/const COURSES = (.*);/.exec(page)[1]);
+const lessonFn=name=>page.split('\n').find(line=>line.startsWith('function '+name+'('));
+const lessonIds=()=>page.split('\n').filter(l=>l.startsWith('const STEP01_SOURCE_IDS')||l.startsWith('const STEP02_SOURCE_IDS')||l.startsWith('const STEP05_SOURCE_IDS')||l.startsWith('const sourceSceneIndex')).join('\n');
+const narration=name=>{const prefix=' '+name+':pairs(';const line=page.split(/\r?\n/).find(l=>l.startsWith(prefix)).trimEnd();return JSON.parse('['+line.slice(prefix.length,-2)+']')};
+const editHarness=(disk)=>{
+  const funcs=['validNoteReferenceImage','checkedNoteReferences','expandProjectSetupPhaseNotes','refreshProjectSetupPhaseNotes','expandCppPracticePhaseNotes','refreshCppPracticeEntry','retiredLayoutIds','splitPracticeSource','splitReferencePhase','splitLegacyPractice','upgradeSplitBackup','readEdits','persistEdits','backupNoteRow','buildNotesBackupData','backupRowFromValue'];
+  return new Function('COURSES','disk','const isStudent=false,sessionEdits=new Map(),storageFor=step=>"step"+step,storeKey="step01";const localStorage={setItem:(key,v)=>{disk[key]=JSON.parse(v)}};const window={};const storedEditObject=key=>JSON.parse(JSON.stringify(disk[key]||{}));\n'+lessonIds()+'\n'+funcs.map(lessonFn).join('\n')+'\nreturn {readEdits,persistEdits,splitLegacyPractice,upgradeSplitBackup,buildNotesBackupData,backupRowFromValue};')(lessonData(),disk);
+};
+
+test('all six courses, 69 scenes and embedded images retain the split curriculum snapshot', () => {
   const courses = /const COURSES = (.*);/.exec(page)[1], images = /const IMAGES = (.*);/.exec(page)[1];
   const hash = text => createHash('sha256').update(text).digest('hex');
-  assert.equal(hash(courses), '59747274d003b0818b482a53b712c42ffd7cae4b35dbda293913c226d6a776f7');
+  assert.equal(hash(courses), '6bdc6067405468bc6d1eceb4986e28fedf75f030e052bd827dfe1398db085cdb');
   assert.equal(hash(images), '5cd53f7a8a1fe05bbd63224ce62c403ff72814f80742d569bdfcc5606320432c');
   const data = JSON.parse(courses);
   assert.equal(data.length, 6);
-  assert.equal(data.reduce((sum, row) => sum + row.slides.length, 0), 86);
+  assert.equal(data.reduce((sum, row) => sum + row.slides.length, 0), 69);
   const setup = data[0].slides[6];
   assert.equal(setup.phases.length, 7);
   assert.deepEqual(setup.phases[1], onnxPhase);
@@ -60,7 +69,7 @@ test('lecture rendering has no external script, font, stylesheet or image depend
 test('local presentation opens a normal popup directly and does not require app mode', () => {
   assert.equal(/--app=|studentAppModal|showStudentAppDialog|BroadcastChannel\('physicalai-student-app-v1'\)/.test(page), false);
   const fn = name => page.split('\n').find(line => line.startsWith('function ' + name + '('));
-  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=7,STUDENT_VERSION='0.14.10',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.14.10#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
+  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=8,STUDENT_VERSION='0.15.0',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.15.0#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
   assert.equal(check(), true);
 });
 
@@ -167,26 +176,22 @@ test('STEP 01 uses explicitly dark illustration palettes without changing source
 });
 
 
-test('STEP 01 page 7 inserts ONNX before enabling the plugin and migrates six-phase notes without shifting their meaning', () => {
-  const fn = name => page.split('\n').find(line => line.startsWith('function ' + name + '('));
-  const migrate = new Function(fn('expandProjectSetupPhaseNotes') + '\nreturn expandProjectSetupPhaseNotes;')();
-  const legacy = ['open', 'enable', 'restart', null, 'dependencies', 'build'];
-  assert.deepEqual(migrate(legacy), ['open', null, 'enable', 'restart', null, 'dependencies', 'build']);
-  assert.deepEqual(migrate(legacy, 'custom ONNX'), ['open', 'custom ONNX', 'enable', 'restart', null, 'dependencies', 'build']);
-  assert.deepEqual(legacy, ['open', 'enable', 'restart', null, 'dependencies', 'build']);
-  const current = migrate(legacy);
-  assert.deepEqual(migrate(current), current);
-  const data = JSON.parse(/const COURSES = (.*);/.exec(page)[1]);
-  const load = new Function('COURSES','disk', 'const isStudent=false,sessionEdits=new Map(),storeKey="step01",storageFor=step=>"step"+step,sourceSceneIndex=(step,i)=>[0,2,11,12,13,14,15,16,8,9,10,6][i],storedEditObject=()=>disk;\n'+fn('expandProjectSetupPhaseNotes')+'\n'+fn('refreshProjectSetupPhaseNotes')+'\n'+fn('expandCppPracticePhaseNotes')+'\n'+fn('refreshCppPracticeEntry')+'\n'+fn('readEdits')+'\nreturn readEdits("step01");');
-  const oldRow = {title:'custom title', notes:'custom whole notes', phaseNotes:legacy};
-  const rows = load(data, {15:oldRow, 16:{phaseNotes:['other page']}});
-  assert.deepEqual(rows[6], {...oldRow,phaseNotes:current});
-  assert.deepEqual(rows[7], {phaseNotes:['other page']});
-  assert.equal(oldRow.phaseNotes.length, 6);
-  assert.match(page, /sourceSceneIndex\(c\.step,i\)===15&&n===7&&value\.phaseNotes\.length===6/);
-  assert.match(page, /if\(f\.visual==='onnxintro'\)/);
+test('STEP 01 page 7 keeps the six-phase migration and the retired practice row is archived',()=>{
+  const migrate=new Function(lessonFn('expandProjectSetupPhaseNotes')+'\nreturn expandProjectSetupPhaseNotes;')();
+  const legacy=['open','enable','restart',null,'dependencies','build'];
+  const current=['open',null,'enable','restart',null,'dependencies','build'];
+  assert.deepEqual(migrate(legacy),current);
+  assert.deepEqual(migrate(legacy,'custom ONNX'),['open','custom ONNX','enable','restart',null,'dependencies','build']);
+  assert.deepEqual(migrate(current),current);
+  const oldRow={title:'custom title',notes:'custom whole notes',phaseNotes:legacy};
+  const retired={phaseNotes:['other page']};
+  const rows=editHarness({step01:{15:oldRow,16:retired}}).readEdits('step01');
+  assert.deepEqual(rows[6],{...oldRow,phaseNotes:current});
+  assert.deepEqual(rows.retiredLayout16,retired);
+  assert.equal(rows[7],undefined);
+  assert.equal(oldRow.phaseNotes.length,6);
+  assert.match(page,/if\(f\.visual==='onnxintro'\)/);
 });
-
 
 test('student slide headers omit numeric phase counters and preserve their phase tracks', () => {
   const source = page.split(/\r?\n/).find(line => line.startsWith('const head='));
@@ -218,76 +223,106 @@ test('7-1 and 7-2 refresh only the exact superseded notes and preserve distinct 
   for (const item of ['.pt / .pth','SavedModel','.tflite','.onnx','NNERuntimeORT','ONNX Runtime']) assert.ok(page.includes(item));
 });
 
-test('STEP 01 8-7 is a buildable runtime-name checkpoint and temporary code is removed in subsequent phases', () => {
-  const data = JSON.parse(/const COURSES = (.*);/.exec(page)[1]);
-  const s = data[0].slides[7], p = s.phases;
-  assert.equal(p.length, 23);
-  assert.equal(p[6].visual, 'runtimelistcheck');
-  const after = f => f.diff.rows.filter(r => r[0] !== '-').map(r => r[1]);
-  const before = f => f.diff.rows.filter(r => r[0] !== '+').map(r => r[1]);
-  assert.deepEqual(after(p[5]),before(p[7]));
-  assert.deepEqual(after(p[7]),before(p[8]));
-  const intermediate = after(p[5]).join('\n');
+test('STEP 02 ends at CPU Runtime validation with a buildable intermediate checkpoint',()=>{
+  const data=lessonData(),course=data[1],p=course.slides[2].phases;
+  assert.equal(p.length,9);
+  assert.equal(p[6].visual,'runtimelistcheck');
+  assert.equal(p[8].visual,'runtimecheck');
+  const snapshot=(f,skip)=>f.diff.rows.filter(r=>r[0]!==skip).map(r=>r[1]).join('\n');
+  assert.equal(snapshot(p[1],'-'),snapshot(p[2],'+'));
+  assert.equal(snapshot(p[3],'-'),snapshot(p[4],'+'));
+  assert.equal(snapshot(p[4],'-'),snapshot(p[5],'+'));
+  assert.equal(snapshot(p[5],'-'),snapshot(p[7],'+'));
+  const intermediate=snapshot(p[5],'-');
   assert.match(intermediate,/GetAllRuntimeNames<INNERuntimeCPU>\(\)/);
   assert.match(intermediate,/return false; \/\/ 중간 빌드용 임시 반환/);
-  assert.match(intermediate,/bool ANNERuntimeTest::RunInference\(\)\n\{\n    return false; \/\/ 중간 빌드용 임시 구현\n\}/);
-  assert.doesNotMatch(after(p[7]).join('\n'),/중간 빌드용 임시 반환/);
-  assert.match(after(p[7]).join('\n'),/GetRuntime<INNERuntimeCPU>\(TEXT\("NNERuntimeORTCpu"\)\)/);
-  assert.doesNotMatch(after(p[8]).join('\n'),/중간 빌드용/);
-  const final = data[0].codeFiles.find(f=>f.name==='NNERuntimeTest.cpp').text;
-  assert.doesNotMatch(final,/중간 빌드용/);
-});
-test('runtime checkpoint alone sends a visible code-free student packet; old 22-phase notes migrate once', () => {
-  const fn = name => page.split('\n').find(line=>line.startsWith('function '+name+'('));
-  const data=JSON.parse(/const COURSES = (.*);/.exec(page)[1]);
-  const payload=page.slice(page.indexOf('function studentPayload(){'),page.indexOf('function currentStudentPacket(){'));
-  const make = new Function('COURSES','phase','const sourceSceneIndex=(step,i)=>[0,2,11,12,13,14,15,16,8,9,10,6][i];const DATA=COURSES[0],idx=7,slideCount=DATA.slides.length,state={demo:{key:"01-17",mode:"demo",phase}};const getSlide=i=>({...DATA.slides[i],step:DATA.step,count:slideCount});\n'+fn('isCodePracticePage')+'\n'+fn('isRuntimeListCheckpoint')+'\n'+fn('isCodePracticeBlackout')+'\n'+payload+'\nreturn studentPayload();');
-  for(let i=0;i<23;i++) {
-    const packet=make(data,i);
-    assert.equal(packet.blackout,i!==6);
-    assert.doesNotMatch(JSON.stringify(packet),/GetAllRuntimeNames|GetRuntime<|phaseNotes|\bnotes\b|\bdiff\b/);
-    if(i===6){assert.equal(packet.state.demo.phase,6);assert.equal(packet.slide.phases[6].visual,'runtimelistcheck');assert.equal(packet.slide.phases.filter(Boolean).length,1);}
-  }
-  const migrate=new Function(fn('expandCppPracticePhaseNotes')+'\nreturn expandCppPracticePhaseNotes;')();
-  const legacy=Array.from({length:22},(_,i)=>'custom '+i);
-  const expected=[...legacy.slice(0,6),null,...legacy.slice(6)];
-  assert.deepEqual(migrate(legacy),expected);
-  assert.deepEqual(migrate(expected),expected);
-  assert.deepEqual(migrate(legacy,'custom checkpoint'),[...legacy.slice(0,6),'custom checkpoint',...legacy.slice(6)]);
-  assert.equal(legacy.length,22);
-  const load=new Function('COURSES','disk','const isStudent=false,sessionEdits=new Map(),storeKey="step01",storageFor=step=>"step"+step,sourceSceneIndex=(step,i)=>[0,2,11,12,13,14,15,16,8,9,10,6][i],storedEditObject=()=>disk;\n'+fn('expandProjectSetupPhaseNotes')+'\n'+fn('refreshProjectSetupPhaseNotes')+'\n'+fn('expandCppPracticePhaseNotes')+'\n'+fn('refreshCppPracticeEntry')+'\n'+fn('readEdits')+'\nreturn readEdits("step01");');
-  assert.deepEqual(load(data,{16:{phaseNotes:legacy}})[7].phaseNotes,expected);
+  assert.doesNotMatch(intermediate,/RunInference|ModelData/);
+  const final=course.codeFiles.find(f=>f.name==='NNERuntimeTest.cpp').text;
+  assert.equal(snapshot(p[7],'-'),final);
+  assert.doesNotMatch(final,/중간 빌드용|RunInference|ModelData/);
+  assert.match(final,/Super::BeginPlay\(\);\s*CheckRuntime\(\);/);
+  assert.match(final,/GetRuntime<INNERuntimeCPU>\(TEXT\("NNERuntimeORTCpu"\)\)/);
+  assert.equal(snapshot(p[2],'-'),course.codeFiles.find(f=>f.name==='NNERuntimeTest.h').text);
+  assert.deepEqual(data[0].codeFiles.map(f=>f.name),['PhysicalAI.Build.cs']);
+  assert.ok(!data[0].slides.some(s=>s.phases?.some(f=>f.diff?.file?.includes('NNERuntimeTest'))));
+  assert.equal(data[0].slides.at(-1).rows.length,4);
+  assert.doesNotMatch(data[0].slides.at(-1).notes,/CPU Runtime Success|ModelData is not assigned/);
+  const [titles,notes]=narration('runtimePractice');
+  assert.deepEqual(titles,p.map(f=>f.title));
+  assert.equal(notes.join('\n\n'),course.slides[2].notes);
+  assert.doesNotMatch(notes[5],/RunInference/);
 });
 
-test('STEP 01 checks ModelData only inside RunInference and the cumulative code and narration agree', () => {
-  const data=JSON.parse(/const COURSES = (.*);/.exec(page)[1]);
-  const course=data[0], scene=course.slides[7], phases=scene.phases;
-  const final=course.codeFiles.find(f=>f.name==='NNERuntimeTest.cpp').text;
-  const cond='if (CheckRuntime() && IsValid(ModelData.Get()))';
-  const count=text=>(text.match(/IsValid\(ModelData\.Get\(\)\)/g)||[]).length;
-  assert.ok(!final.includes(cond));
-  assert.match(final,/void ANNERuntimeTest::BeginPlay\(\)\s*\{\s*Super::BeginPlay\(\);\s*if \(CheckRuntime\(\)\)\s*\{\s*RunInference\(\);/);
-  assert.equal(count(final),1);
-  assert.match(final,/bool ANNERuntimeTest::RunInference\(\)\s*\{[\s\S]*?if \(!IsValid\(ModelData\.Get\(\)\)\)[\s\S]*?ModelData is not assigned[\s\S]*?return false;/);
-  assert.ok(!scene.code.includes(cond));
-  for(const phase of phases) {
-    assert.ok(!JSON.stringify(phase).includes(cond));
-    if(phase.diff?.file==='NNERuntimeTest.cpp') {
-      const code=phase.diff.rows.filter(r=>r[0]!=='-').map(r=>r[1]).join('\n');
-      if(code.includes('CheckRuntime()')&&code.includes('void ANNERuntimeTest::BeginPlay()')) assert.ok(code.includes('if (CheckRuntime())'));
-    }
+test('only the two STEP 02 build checkpoints send code-free visuals; all STEP 05 coding phases are blacked out',()=>{
+  const payload=page.slice(page.indexOf('function studentPayload(){'),page.indexOf('function currentStudentPacket(){'));
+  const make=new Function('COURSES','step','idx','phase',lessonIds()+'\nconst DATA=COURSES.find(c=>c.step===step),slideCount=DATA.slides.length,state={demo:{key:step==="02"?"02-11":"05-18",mode:"demo",phase}};const getSlide=i=>({...DATA.slides[i],step:DATA.step,count:slideCount});\n'+['isCodePracticePage','isRuntimeListCheckpoint','isCodePracticeBlackout'].map(lessonFn).join('\n')+'\n'+payload+'\nreturn studentPayload();');
+  for(const [step,index,count] of [['02',2,9],['05',5,18]])for(let phase=0;phase<count;phase++){
+    const packet=make(lessonData(),step,index,phase),visible=step==='02'&&[6,8].includes(phase);
+    assert.equal(packet.blackout,!visible);
+    assert.doesNotMatch(JSON.stringify(packet),/GetAllRuntimeNames|GetRuntime<|phaseNotes|noteReferences|\bnotes\b|\bdiff\b/);
+    if(visible){assert.equal(packet.state.demo.phase,phase);assert.equal(packet.slide.phases[phase].visual,phase===6?'runtimelistcheck':'runtimecheck');assert.equal(packet.slide.phases.filter(Boolean).length,1);}
   }
-  const prefix=' cppPractice:pairs(';
-  const line=page.split(/\r?\n/).find(v=>v.startsWith(prefix)).trimEnd();
-  const [titles,notes]=JSON.parse('['+line.slice(prefix.length,-2)+']');
-  assert.equal(titles.length,23);
-  assert.equal(notes.join('\n\n'),scene.notes);
-  const expected={"4":"6d1024f3f9face92ad789555d7340c5a1b09d2da449d9f917ebb7532c691113c","5":"710357ecaa54a231fb5d867b732539e9a65ac40040cd2bb1d81917200e597697","6":"e9eed9a4365bcf5876efe9fd95a3d5d14cbd1c9e525ae3dd3b5e2d4d9615b76f","7":"95adb3dcf4a912bb30f0067dc0bf23b6ba0d82eeb3078de987d46bb119157dc9","8":"c1c440ed7516054d4937ae5bfd63e3d02f0fc76b7387e1bd84fae17ed7612f7a","22":"21703678b50ccd102d7438e46502d8ac6bda8e696cdfbe0c0c9c8426330a0091"};
-  for(const [i,digest] of Object.entries(expected)) assert.equal(createHash('sha256').update(notes[Number(i)]).digest('hex'),digest);
-  assert.match(notes[22],/ModelData is not assigned/);
-  assert.doesNotMatch(notes[22],/RunInference는 호출되지 않아야/);
-  assert.ok(page.includes('LogTemp: Error: [NNE] ModelData is not assigned'));
 });
+
+test('STEP 05 extends the exact STEP 02 files and retains the completed inference implementation',()=>{
+  const data=lessonData(),runtime=data[1],inference=data[4],p=inference.slides[5].phases;
+  const file=(c,name)=>c.codeFiles.find(f=>f.name===name).text;
+  const snap=(f,skip)=>f.diff.rows.filter(r=>r[0]!==skip).map(r=>r[1]).join('\n');
+  assert.equal(p.length,18);
+  assert.equal(snap(p[0],'+'),file(runtime,'NNERuntimeTest.h'));
+  assert.equal(snap(p[2],'+'),file(runtime,'NNERuntimeTest.cpp'));
+  assert.equal(snap(p[0],'-'),snap(p[1],'+'));
+  assert.equal(snap(p[1],'-'),file(inference,'NNERuntimeTest.h'));
+  for(let i=3;i<p.length;i++)assert.equal(snap(p[i-1],'-'),snap(p[i],'+'));
+  const final=file(inference,'NNERuntimeTest.cpp');
+  assert.equal(snap(p.at(-1),'-'),final);
+  assert.match(final,/Super::BeginPlay\(\);\s*if \(CheckRuntime\(\)\)\s*\{\s*RunInference\(\);/);
+  assert.equal((final.match(/IsValid\(ModelData\.Get\(\)\)/g)||[]).length,1);
+  assert.match(final,/bool ANNERuntimeTest::RunInference\(\)\s*\{[\s\S]*?if \(!IsValid\(ModelData\.Get\(\)\)\)[\s\S]*?ModelData is not assigned[\s\S]*?return false;/);
+  assert.doesNotMatch(final,/중간 빌드용|if \(CheckRuntime\(\) && IsValid/);
+  const [titles,notes]=narration('inferencePractice');
+  assert.deepEqual(titles,p.map(f=>f.title));
+  assert.equal(notes.join('\n\n'),inference.slides[5].notes);
+  assert.doesNotMatch(notes[4],/중간 빌드/);
+  assert.match(notes[17],/STEP 04에서 만든 테스트 모델/);
+  assert.match(inference.slides[6].notes,/TestModel/);
+  assert.match(inference.slides[6].notes,/Inference Test PASS/);
+});
+
+test('v0.14.x practice notes and image references migrate to stable STEP 02/05 locations without deleting the original',()=>{
+  const image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFElEQVR4nGM0mvifAQaYGJAAbg4AWBsBypcTCsAAAAAASUVORK5CYII=';
+  const ref={id:'nne-model-instances',phase:11,start:400,quote:'로봇',title:'robot',image};
+  const legacy={notes:'legacy whole',phaseNotes:Array.from({length:23},(_,i)=>'custom '+i),noteReferences:[ref]};
+  const disk={step01:{16:legacy},step02:{5:{notes:'old actor'}},step05:{6:{notes:'old model'}}};
+  const h=editHarness(disk),r=h.readEdits('step02'),m=h.readEdits('step05');
+  assert.deepEqual(r[2].phaseNotes,['custom 0',null,null,null,null,null,'custom 6','custom 7',null]);
+  assert.equal(m[5].phaseNotes[7],'custom 11');
+  assert.deepEqual(m[5].noteReferences,[{...ref,phase:7}]);
+  assert.equal(r.retiredLayout5.notes,'old actor');
+  assert.equal(m.retiredLayout6.notes,'old model');
+  const exported=h.buildNotesBackupData();
+  assert.deepEqual(exported.courses['01'][16],legacy);
+  assert.deepEqual(exported.courses['05'][17].noteReferences,[{...ref,phase:7}]);
+  assert.equal(exported.courses['02'][5].notes,'old actor');
+  assert.equal(exported.courses['05'][6].notes,'old model');
+  const upgraded=h.upgradeSplitBackup({version:2,courses:{'01':{16:legacy}}});
+  assert.deepEqual(upgraded.courses['05'][17].noteReferences,[{...ref,phase:7}]);
+  const existing={phaseNotes:Array(18).fill('new edit'),noteReferences:[]};
+  const mixed=h.upgradeSplitBackup({version:2,courses:{'01':{16:legacy},'05':{17:existing}}});
+  assert.deepEqual(mixed.courses['05'][17],existing);
+  assert.deepEqual(editHarness({...disk,step05:{...disk.step05,17:existing}}).readEdits('step05')[5],existing);
+  const old22=Array.from({length:22},(_,i)=>'custom '+i);
+  const expand=new Function(lessonFn('expandCppPracticePhaseNotes')+'\nreturn expandCppPracticePhaseNotes;')();
+  assert.deepEqual(expand(old22),[...old22.slice(0,6),null,...old22.slice(6)]);
+  assert.deepEqual(expand(expand(old22)),expand(old22));
+  assert.equal(h.splitLegacyPractice({phaseNotes:old22},'05').phaseNotes[7],'custom 10');
+  delete m[5];assert.ok(h.persistEdits('step05',m));
+  assert.deepEqual(disk.step05[17],{});
+  assert.equal(disk.step05[6].notes,'old model');
+  assert.deepEqual(editHarness(disk).readEdits('step05')[5],{});
+  assert.deepEqual(disk.step01[16],legacy);
+});
+
 test('superseded saved 22/23-phase narration follows revised guard while distinct edits remain', () => {
   const fn=name=>page.split('\n').find(line=>line.startsWith('function '+name+'('));
   const refresh=new Function(fn('expandCppPracticePhaseNotes')+'\n'+fn('refreshCppPracticeEntry')+'\nreturn refreshCppPracticeEntry;')();
@@ -308,66 +343,45 @@ test('superseded saved 22/23-phase narration follows revised guard while distinc
   assert.equal(values[4],old5);
 });
 
-test('single-statement formatting preserves code tokens, cumulative diffs and the original generic code phase count', () => {
-  const courses=JSON.parse(/const COURSES = (.*);/.exec(page)[1]);
-  const original=[[{"name":"PhysicalAI.Build.cs","sha":"ea4971904be21ea60aa363c28733d40768725abf27e33922ac90216fb1fefe13"},{"name":"NNERuntimeTest.h","sha":"2ae3929ecd85643501a1d839f97a0395b090c90f3ecb624bd3e7f52fe98dc9df"},{"name":"NNERuntimeTest.cpp","sha":"7e133c09c921c010f1c12b37b11df86074cf0428e123f067c937a3a8a8f5d2db"}],[{"name":"NNERuntimeTest.h","sha":"cd139f460b1a2709a6cef963a452b39a1c77cb604b995abc28fc49ab3b956f20"},{"name":"NNERuntimeTest.cpp","sha":"0f6b171eaf401736ab32f39ed0d81ecd98cca583af1e65bb91090633abcba46a"}],[{"name":"PowerShell — Python 3.14 환경 설정 명령어","sha":"c1ffa3181ed166423f2b87610e90b997a7bd660e066f31ac45f94bd650eae592"}],[{"name":"CreateTestModel.py","sha":"e85f3850f6822cce2866cb73c9a1cebd30e11b7d8ccff979543d68b9586f9c03"}],[{"name":"NNERuntimeTest.h","sha":"2ae3929ecd85643501a1d839f97a0395b090c90f3ecb624bd3e7f52fe98dc9df"},{"name":"NNERuntimeTest.cpp","sha":"7e133c09c921c010f1c12b37b11df86074cf0428e123f067c937a3a8a8f5d2db"}],[{"name":"TrainTestModel.py","sha":"14e1a274c0f57c5ba6129c04b592dbc0da4b5c04df070bcba028a4ef4556ba3f"}]];
-  for(let i=0;i<courses.length;i++) for(let j=0;j<courses[i].codeFiles.length;j++){
-    const f=courses[i].codeFiles[j], expected=original[i][j];
-    assert.equal(f.name,expected.name);
-    assert.equal(createHash('sha256').update(f.text.replace(/\s/g,'')).digest('hex'),expected.sha);
-    if(f.name.endsWith('.cpp')) assert.doesNotMatch(f.text,/(?:=|&&|\|\||,)\n\s+(?:UE::NNE|Runtime->|Model->|FMath::|OutputDescs|InputData\[|OutputData\[)|\n\s+!= UE::NNE::EResultStatus/);
+
+test('single-statement code formatting and unchanged final files are pinned to the approved split curriculum',()=>{
+  const data=lessonData(),expected=[[{"name":"PhysicalAI.Build.cs","sha":"ea4971904be21ea60aa363c28733d40768725abf27e33922ac90216fb1fefe13"}],[{"name":"NNERuntimeTest.h","sha":"cd139f460b1a2709a6cef963a452b39a1c77cb604b995abc28fc49ab3b956f20"},{"name":"NNERuntimeTest.cpp","sha":"c4586abd8d97f0f47a3e1e54213ac72e50891aee271ca638cc1454261c0b5138"}],[{"name":"PowerShell — Python 3.14 환경 설정 명령어","sha":"c1ffa3181ed166423f2b87610e90b997a7bd660e066f31ac45f94bd650eae592"}],[{"name":"CreateTestModel.py","sha":"e85f3850f6822cce2866cb73c9a1cebd30e11b7d8ccff979543d68b9586f9c03"}],[{"name":"NNERuntimeTest.h","sha":"2ae3929ecd85643501a1d839f97a0395b090c90f3ecb624bd3e7f52fe98dc9df"},{"name":"NNERuntimeTest.cpp","sha":"7e133c09c921c010f1c12b37b11df86074cf0428e123f067c937a3a8a8f5d2db"}],[{"name":"TrainTestModel.py","sha":"14e1a274c0f57c5ba6129c04b592dbc0da4b5c04df070bcba028a4ef4556ba3f"}]];
+  for(let i=0;i<data.length;i++){
+    assert.equal(data[i].codeFiles.length,expected[i].length);
+    for(let j=0;j<data[i].codeFiles.length;j++){
+      const f=data[i].codeFiles[j];assert.equal(f.name,expected[i][j].name);
+      assert.equal(createHash('sha256').update(f.text.replace(/\s/g,'')).digest('hex'),expected[i][j].sha);
+      if(f.name.endsWith('.cpp'))assert.doesNotMatch(f.text,/(?:=|&&|\|\||,)\n\s+(?:UE::NNE|Runtime->|Model->|FMath::|OutputDescs|InputData\[|OutputData\[)|\n\s+!= UE::NNE::EResultStatus/);
+    }
   }
-  const s=courses[0].slides[7], phases=s.phases;
-  const snapshot=(p,skip)=>p.diff.rows.filter(r=>r[0]!==skip).map(r=>r[1]).join('\n');
-  for(let i=5;i<22;i++){if(i===6)continue;assert.equal(snapshot(phases[i===7?5:i-1],'-'),snapshot(phases[i],'+'));}
-  assert.equal(snapshot(phases[21],'-').trim(),courses[0].codeFiles.find(f=>f.name==='NNERuntimeTest.cpp').text.trim());
   const runtime='TWeakInterfacePtr<INNERuntimeCPU> Runtime = UE::NNE::GetRuntime<INNERuntimeCPU>(TEXT("NNERuntimeORTCpu"));';
-  assert.ok(phases[7].code.includes(runtime));
-  assert.ok(phases[7].diff.rows.some(([mark,line])=>mark==='+'&&line.trim()===runtime));
-  const fn=name=>page.split('\n').find(line=>line.startsWith('function '+name+'('));
-  const groups=new Function(fn('codeLines')+'\n'+fn('codePhases')+'\nreturn codePhases;')();
-  for(const [step,index,count] of [["05",5,5],["06",19,6]]) {
-    const slide=courses.find(c=>c.step===step).slides[index], ranges=groups(slide);
-    assert.equal(ranges.length,count);
-    const lines=(slide.code??[slide.left,slide.right].filter(Boolean).join('\n\n')).split('\n');
-    for(const [a,b] of ranges)assert.ok(a>=0&&b>a&&b<=lines.length);
-  }
-  const python=courses[5].codeFiles.find(f=>f.name.endsWith('.py')).text;
+  assert.ok(data[1].slides[2].phases[7].diff.rows.some(([mark,line])=>mark==='+'&&line.trim()===runtime));
+  assert.ok(data[4].slides[5].phases[5].code.includes(runtime));
+  const groups=new Function(lessonFn('codeLines')+'\n'+lessonFn('codePhases')+'\nreturn codePhases;')();
+  assert.equal(groups(data[5].slides[19]).length,6);
+  const python=data[5].codeFiles.find(f=>f.name.endsWith('.py')).text;
   assert.match(python,/train_inputs = torch.tensor\(\[\n    \[-1.0, -1.0, -1.0\],/);
   assert.match(python,/torch.onnx.export\(model, test_input, str\(model_path\), input_names=/);
 });
-test('latest 8-9 author narration is verbatim, replacing the exact previous default', () => {
-  const prefix=' cppPractice:pairs(';
-  const line=page.split('\n').find(v=>v.startsWith(prefix)).trimEnd();
-  const [,notes]=JSON.parse('['+line.slice(prefix.length,-2)+']');
-  const latest="자 그다음에, 아까 중간 빌드를 위해 RunInference 함수를 임시로 구현해 두었죠? 이제 그 함수에서 임시로 작성했던 return false;를 지우고 실제 추론을 처리할 코드를 작성해 볼게요.\n\n먼저 우리가 사용할 AI 모델 에셋이 지정되어 있는지 확인해야합니다. \nModelData가 유효하지 않다면 모델을 만들 수 없으니까 오류 로그를 출력하고 false를 반환하도록 할게요.";
-  assert.equal(notes[8],latest);
-  const fn=name=>page.split('\n').find(line=>line.startsWith('function '+name+'('));
-  const refresh=new Function(fn('expandCppPracticePhaseNotes')+'\n'+fn('refreshCppPracticeEntry')+'\nreturn refreshCppPracticeEntry;')();
-  const values=Array(23).fill(null);values[8]="자 그다음에, 아까 중간 빌드를 위해 RunInference 함수를 임시로 구현해 두었죠? 이제 그 함수에서 임시로 작성했던 return false;를 지우고 실제 추론을 처리할 코드를 작성해 볼게요.\n\n먼저 우리가 사용할 AI 모델 에셋이 지정되어 있는지 확인해야합니다. \nModelData가 유효하지 않다면 모델을 만들 수 없으니까 오류 로그를 출력하고 false를 반환하도록 할게요.\n\n아까 BeginPlay에서는 모델 에셋을 따로 검사하지 않았죠? RunInference는 BlueprintCallable로 선언해 두었기 때문에 BeginPlay를 거치지 않고 블루프린트에서도 직접 호출할 수 있어요. 그래서 어떤 곳에서 이 함수를 호출하더라도 모델 에셋이 지정되어 있는지 여기서 확인하도록 하는 겁니다.";
-  assert.equal(refresh({phaseNotes:values}).phaseNotes[8],null);
-  values[8]=latest;assert.equal(refresh({phaseNotes:values}).phaseNotes[8],latest);
-});
-
-test('latest 8-10 through 8-12 narration and instructor-only reference anchor are exact', () => {
-  const data=JSON.parse(/const COURSES = (.*);/.exec(page)[1]);
-  const prefix=' cppPractice:pairs(';
-  const line=page.split('\n').find(v=>v.startsWith(prefix)).trimEnd();
-  const [,notes]=JSON.parse('['+line.slice(prefix.length,-2)+']');
-  for(const [i,digest] of Object.entries({"9":"456c2c7ad6f38eb0fd2b4fa310226947dfa1a9ec3bba5cd4e5272ad964b42c28","10":"a12908d0fcc97349309414f34074667bb8c257a18df8105a57c0c2b3c916f3ae","11":"646afc0ce90ce953608d74cb49372f8b6ace2b2e78c7744623360e17976e1724"}))assert.equal(createHash('sha256').update(notes[Number(i)]).digest('hex'),digest);
-  assert.equal(data[0].slides[7].notes,notes.join('\n\n'));
-  const fn=name=>page.split('\n').find(l=>l.startsWith('function '+name+'('));
-  const refs=new Function('sourceSceneIndex',fn('defaultNoteReferences')+'\nreturn defaultNoteReferences;')((step,i)=>[0,2,11,12,13,14,15,16,8,9,10,6][i])('01',7);
-  assert.equal(refs[0].phase,11);
-  assert.equal(notes[11].slice(refs[0].start,refs[0].start+refs[0].quote.length),refs[0].quote);
-  const validate=new Function(fn('validNoteReferenceImage')+'\n'+fn('checkedNoteReferences')+'\nreturn checkedNoteReferences;')();
-  assert.deepEqual(validate(refs,23),refs);
-  assert.throws(()=>validate([{...refs[0],image:'javascript:alert(1)'}],23));
-  assert.throws(()=>validate([{...refs[0],image:'data:image/svg+xml;base64,PHN2Zz4='}],23));
-  assert.throws(()=>validate([refs[0],refs[0]],23));
-  const render=new Function('esc',fn('noteReferenceMarkup')+'\nreturn noteReferenceMarkup;')(v=>String(v).replace(/</g,'&lt;'));
-  assert.match(render(notes[11],refs),/data-note-reference="nne-model-instances"/);
-  assert.match(render('변경한 문장',refs),/문장 위치 변경됨/);
+test('author narration and original robot example reference remain linked at STEP 05 phase 6-8',()=>{
+  const [,runtimeNotes]=narration('runtimePractice'),[,notes]=narration('inferencePractice');
+  for(const [i,digest] of Object.entries({"0":"3920f5026ec87d074f5955dda0dac3294d37287e32e0663996718e58b72770ee","6":"e9eed9a4365bcf5876efe9fd95a3d5d14cbd1c9e525ae3dd3b5e2d4d9615b76f","7":"95adb3dcf4a912bb30f0067dc0bf23b6ba0d82eeb3078de987d46bb119157dc9"}))assert.equal(createHash('sha256').update(runtimeNotes[Number(i)]).digest('hex'),digest);
+  for(const [i,digest] of Object.entries({"5":"1076b862b5d37d57511b8159d6cf427b13f672083510eae9d828835304135ccf","6":"a12908d0fcc97349309414f34074667bb8c257a18df8105a57c0c2b3c916f3ae","7":"646afc0ce90ce953608d74cb49372f8b6ace2b2e78c7744623360e17976e1724","11":"eab3d1bb98d0de51f8f10c69d4a4a1cd49d341d4e08a19d0042feb761e5ee30c","12":"757d209d34c38ffc0fdc6f394e5478a1e36ed7a11ab2178bdebac35f76b7551f","13":"f7f3ab9d67eb506c917709794b5ec962995e58a630604a020ba4da9903f080a6","14":"63c8799e67f429358d39ef7e2053664765bd0c14fddb8245942af0a5b0b903cc","15":"4b44d41feffd63971f86887f8d4f2315dae8932255d52594edddea43847f84ab","16":"89a58531ded0fc1622d30599d6e4a943cad0c7a1a5bdce1be31789448048fe96"}))assert.equal(createHash('sha256').update(notes[Number(i)]).digest('hex'),digest);
+  assert.equal(createHash('sha256').update(notes[6]).digest('hex'),'a12908d0fcc97349309414f34074667bb8c257a18df8105a57c0c2b3c916f3ae');
+  assert.equal(createHash('sha256').update(notes[7]).digest('hex'),'646afc0ce90ce953608d74cb49372f8b6ace2b2e78c7744623360e17976e1724');
+  const refs=new Function(lessonIds()+'\n'+lessonFn('defaultNoteReferences')+'\nreturn defaultNoteReferences;')();
+  assert.deepEqual(refs('01',7),[]);
+  const moved=refs('05',5);
+  assert.equal(moved[0].phase,7);
+  assert.equal(notes[7].slice(moved[0].start,moved[0].start+moved[0].quote.length),moved[0].quote);
+  const validate=new Function(lessonFn('validNoteReferenceImage')+'\n'+lessonFn('checkedNoteReferences')+'\nreturn checkedNoteReferences;')();
+  assert.deepEqual(validate(moved,18),moved);
+  assert.throws(()=>validate([{...moved[0],image:'javascript:alert(1)'}],18));
+  assert.throws(()=>validate([{...moved[0],image:'data:image/svg+xml;base64,PHN2Zz4='}],18));
+  assert.throws(()=>validate([moved[0],moved[0]],18));
+  const render=new Function('esc',lessonFn('noteReferenceMarkup')+'\nreturn noteReferenceMarkup;')(v=>String(v).replace(/</g,'&lt;'));
+  assert.match(render(notes[7],moved),/data-note-reference="nne-model-instances"/);
+  assert.match(render('변경한 문장',moved),/문장 위치 변경됨/);
   assert.ok(page.includes('legacyNneApiPhaseNotes,noteReferences,...slide'));
 });
 

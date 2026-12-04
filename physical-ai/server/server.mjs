@@ -50,7 +50,7 @@ export function normalizePacket(packet) {
   });
   // The server owns revisions and only retains the currently published scene.
   const result=clean({ index: packet.index, blackout: packet.blackout === true, slide, state: packet.state,
-    protocol: 7, version: VERSION, links });
+    protocol: 8, version: VERSION, links });
   if (packet.inkEpoch!==undefined) {
     if (!Number.isSafeInteger(packet.inkEpoch)||packet.inkEpoch<1) throw Error('필기 장면 번호 오류');
     result.inkEpoch=packet.inkEpoch;

@@ -93,7 +93,7 @@ try {
   // Walk every STEP 01 page and every demo phase through the real instructor UI.
   const step01Report = [];
   await teacher.evaluate(() => { selectCourse('01'); nav(0); });
-  for (let pageIndex = 0; pageIndex < 12; pageIndex++) {
+  for (let pageIndex = 0; pageIndex < 11; pageIndex++) {
     await teacher.evaluate(n => nav(n), pageIndex);
     const reset = teacher.locator('#d-reset');
     if (await reset.count()) await reset.click();
@@ -143,36 +143,41 @@ try {
       phase++;
     }
   }
-  assert.equal(new Set(step01Report.map(x => x.page)).size, 12);
+  assert.equal(new Set(step01Report.map(x => x.page)).size, 11);
   assert.equal(step01Report.filter(x => x.page === 7).length, 7);
-  assert.equal(step01Report.filter(x => x.page === 8).length, 23);
-  // Revisit the final practice phase to check the expected missing-model diagnostic.
-  await teacher.evaluate(() => nav(7));
-  for(let i=0;i<22;i++) await teacher.locator('#d-next').click();
-  assert.ok((await teacher.locator('#current').textContent()).includes('ModelData is not assigned'));
-  assert.ok((await teacher.locator('#notes').textContent()).includes('ModelData is not assigned'));
-  await shot(teacher,'step01-08-23-modeldata-guard');
+  assert.ok(step01Report.every(x=>!x.diff));
+  await teacher.evaluate(()=>{selectCourse('02');nav(2)});
+  for(let i=0;i<8;i++)await teacher.locator('#d-next').click();
+  assert.ok((await teacher.locator('#current').textContent()).includes('CPU Runtime Success'));
+  assert.ok(!(await teacher.locator('#current').textContent()).includes('ModelData is not assigned'));
+  await popup.waitForFunction(()=>document.querySelector('#studentPreview .stage h1')?.textContent==='최종 빌드 및 Runtime 검증');
+  await shot(teacher,'step02-03-09-runtime-final');
+  await teacher.evaluate(()=>{selectCourse('01');nav(6)});
   // Import a legacy six-phase backup and ensure the saved plugin note moves to 7-3, not ONNX.
   await teacher.evaluate(() => nav(6));
   await teacher.locator('#editNotesBtn').click();
   teacher.once('dialog', dialog => dialog.accept());
-  const legacy = {format:'physicalai-lecture-notes',version:2,courses:{'01':{'15':{phaseNotes:['old-open','old-plugin',null,null,null,'old-build']},'16':{phaseNotes:Array.from({length:22},(_,i)=>'old-cpp-'+i)}}}};
+  const legacy = {format:'physicalai-lecture-notes',version:2,courses:{'01':{'15':{phaseNotes:['old-open','old-plugin',null,null,null,'old-build']},'16':{phaseNotes:Array.from({length:22},(_,i)=>'old-cpp-'+i)}},'02':{'5':{notes:'old actor note'}},'05':{'6':{notes:'old model note'}}}};
   await teacher.locator('#notesBackupFile').setInputFiles({name:'legacy-notes.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(legacy))});
   await until(teacher, () => JSON.parse(localStorage.getItem(storageFor('01')) || '{}')['15']?.phaseNotes?.length === 7);
   const migrated = await teacher.evaluate(() => JSON.parse(localStorage.getItem(storageFor('01')))['15'].phaseNotes);
   assert.deepEqual(migrated, ['old-open',null,'old-plugin',null,null,null,'old-build']);
-  const migratedCpp = await teacher.evaluate(() => JSON.parse(localStorage.getItem(storageFor('01')))['16'].phaseNotes);
-  assert.deepEqual(migratedCpp, [...Array.from({length:6},(_,i)=>'old-cpp-'+i),null,...Array.from({length:16},(_,i)=>'old-cpp-'+(i+6))]);
-  results.push('New ONNX phase synchronized to student popup; six-phase JSON backup mapped by original phase');
+  const migratedCpp=await teacher.evaluate(()=>({old:JSON.parse(localStorage.getItem(storageFor('01')))['16'],runtime:JSON.parse(localStorage.getItem(storageFor('02')))['10'],inference:JSON.parse(localStorage.getItem(storageFor('05')))['17'],oldActor:JSON.parse(localStorage.getItem(storageFor('02')))['5'],oldModel:JSON.parse(localStorage.getItem(storageFor('05')))['6']}));
+  assert.equal(migratedCpp.old.phaseNotes.length,22);
+  assert.deepEqual(migratedCpp.runtime.phaseNotes,['old-cpp-0',null,null,null,null,null,null,'old-cpp-6',null]);
+  assert.equal(migratedCpp.inference.phaseNotes[7],'old-cpp-10');
+  assert.equal(migratedCpp.oldActor.notes,'old actor note');
+  assert.equal(migratedCpp.oldModel.notes,'old model note');
+  results.push('Legacy six-phase setup and 22-phase practice notes migrated; retired scene notes preserved');
 
   // Import a reference backup on the exact Model/ModelInstance narration.
-  await teacher.evaluate(()=>nav(7));
-  for(let i=0;i<11;i++)await teacher.locator('#d-next').click();
-  const attached=await teacher.evaluate(()=>defaultNoteReferences('01',7)[0]);
+  await teacher.evaluate(()=>{selectCourse('05');nav(5)});
+  for(let i=0;i<7;i++)await teacher.locator('#d-next').click();
+  const attached=await teacher.evaluate(()=>defaultNoteReferences('05',5)[0]);
   attached.image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFElEQVR4nGM0mvifAQaYGJAAbg4AWBsBypcTCsAAAAAASUVORK5CYII=';
   await teacher.locator('#editNotesBtn').click();
   teacher.once('dialog',dialog=>dialog.accept());
-  const linkedBackup={format:'physicalai-lecture-notes',version:2,courses:{'01':{'16':{phaseNotes:Array(23).fill(null),noteReferences:[attached]}}}};
+  const linkedBackup={format:'physicalai-lecture-notes',version:2,courses:{'01':{'16':{phaseNotes:Array(23).fill(null),noteReferences:[{...attached,phase:11}]}}}};
   await teacher.locator('#notesBackupFile').setInputFiles({name:'linked-reference.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(linkedBackup))});
   await teacher.locator('#notes [data-note-reference="nne-model-instances"]').click();
   await teacher.locator('#noteReferenceDialog[open]').waitFor();
@@ -183,7 +188,7 @@ try {
   await teacher.locator('#noteReferenceDialog[open]').waitFor({state:'detached'});
   await teacher.locator('#editNotesBtn').click();
   // Selecting the same quote again replaces, rather than duplicates, its reference.
-  await teacher.locator('#phaseEditSelect').selectOption('11');
+  await teacher.locator('#phaseEditSelect').selectOption('7');
   await teacher.locator('#notesDraft').evaluate((el,quote)=>{const at=el.value.indexOf(quote);el.setSelectionRange(at,at+quote.length)},attached.quote);
   const replaceChooserPromise=teacher.waitForEvent('filechooser');await teacher.locator('#noteRefAdd').click();const replaceChooser=await replaceChooserPromise;await replaceChooser.setFiles({name:'replacement.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFElEQVR4nGM0mvifAQaYGJAAbg4AWBsBypcTCsAAAAAASUVORK5CYII=','base64')});
   await teacher.locator('#noteRefEditorList [data-ref-row="nne-model-instances"]').waitFor();
@@ -199,10 +204,10 @@ try {
   teacher.once('dialog',dialog=>dialog.accept());
   await teacher.locator('#notesBackupFile').setInputFiles({name:'linked-reference.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(linkedBackup))});
   await teacher.locator('#notes [data-note-reference="nne-model-instances"]').waitFor();
-  results.push('Exact 8-12 reference backup import, image viewer, replacement without duplicate, delete and restore');
+  results.push('Legacy 8-12 image reference migrated to STEP 05 6-8; viewer, replacement, deletion and restore');
 
   await writeFile(join(output, 'step01-illustrations.json'), JSON.stringify(step01Report, null, 2));
-  results.push('STEP 01: 12 pages, ' + step01Report.length + ' phases; no white SVG backing plates or non-data white rectangles; crisp 16×16 feature grids');
+  results.push('STEP 01: 11 pages, ' + step01Report.length + ' phases; no white SVG backing plates or non-data white rectangles; crisp 16×16 feature grids');
   await teacher.evaluate(() => { selectCourse('01'); nav(0); });
   if (await teacher.locator('#d-reset').count()) await teacher.locator('#d-reset').click();
   await popup.locator('#studentPreview .stage').waitFor();
@@ -334,15 +339,16 @@ try {
       selectCourse(course.step);
       for (let n = 0; n < course.slides.length; n++) {
         nav(n);
-        const stage = document.querySelector('#current .stage');
-        if (!stage || !stage.querySelector('h1')?.textContent) throw Error(`Missing scene ${course.step}:${n}`);
-        if (stage.querySelector('.demo-top > span')) throw Error(`Unexpected numeric stage counter ${course.step}:${n}`);
-        report.push({ step: course.step, scene: n, title: stage.querySelector('h1').textContent });
+        const stage=document.querySelector('#current .stage'),diff=document.querySelector('#current .practice-diff-view');
+        const title=stage?.querySelector('h1')?.textContent||diff?.querySelector('.practice-diff-title')?.textContent;
+        if(!title)throw Error(`Missing scene ${course.step}:${n}`);
+        if(stage?.querySelector('.demo-top > span'))throw Error(`Unexpected numeric stage counter ${course.step}:${n}`);
+        report.push({step:course.step,scene:n,title});
       }
     }
-    selectCourse('01'); nav(7); return report;
+    selectCourse('02'); nav(2); return report;
   });
-  assert.equal(sceneReport.length, 86);
+  assert.equal(sceneReport.length, 69);
   await until(popup, () => document.body.classList.contains('student-blackout'));
   assert.equal(await popup.locator('.stage').count(), 0);
   await shot(popup, '08-blackout');
@@ -370,11 +376,31 @@ try {
   assert.ok(runtimeRow.length>0);
   assert.ok(runtimeRow.every(row=>row.whiteSpace==='pre'&&!row.text.includes('\n')));
   await shot(teacher,'08-08-single-line-runtime');
-  results.push('8-6 blackout → 8-7 visible runtime log → 8-8 blackout on popup and LAN, including reverse navigation');
+  results.push('STEP 02 3-6 blackout → 3-7 visible runtime log → 3-8 blackout on popup and LAN, including reverse navigation');
   await teacher.locator('#pageFinalCode').click();
-  await shot(teacher, '09-final-code');
+  const runtimeFinal=await teacher.locator('#finalCppSource').inputValue();
+  assert.ok(runtimeFinal.includes('CheckRuntime();')&&!runtimeFinal.includes('RunInference'));
+  await shot(teacher,'step02-final-code');
   await teacher.locator('#closeFinalCode').click();
-  results.push('86/86 scenes render; C++ blackout and completed source');
+  await teacher.locator('#d-next').click();
+  for(const receiver of [popup,student]){
+    await receiver.waitForFunction(()=>!document.body.classList.contains('student-blackout')&&document.querySelector('#studentPreview .stage h1')?.textContent==='최종 빌드 및 Runtime 검증');
+    assert.ok((await receiver.locator('#studentPreview').textContent()).includes('CPU Runtime Success'));
+  }
+  await teacher.evaluate(()=>{selectCourse('05');nav(5)});
+  assert.ok(await teacher.locator('#current .practice-diff-view').count());
+  for(const receiver of [popup,student])await until(receiver,()=>document.body.classList.contains('student-blackout'));
+  await teacher.locator('#pageFinalCode').click();
+  const inferenceFinal=await teacher.locator('#finalCppSource').inputValue();
+  assert.ok(inferenceFinal.includes('RunInference()')&&inferenceFinal.includes('Inference Test PASS'));
+  await shot(teacher,'step05-final-code');
+  await teacher.locator('#closeFinalCode').click();
+  for(let i=0;i<17;i++)await teacher.locator('#d-next').click();
+  assert.ok((await teacher.locator('#current .practice-diff-view').textContent()).includes('return bSuccess;'));
+  await teacher.evaluate(()=>nav(6));
+  await popup.waitForFunction(()=>!document.body.classList.contains('student-blackout'));
+  assert.ok((await teacher.locator('#notes').textContent()).includes('Inference Test PASS'));
+  results.push('69/69 scenes render; STEP 02 final Runtime verification, STEP 05 inference blackout and completed source');
   await teacher.locator('#end').click();
   await until(teacher, () => !!document.querySelector('#start'));
   assert.equal(popup.isClosed(), true);
