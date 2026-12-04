@@ -419,7 +419,30 @@ try {
   await teacher.locator('#d-next').click();
   for(const receiver of [popup,student])await receiver.waitForFunction(()=>document.querySelector('#studentPreview .stage')?.textContent.includes('torch==2.11.0'));
   assert.match(await teacher.locator('#current .stage').textContent(),/torch==2\.11\.0/);
-  results.push('STEP 03 venv folder creation and direct pip/PyTorch installation sequence, retired scene removed, synchronized progress colors retained');
+  const checkTorchFit=async()=>{
+    for(const [receiver,selector] of [[teacher,'#current .stage'],[popup,'#studentPreview .stage'],[student,'#studentPreview .stage']]){
+      const pre=receiver.locator(selector+' .step03-long-command pre');await pre.waitFor();
+      const measure=await pre.evaluate(el=>{const r=document.createRange();r.selectNodeContents(el);const text=r.getBoundingClientRect(),box=el.closest('.codebox').getBoundingClientRect();return {right:box.right-text.right,left:text.left-box.left,font:getComputedStyle(el).fontSize,whiteSpace:getComputedStyle(el).whiteSpace,text:el.textContent}});
+      assert.equal(measure.font,'17px');assert.equal(measure.whiteSpace,'pre');assert.match(measure.text,/torch==2\.11\.0.*whl\/cpu$/);assert.ok(measure.left>0&&measure.right>0,'PyTorch command is inside its box: '+JSON.stringify(measure));
+    }
+  };
+  await checkTorchFit();await shot(popup,'step03-05-03-command-fit');
+  await teacher.locator('#d-next').click();
+  for(const receiver of [popup,student])await receiver.waitForFunction(()=>document.querySelector('#studentPreview .stage .demo-track i.on')===document.querySelector('#studentPreview .stage .demo-track i:last-child'));
+  await checkTorchFit();
+  await teacher.evaluate(()=>nav(5));
+  assert.equal(await teacher.locator('#current .stage h1').innerText(),'ONNX 관련 라이브러리 설치');
+  assert.match(await teacher.locator('#notes').textContent(),/PyTorch 설치까지 완료/);
+  assert.doesNotMatch(await teacher.locator('#notes').textContent(),/왼쪽은 앞에서 설치한/);
+  await teacher.locator('#d-next').click();
+  for(const receiver of [popup,student])await receiver.waitForFunction(()=>document.querySelector('#studentPreview .stage pre')?.textContent.includes('install numpy onnx onnxruntime'));
+  assert.match(await teacher.locator('#current .stage pre').textContent(),/install numpy onnx onnxruntime/);
+  await teacher.evaluate(()=>nav(6));
+  assert.match(await teacher.locator('#current .stage .focusrow').textContent(),/torch/);
+  await teacher.evaluate(()=>nav(7));await teacher.locator('#d-next').click();
+  for(const receiver of [popup,student])await receiver.waitForFunction(()=>document.querySelector('#studentPreview .stage .step03-wrap-command pre')?.textContent.includes('import torch, numpy, onnx, onnxruntime'));
+  assert.match(await teacher.locator('#current .stage .step03-wrap-command pre').textContent(),/import torch, numpy, onnx, onnxruntime/);
+  results.push('STEP 03 command width and continuous ONNX installation, library roles and verification; instructor/popup/LAN synchronized');
   // Render every scene with existing lesson logic. This catches missing UI IDs and fitting failures.
   const sceneReport = await teacher.evaluate(() => {
     const report = [];

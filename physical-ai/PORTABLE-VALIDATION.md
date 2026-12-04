@@ -1,3 +1,7 @@
+# Lecture Studio Portable 0.15.12 — STEP 03 command fit and continuous narration
+
+Shrink only the long PyTorch demo command to 17px, preserving its exact text and single-line layout. Replace reused venv phases on STEP 03 pages 6–8 with the existing course topics and matching commands/table/verification, retaining four phase IDs per page. Match known stale phase defaults and preserve independent authored edits. Static checks verify unchanged code and images, new narration, and legacy migration. Browser tests check text bounds and actual command text in instructor preview, local popup and LAN receiver, and the later phase transition. The existing Windows release workflow runs all functional, launcher, and browser validation before publication.
+
 # Lecture Studio Portable 0.15.11 — STEP 03 venv-to-install transition
 
 Remove the redundant folder-structure scene (stable source ID 4) and archive its local/backup notes and references. Preserve the remaining scene IDs and four-phase counts. Align the venv sequence and actual pip/PyTorch command visuals; update only matching previous defaults and preserve custom notes. The existing code files, package versions, other scenes and images are unchanged. Tests pin the new 68-scene snapshot, check narration and commands, verify saved edit migration/retired data, and exercise the direct transition on instructor and student screens. Existing CI verifies the portable package before publication.
