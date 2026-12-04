@@ -1,3 +1,7 @@
+# Lecture Studio Portable 0.15.2 — STEP 02 full narration review
+
+All 15 STEP 02 phases reviewed. Tests verify step/whole narration parity, separation of interface selection and runtime registry lookup, temporary return replacement, migration from 0.15.0 and 0.15.1 defaults, and preservation of custom notes and reference records. Existing code and visuals are unchanged. Unreal compile/run is not covered by these tests.
+
 # Lecture Studio Portable 0.15.1 — STEP 02 narration continuity
 
 STEP 02 pages 1–3: revised introduction, interface selection and runtime-only Actor setup. The two introductory pages retain 2 and 4 phases; practice retains 9 phases. The content tests cover whole/phase narration parity, exact previous-default refresh, custom edits and reference preservation; the existing Windows build and browser/launcher tests remain required. Unreal compilation and inference are not verified by these tests.
