@@ -10,7 +10,7 @@ const onnxPhase = {"title":"ORT와 AI 모델 형식","place":"ONNX Runtime · �
 test('all six courses, 86 scenes and embedded images retain their approved source snapshot', () => {
   const courses = /const COURSES = (.*);/.exec(page)[1], images = /const IMAGES = (.*);/.exec(page)[1];
   const hash = text => createHash('sha256').update(text).digest('hex');
-  assert.equal(hash(courses), '0c96378d48fa3627eccac36e9527b1ed85582f1b63f5c44d644280d3ea43caf5');
+  assert.equal(hash(courses), '3aeb53e36c2543f4782a93c5369d9d44ab05cc034b0ebbbdc60e28a1c0e35e99');
   assert.equal(hash(images), '5cd53f7a8a1fe05bbd63224ce62c403ff72814f80742d569bdfcc5606320432c');
   const data = JSON.parse(courses);
   assert.equal(data.length, 6);
@@ -60,7 +60,7 @@ test('lecture rendering has no external script, font, stylesheet or image depend
 test('local presentation opens a normal popup directly and does not require app mode', () => {
   assert.equal(/--app=|studentAppModal|showStudentAppDialog|BroadcastChannel\('physicalai-student-app-v1'\)/.test(page), false);
   const fn = name => page.split('\n').find(line => line.startsWith('function ' + name + '('));
-  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=7,STUDENT_VERSION='0.14.7',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.14.7#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
+  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=7,STUDENT_VERSION='0.14.8',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.14.8#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
   assert.equal(check(), true);
 });
 
@@ -282,7 +282,7 @@ test('STEP 01 checks ModelData only inside RunInference and the cumulative code 
   const [titles,notes]=JSON.parse('['+line.slice(prefix.length,-2)+']');
   assert.equal(titles.length,23);
   assert.equal(notes.join('\n\n'),scene.notes);
-  const expected={"4":"6d1024f3f9face92ad789555d7340c5a1b09d2da449d9f917ebb7532c691113c","5":"710357ecaa54a231fb5d867b732539e9a65ac40040cd2bb1d81917200e597697","6":"e9eed9a4365bcf5876efe9fd95a3d5d14cbd1c9e525ae3dd3b5e2d4d9615b76f","7":"95adb3dcf4a912bb30f0067dc0bf23b6ba0d82eeb3078de987d46bb119157dc9","8":"5db5c7a68a6f12f7cc3ae12d37b1348452845fe41d3a51b2661ea16575ea15ab","22":"21703678b50ccd102d7438e46502d8ac6bda8e696cdfbe0c0c9c8426330a0091"};
+  const expected={"4":"6d1024f3f9face92ad789555d7340c5a1b09d2da449d9f917ebb7532c691113c","5":"710357ecaa54a231fb5d867b732539e9a65ac40040cd2bb1d81917200e597697","6":"e9eed9a4365bcf5876efe9fd95a3d5d14cbd1c9e525ae3dd3b5e2d4d9615b76f","7":"95adb3dcf4a912bb30f0067dc0bf23b6ba0d82eeb3078de987d46bb119157dc9","8":"c1c440ed7516054d4937ae5bfd63e3d02f0fc76b7387e1bd84fae17ed7612f7a","22":"21703678b50ccd102d7438e46502d8ac6bda8e696cdfbe0c0c9c8426330a0091"};
   for(const [i,digest] of Object.entries(expected)) assert.equal(createHash('sha256').update(notes[Number(i)]).digest('hex'),digest);
   assert.match(notes[22],/ModelData is not assigned/);
   assert.doesNotMatch(notes[22],/RunInference는 호출되지 않아야/);
@@ -306,4 +306,45 @@ test('superseded saved 22/23-phase narration follows revised guard while distinc
   const old22=[...values.slice(0,6),...values.slice(7)];
   assert.equal(refresh({phaseNotes:old22}).phaseNotes.length,23);
   assert.equal(values[4],old5);
+});
+
+test('single-statement formatting preserves code tokens, cumulative diffs and the original generic code phase count', () => {
+  const courses=JSON.parse(/const COURSES = (.*);/.exec(page)[1]);
+  const original=[[{"name":"PhysicalAI.Build.cs","sha":"ea4971904be21ea60aa363c28733d40768725abf27e33922ac90216fb1fefe13"},{"name":"NNERuntimeTest.h","sha":"2ae3929ecd85643501a1d839f97a0395b090c90f3ecb624bd3e7f52fe98dc9df"},{"name":"NNERuntimeTest.cpp","sha":"7e133c09c921c010f1c12b37b11df86074cf0428e123f067c937a3a8a8f5d2db"}],[{"name":"NNERuntimeTest.h","sha":"cd139f460b1a2709a6cef963a452b39a1c77cb604b995abc28fc49ab3b956f20"},{"name":"NNERuntimeTest.cpp","sha":"0f6b171eaf401736ab32f39ed0d81ecd98cca583af1e65bb91090633abcba46a"}],[{"name":"PowerShell — Python 3.14 환경 설정 명령어","sha":"c1ffa3181ed166423f2b87610e90b997a7bd660e066f31ac45f94bd650eae592"}],[{"name":"CreateTestModel.py","sha":"e85f3850f6822cce2866cb73c9a1cebd30e11b7d8ccff979543d68b9586f9c03"}],[{"name":"NNERuntimeTest.h","sha":"2ae3929ecd85643501a1d839f97a0395b090c90f3ecb624bd3e7f52fe98dc9df"},{"name":"NNERuntimeTest.cpp","sha":"7e133c09c921c010f1c12b37b11df86074cf0428e123f067c937a3a8a8f5d2db"}],[{"name":"TrainTestModel.py","sha":"14e1a274c0f57c5ba6129c04b592dbc0da4b5c04df070bcba028a4ef4556ba3f"}]];
+  for(let i=0;i<courses.length;i++) for(let j=0;j<courses[i].codeFiles.length;j++){
+    const f=courses[i].codeFiles[j], expected=original[i][j];
+    assert.equal(f.name,expected.name);
+    assert.equal(createHash('sha256').update(f.text.replace(/\s/g,'')).digest('hex'),expected.sha);
+    if(f.name.endsWith('.cpp')) assert.doesNotMatch(f.text,/(?:=|&&|\|\||,)\n\s+(?:UE::NNE|Runtime->|Model->|FMath::|OutputDescs|InputData\[|OutputData\[)|\n\s+!= UE::NNE::EResultStatus/);
+  }
+  const s=courses[0].slides[7], phases=s.phases;
+  const snapshot=(p,skip)=>p.diff.rows.filter(r=>r[0]!==skip).map(r=>r[1]).join('\n');
+  for(let i=5;i<22;i++){if(i===6)continue;assert.equal(snapshot(phases[i===7?5:i-1],'-'),snapshot(phases[i],'+'));}
+  assert.equal(snapshot(phases[21],'-').trim(),courses[0].codeFiles.find(f=>f.name==='NNERuntimeTest.cpp').text.trim());
+  const runtime='TWeakInterfacePtr<INNERuntimeCPU> Runtime = UE::NNE::GetRuntime<INNERuntimeCPU>(TEXT("NNERuntimeORTCpu"));';
+  assert.ok(phases[7].code.includes(runtime));
+  assert.ok(phases[7].diff.rows.some(([mark,line])=>mark==='+'&&line.trim()===runtime));
+  const fn=name=>page.split('\n').find(line=>line.startsWith('function '+name+'('));
+  const groups=new Function(fn('codeLines')+'\n'+fn('codePhases')+'\nreturn codePhases;')();
+  for(const [step,index,count] of [["05",5,5],["06",19,6]]) {
+    const slide=courses.find(c=>c.step===step).slides[index], ranges=groups(slide);
+    assert.equal(ranges.length,count);
+    const lines=(slide.code??[slide.left,slide.right].filter(Boolean).join('\n\n')).split('\n');
+    for(const [a,b] of ranges)assert.ok(a>=0&&b>a&&b<=lines.length);
+  }
+  const python=courses[5].codeFiles.find(f=>f.name.endsWith('.py')).text;
+  assert.match(python,/train_inputs = torch.tensor\(\[\n    \[-1.0, -1.0, -1.0\],/);
+  assert.match(python,/torch.onnx.export\(model, test_input, str\(model_path\), input_names=/);
+});
+test('latest 8-9 author narration is verbatim, replacing the exact previous default', () => {
+  const prefix=' cppPractice:pairs(';
+  const line=page.split('\n').find(v=>v.startsWith(prefix)).trimEnd();
+  const [,notes]=JSON.parse('['+line.slice(prefix.length,-2)+']');
+  const latest="자 그다음에, 아까 중간 빌드를 위해 RunInference 함수를 임시로 구현해 두었죠? 이제 그 함수에서 임시로 작성했던 return false;를 지우고 실제 추론을 처리할 코드를 작성해 볼게요.\n\n먼저 우리가 사용할 AI 모델 에셋이 지정되어 있는지 확인해야합니다. \nModelData가 유효하지 않다면 모델을 만들 수 없으니까 오류 로그를 출력하고 false를 반환하도록 할게요.";
+  assert.equal(notes[8],latest);
+  const fn=name=>page.split('\n').find(line=>line.startsWith('function '+name+'('));
+  const refresh=new Function(fn('expandCppPracticePhaseNotes')+'\n'+fn('refreshCppPracticeEntry')+'\nreturn refreshCppPracticeEntry;')();
+  const values=Array(23).fill(null);values[8]="자 그다음에, 아까 중간 빌드를 위해 RunInference 함수를 임시로 구현해 두었죠? 이제 그 함수에서 임시로 작성했던 return false;를 지우고 실제 추론을 처리할 코드를 작성해 볼게요.\n\n먼저 우리가 사용할 AI 모델 에셋이 지정되어 있는지 확인해야합니다. \nModelData가 유효하지 않다면 모델을 만들 수 없으니까 오류 로그를 출력하고 false를 반환하도록 할게요.\n\n아까 BeginPlay에서는 모델 에셋을 따로 검사하지 않았죠? RunInference는 BlueprintCallable로 선언해 두었기 때문에 BeginPlay를 거치지 않고 블루프린트에서도 직접 호출할 수 있어요. 그래서 어떤 곳에서 이 함수를 호출하더라도 모델 에셋이 지정되어 있는지 여기서 확인하도록 하는 겁니다.";
+  assert.equal(refresh({phaseNotes:values}).phaseNotes[8],null);
+  values[8]=latest;assert.equal(refresh({phaseNotes:values}).phaseNotes[8],latest);
 });

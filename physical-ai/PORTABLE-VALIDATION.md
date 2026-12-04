@@ -1,3 +1,8 @@
+# Lecture Studio Portable 0.14.8 — Single-line statements and latest narration
+
+C++ split declarations, conditions, calls and comparison expressions, and Python split individual calls were joined without changing non-whitespace code. Structured data lists and block boundaries remain. All cumulative diffs and full source are synchronized; generic code phase ranges map to the previous phase order. The supplied 8-9 narration is verbatim. Static tests pin code hashes ignoring whitespace, verify diff continuity, phase counts and notes migration; Chrome checks the single-line runtime diff and existing classroom behavior. Actual UE/Python execution in the classroom project is not performed; see CI for package tests.
+
+---
 # Lecture Studio Portable 0.14.7 — Single ModelData guard
 
 STEP 01 8-5 checks only CheckRuntime() in BeginPlay. The sole ModelData validity guard remains in RunInference, which is BlueprintCallable. The 8-7 checkpoint still uses the temporary false return; final unassigned ModelData now produces its expected Error diagnostic in 8-23. The supplied latest narration is incorporated; only guard-related narration and explanatory scenes are revised. Static tests check cumulative and final code, approved narration hashes, migration of known prior notes, and the missing-model log; browser regression checks the final verification slide and existing popup/LAN phase transitions. STEP 02–06 are unchanged. Actual Unreal project compilation and output require separate verification; see CI for Windows portable and browser results.

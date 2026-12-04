@@ -263,6 +263,10 @@ try {
   for(const receiver of [popup,student]) await receiver.waitForFunction(() => document.querySelector('#studentPreview .stage h1')?.textContent === '빌드 및 Runtime 이름 확인');
   await teacher.locator('#d-next').click();
   for(const receiver of [popup,student]) await until(receiver, () => document.body.classList.contains('student-blackout'));
+  const runtimeRow = await teacher.locator('#current .practice-diff-row code').evaluateAll(rows=>rows.filter(row=>row.textContent.includes('TWeakInterfacePtr<INNERuntimeCPU> Runtime = UE::NNE::GetRuntime<INNERuntimeCPU>(TEXT("NNERuntimeORTCpu"));')).map(row=>({text:row.textContent,whiteSpace:getComputedStyle(row).whiteSpace})));
+  assert.ok(runtimeRow.length>0);
+  assert.ok(runtimeRow.every(row=>row.whiteSpace==='pre'&&!row.text.includes('\n')));
+  await shot(teacher,'08-08-single-line-runtime');
   results.push('8-6 blackout → 8-7 visible runtime log → 8-8 blackout on popup and LAN, including reverse navigation');
   await teacher.locator('#pageFinalCode').click();
   await shot(teacher, '09-final-code');
