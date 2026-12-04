@@ -1,3 +1,7 @@
+# Lecture Studio Portable 0.15.15 — STEP 04 continuous model creation lesson
+
+Rework STEP 04 pages 2–12 with separate diagrams, matching Python excerpts and linked spoken narration, preserving the first scene, original code files, existing embedded images and all phase counts. Include original import statements, full input/output print calls, success and file information from the existing complete script without changing it. Illustrate expected values rather than claiming that Python/Unreal have run. Preserve custom local notes and references; migrate only matching legacy defaults. Static checks verify every targeted phase, original code and image payload integrity, and note migration; browser coverage traverses every updated phase in instructor, popup and LAN views before publication.
+
 # Lecture Studio Portable 0.15.14 — STEP 04 test model introduction diagrams
 
 Only STEP 04 first scene demo phases 1 and 2 use new dark vector diagrams. The first compares image classification with a small numeric test model; the second shows the three exact arithmetic paths and the expected reference output for comparison across PyTorch, ONNX Runtime and Unreal NNE. Course and embedded image payloads, phase count, notes, commands and all other renderers are unchanged. Unit tests check the diagram labels and arithmetic; browser tests cover both phases, slide bounds, progress track and synchronized instructor/local/LAN displays. Existing Windows CI checks the package before publishing.
