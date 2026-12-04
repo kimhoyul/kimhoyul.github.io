@@ -1,4 +1,6 @@
-Lecture Studio Portable **0.15.0 · Liquid Glass**
+Lecture Studio Portable **0.15.1 · Liquid Glass**
+
+STEP 02의 1페이지에서 Runtime 검증 목적과 인터페이스 설명을 연결하고, 2페이지 제목을 NNE Runtime 인터페이스의 종류로 명확히 하여 INNERuntimeCPU 선택에서 3페이지 C++ 실습으로 이어지도록 대본을 수정했습니다. 3페이지 첫 단계에서는 실제 AI 모델 추론이 아니라 CPU Runtime 확인용 Actor 생성임을 안내합니다. 단계별 대본과 전체 대본을 일치시켰으며, 기존 저장값이 v0.15.0 기본 대본과 정확하게 일치하는 경우에만 새 문장으로 갱신합니다. 별도로 편집한 대본과 연결된 참고 이미지는 유지합니다. 시연 단계 수, C++ 코드, 다른 차시, 강의 화면 및 data 형식은 변경하지 않았습니다.
 
 STEP 01·02·05를 재구성하여 중복되는 실습을 분리했습니다. STEP 01(11장면)은 Physical AI/NNE/Runtime/ONNX 개념과 프로젝트·플러그인·Build.cs 설정, 환경 빌드 확인까지만 다룹니다. STEP 02(3장면)는 기존 상세 Actor 실습을 옮긴 9단계 Runtime 검증으로 구성하며, ModelData/RunInference는 아직 추가하지 않습니다. STEP 05(8장면)는 기존 Actor와 실제 ONNX 모델을 바탕으로 18단계 누적 C++ 추론 구현 및 모델 연결·결과 확인을 진행합니다. STEP 03·04·06 및 STEP 05의 최종 C++ 코드는 변경하지 않았습니다. 총 6개 차시·69개 장면입니다.
 

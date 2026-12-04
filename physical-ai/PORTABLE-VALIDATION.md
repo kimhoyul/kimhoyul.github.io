@@ -1,3 +1,7 @@
+# Lecture Studio Portable 0.15.1 — STEP 02 narration continuity
+
+STEP 02 pages 1–3: revised introduction, interface selection and runtime-only Actor setup. The two introductory pages retain 2 and 4 phases; practice retains 9 phases. The content tests cover whole/phase narration parity, exact previous-default refresh, custom edits and reference preservation; the existing Windows build and browser/launcher tests remain required. Unreal compilation and inference are not verified by these tests.
+
 # Lecture Studio Portable 0.15.0 — Split NNE curriculum
 
 Six courses, 69 scenes: STEP 01 environment only (11), STEP 02 Runtime verification (3 scenes, 9 practice phases), STEP 03 (9), STEP 04 (12), STEP 05 actual inference (8 scenes, 18 practice phases), STEP 06 (26). STEP 05 final header and CPP remain byte-identical to 0.14.10. Tests verify cumulative diffs, the intermediate and final runtime checks, the unchanged final code, legacy 22/23-phase notes and teacher reference migration, preservation of retired notes, explicit edits/deletions, popup/LAN blackout boundaries, and existing clipboard behavior. Actual Unreal Engine project compilation and model execution remain classroom-side checks. See CI for Windows build and browser results.

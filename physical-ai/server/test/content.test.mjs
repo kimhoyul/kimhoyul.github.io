@@ -12,14 +12,14 @@ const lessonFn=name=>page.split('\n').find(line=>line.startsWith('function '+nam
 const lessonIds=()=>page.split('\n').filter(l=>l.startsWith('const STEP01_SOURCE_IDS')||l.startsWith('const STEP02_SOURCE_IDS')||l.startsWith('const STEP05_SOURCE_IDS')||l.startsWith('const sourceSceneIndex')).join('\n');
 const narration=name=>{const prefix=' '+name+':pairs(';const line=page.split(/\r?\n/).find(l=>l.startsWith(prefix)).trimEnd();return JSON.parse('['+line.slice(prefix.length,-2)+']')};
 const editHarness=(disk)=>{
-  const funcs=['validNoteReferenceImage','checkedNoteReferences','expandProjectSetupPhaseNotes','refreshProjectSetupPhaseNotes','expandCppPracticePhaseNotes','refreshCppPracticeEntry','retiredLayoutIds','splitPracticeSource','splitReferencePhase','splitLegacyPractice','upgradeSplitBackup','readEdits','persistEdits','backupNoteRow','buildNotesBackupData','backupRowFromValue'];
+  const funcs=['validNoteReferenceImage','checkedNoteReferences','expandProjectSetupPhaseNotes','refreshProjectSetupPhaseNotes','expandCppPracticePhaseNotes','refreshCppPracticeEntry','retiredLayoutIds','splitPracticeSource','splitReferencePhase','refreshStep02NarrationEntry','splitLegacyPractice','upgradeSplitBackup','readEdits','persistEdits','backupNoteRow','buildNotesBackupData','backupRowFromValue'];
   return new Function('COURSES','disk','const isStudent=false,sessionEdits=new Map(),storageFor=step=>"step"+step,storeKey="step01";const localStorage={setItem:(key,v)=>{disk[key]=JSON.parse(v)}};const window={};const storedEditObject=key=>JSON.parse(JSON.stringify(disk[key]||{}));\n'+lessonIds()+'\n'+funcs.map(lessonFn).join('\n')+'\nreturn {readEdits,persistEdits,splitLegacyPractice,upgradeSplitBackup,buildNotesBackupData,backupRowFromValue};')(lessonData(),disk);
 };
 
 test('all six courses, 69 scenes and embedded images retain the split curriculum snapshot', () => {
   const courses = /const COURSES = (.*);/.exec(page)[1], images = /const IMAGES = (.*);/.exec(page)[1];
   const hash = text => createHash('sha256').update(text).digest('hex');
-  assert.equal(hash(courses), '6bdc6067405468bc6d1eceb4986e28fedf75f030e052bd827dfe1398db085cdb');
+  assert.equal(hash(courses), 'ee228e815eceb5d55420e4d1a1d919bf575489768cb6cf6ae8a9b811f7cfb307');
   assert.equal(hash(images), '5cd53f7a8a1fe05bbd63224ce62c403ff72814f80742d569bdfcc5606320432c');
   const data = JSON.parse(courses);
   assert.equal(data.length, 6);
@@ -69,7 +69,7 @@ test('lecture rendering has no external script, font, stylesheet or image depend
 test('local presentation opens a normal popup directly and does not require app mode', () => {
   assert.equal(/--app=|studentAppModal|showStudentAppDialog|BroadcastChannel\('physicalai-student-app-v1'\)/.test(page), false);
   const fn = name => page.split('\n').find(line => line.startsWith('function ' + name + '('));
-  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=8,STUDENT_VERSION='0.15.0',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.15.0#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
+  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=8,STUDENT_VERSION='0.15.1',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.15.1#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
   assert.equal(check(), true);
 });
 
@@ -365,7 +365,7 @@ test('single-statement code formatting and unchanged final files are pinned to t
 });
 test('author narration and original robot example reference remain linked at STEP 05 phase 6-8',()=>{
   const [,runtimeNotes]=narration('runtimePractice'),[,notes]=narration('inferencePractice');
-  for(const [i,digest] of Object.entries({"0":"3920f5026ec87d074f5955dda0dac3294d37287e32e0663996718e58b72770ee","6":"e9eed9a4365bcf5876efe9fd95a3d5d14cbd1c9e525ae3dd3b5e2d4d9615b76f","7":"95adb3dcf4a912bb30f0067dc0bf23b6ba0d82eeb3078de987d46bb119157dc9"}))assert.equal(createHash('sha256').update(runtimeNotes[Number(i)]).digest('hex'),digest);
+  for(const [i,digest] of Object.entries({"0":"9ca4eb4481ba943cc8189d73fdfc539b702c0f8c4beed33195b7fd256aeebdd4","6":"e9eed9a4365bcf5876efe9fd95a3d5d14cbd1c9e525ae3dd3b5e2d4d9615b76f","7":"95adb3dcf4a912bb30f0067dc0bf23b6ba0d82eeb3078de987d46bb119157dc9"}))assert.equal(createHash('sha256').update(runtimeNotes[Number(i)]).digest('hex'),digest);
   for(const [i,digest] of Object.entries({"5":"1076b862b5d37d57511b8159d6cf427b13f672083510eae9d828835304135ccf","6":"a12908d0fcc97349309414f34074667bb8c257a18df8105a57c0c2b3c916f3ae","7":"646afc0ce90ce953608d74cb49372f8b6ace2b2e78c7744623360e17976e1724","11":"eab3d1bb98d0de51f8f10c69d4a4a1cd49d341d4e08a19d0042feb761e5ee30c","12":"757d209d34c38ffc0fdc6f394e5478a1e36ed7a11ab2178bdebac35f76b7551f","13":"f7f3ab9d67eb506c917709794b5ec962995e58a630604a020ba4da9903f080a6","14":"63c8799e67f429358d39ef7e2053664765bd0c14fddb8245942af0a5b0b903cc","15":"4b44d41feffd63971f86887f8d4f2315dae8932255d52594edddea43847f84ab","16":"89a58531ded0fc1622d30599d6e4a943cad0c7a1a5bdce1be31789448048fe96"}))assert.equal(createHash('sha256').update(notes[Number(i)]).digest('hex'),digest);
   assert.equal(createHash('sha256').update(notes[6]).digest('hex'),'a12908d0fcc97349309414f34074667bb8c257a18df8105a57c0c2b3c916f3ae');
   assert.equal(createHash('sha256').update(notes[7]).digest('hex'),'646afc0ce90ce953608d74cb49372f8b6ace2b2e78c7744623360e17976e1724');
@@ -398,4 +398,21 @@ test('clipboard extraction accepts raster image files without intercepting ordin
   assert.deepEqual(extract({items:[{kind:'file',type:'image/svg+xml',getAsFile:()=>svg}],files:[]}),{file:null,hasImage:true});
   assert.ok(page.includes('data-ref-action="clipboard"'));
   assert.ok(page.includes("draft.addEventListener('paste'"));
+});
+
+test('STEP 02 narration connects purpose, interface selection and runtime-only practice without changing saved custom notes',()=>{
+  const course=lessonData()[1];
+  assert.equal(course.slides[1].title,'NNE Runtime 인터페이스의 종류');
+  const sceneLine=key=>page.split('\n').find(l=>l.startsWith(" '"+key+"':"));
+  const sceneNotes=key=>JSON.parse(sceneLine(key).slice(sceneLine(key).indexOf(':')+1,-1));
+  const p1=sceneNotes('02-01'),p2=sceneNotes('02-03'),[,practice]=narration('runtimePractice');
+  assert.equal(p1.length,2);assert.equal(p2.length,4);assert.equal(practice.length,9);
+  assert.equal(course.slides[0].notes,p1.join('\n\n'));assert.equal(course.slides[1].notes,p2.join('\n\n'));assert.equal(course.slides[2].notes,practice.join('\n\n'));
+  assert.match(p1[1],/어떤 인터페이스/);assert.match(p2[3],/INNERuntimeCPU/);assert.match(practice[0],/CPU Runtime을 확인하기 위한 코드/);assert.doesNotMatch(practice[0],/실제로 AI 모델을 실행할 코드/);
+  const old=[["앞에서 NNE 플러그인을 활성화하고 Build.cs에도 모듈을 추가했었죠? 이제 공통 API를 통해 사용할 수 있는 Runtime이 실제로 등록되어 있는지 확인하겠습니다.","모델을 만들기 전에 CPU 실행 환경부터 확인하면 이후 모델 형식 문제와 Runtime 문제를 구분하기 쉬워집니다. 이번에는 ORT CPU를 사용할 거예요."],["INNERuntime은 런타임에 대한 공통 인터페이스입니다.","INNERuntimeCPU는 CPU 기반 추론에 사용하는 인터페이스예요. 학원 PC 환경을 고려해 이번 실습은 CPU에 집중하겠습니다.","INNERuntimeGPU는 GPU 기반 실행을 위한 인터페이스입니다. 모든 Runtime이 모든 인터페이스를 구현하는 것은 아니에요.","INNERuntimeRDG는 렌더링 그래프와 연결된 실행 방식입니다. GPU나 RDG는 이번 기본 실습에서는 다루지 않습니다."],["자, 이제 언리얼 프로젝트에서 실제로 AI 모델을 실행할 코드를 작성해 보도록 할건데. \n우리가 작성한 기능을 바로 레벨에 배치해서 실행해 볼 수 있으면 좋겠죠?\n\n그래서 C++ 클래스를 새로 생성해 주겠습니다. 부모 클래스로 Actor를 선택하고 이름은 NNERuntimeTest로 지정해 주세요. \n생성이 완료되면 Visual Studio에서 NNERuntimeTest.h와 NNERuntimeTest.cpp를 확인할 수 있을 거예요."]],custom='직접 작성한 별도 대본',ref={id:'own-ref',phase:1,quote:custom,start:0,title:'보존',image:''};
+  const disk={step02:{0:{notes:"자, 앞에서 플러그인을 활성화하고 Build.cs에도 NNE를 추가했었죠? 이제 실제로 NNE를 사용할 준비가 되었는지 확인해 볼 거예요.\nAI 모델이 제대로 실행되지 않을 때는 모델의 형식이 문제인지 실행 환경이 문제인지 구분할 필요가 있습니다. 그래서 모델을 만들기 전에 CPU Runtime이 정상적으로 등록되었는지 검사하겠습니다.",phaseNotes:[old[0][0],custom],noteReferences:[ref]},2:{phaseNotes:old[1]},10:{phaseNotes:[old[2][0],custom,null,null,null,null,null,null,null]}}};
+  const rows=editHarness(disk).readEdits('step02');
+  assert.equal(rows[0].notes,course.slides[0].notes);assert.deepEqual(rows[0].phaseNotes,[p1[0],custom]);assert.deepEqual(rows[0].noteReferences,[ref]);assert.deepEqual(rows[1].phaseNotes,p2);assert.equal(rows[2].phaseNotes[0],practice[0]);assert.equal(rows[2].phaseNotes[1],custom);
+  assert.equal(disk.step02[0].phaseNotes[0],old[0][0]);
+  const legacy={phaseNotes:[old[2][0],...Array(22).fill(null)]};assert.equal(editHarness({step01:{16:legacy}}).readEdits('step02')[2].phaseNotes[0],practice[0]);
 });
