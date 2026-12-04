@@ -24,6 +24,11 @@ jobs:
       - name: Build verified Windows x64 portable package
         shell: pwsh
         run: ./physical-ai/portable/build.ps1
+      - name: Run functional and security tests with bundled runtime
+        shell: pwsh
+        run: |
+          & './dist/Lecture-Studio-Portable-0.15.6-win-x64/runtime/node.exe' --test ./physical-ai/server/test/*.test.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Exercise WPF launcher with isolated real server
         shell: pwsh
         env:
@@ -34,11 +39,6 @@ jobs:
         env:
           LECTURE_SCREENSHOTS: ${{ runner.temp }}/lecture-studio-ui
         run: node ./physical-ai/ui/test/browser.mjs
-      - name: Run functional and security tests with bundled runtime
-        shell: pwsh
-        run: |
-          & './dist/Lecture-Studio-Portable-0.15.6-win-x64/runtime/node.exe' --test ./physical-ai/server/test/*.test.mjs
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Retain downloadable package
         uses: actions/upload-artifact@v4
         with:

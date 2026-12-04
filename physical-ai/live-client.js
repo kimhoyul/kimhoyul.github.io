@@ -73,7 +73,7 @@
     saveTimer = setTimeout(() => {
       const token = teacherToken, storage = collectStorage();
       saveChain = saveChain.catch(() => {}).then(() => request('/teacher-data', { storage }, token))
-        .then(() => { if (generation === saveGeneration) { savePending = false; portableNotice('휴대형 data 저장됨'); void refreshSyncStatus(); } })
+        .then(() => { if (generation === saveGeneration) { savePending = false; portableNotice('휴대형 data 저장됨'); if(syncDialog?.open)void refreshSyncStatus(); } })
         .catch(() => { savePending = true; portableNotice('data 저장 실패 · 브라우저에 보관됨 · 다시 저장하세요'); });
     }, 250);
   };
@@ -109,7 +109,7 @@
       try {
         await health(); const data = await request('/teacher-sessions', { id, password });
         onlineActive = false; clearTimeout(sendTimer); sendTimer=null; publishForce=false; publishAgain=false; liveInk=null; if (view === 'teacher') end(); view = 'home';
-        teacherToken = data.token; await restorePortableData(); lastSent = ''; setStatus('강사 인증됨 · 강의 시작 대기');
+        teacherToken = data.token; syncState=undefined; if(syncDialog?.open)syncDialog.close(); await restorePortableData(); lastSent = ''; setStatus('강사 인증됨 · 강의 시작 대기');
         entry.hidden = true; $('app').hidden = false; renderHome();
       } catch (error) { $('liveEntryMessage').textContent = error.message; $('liveEntryMessage').classList.add('live-error'); }
       finally { if ($('liveTeacherPassword')) $('liveTeacherPassword').value = ''; if (button) button.disabled = false; }
@@ -271,7 +271,8 @@
     if(syncState)showSyncState(syncState);else $('notesSyncStatus').textContent='설정 확인 중…';
     void refreshSyncStatus();
   }
-  setInterval(()=>{if(config.portable&&teacherToken&&!isStudent)void refreshSyncStatus()},8000);
+  // Poll only while the authenticated teacher is actively viewing the sync settings.
+  setInterval(()=>{if(config.portable&&teacherToken&&!isStudent&&syncDialog?.open)void refreshSyncStatus()},3000);
 
   function decorateTeacher() {
     const actions = document.querySelector('.head-actions'); if (!actions || $('liveTeacherTools')) return;
@@ -286,7 +287,7 @@
         catch { notify('data 저장 실패 · 내용 내보내기로 백업한 후 다시 로그아웃하세요.'); return; }
       }
       onlineActive = false; clearTimeout(sendTimer); sendTimer=null; publishForce=false; publishAgain=false; liveInk=null; const token = teacherToken;
-      await enqueue(() => request('/logout', {}, token)); teacherToken = ''; lastSent = '';
+      if(syncDialog?.open)syncDialog.close(); syncState=undefined; await enqueue(() => request('/logout', {}, token)); teacherToken = ''; lastSent = '';
       if (view === 'teacher') end(); setStatus('온라인 강의 로그아웃됨'); showEntry();
     };
     tools.append(status,button);
@@ -301,7 +302,7 @@
       const roster = document.createElement('button'); roster.textContent = '접속 학생';
       roster.onclick = async () => { try { const data = await request('/students', undefined, teacherToken); window.lectureShowRoster ? window.lectureShowRoster(data.students) : alert('접속 학생 ' + data.students.length + '명\n' + data.students.map(row => row.name).join('\n')); } catch (error) { notify(error.message); } };
       tools.append(roster);
-      const sync=document.createElement('button');sync.id='notesSyncButton';sync.textContent='GitHub 동기화';sync.onclick=openNotesSync;tools.append(sync);if(syncState)showSyncState(syncState);void refreshSyncStatus();
+      const sync=document.createElement('button');sync.id='notesSyncButton';sync.textContent='GitHub 동기화';sync.onclick=openNotesSync;tools.append(sync);if(syncState)showSyncState(syncState);
     } actions.appendChild(tools);
   }
   if (!isStudent) {
