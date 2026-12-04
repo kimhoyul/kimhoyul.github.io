@@ -144,3 +144,5 @@ test('malformed and oversized ink is rejected without accepting other fields',()
   assert.deepEqual(normalizePacket({...base,ink}).ink.strokes,[{color:'#e05252',width:4,points:[0,1,2,3]}]);
   for(const bad of [{...ink,epoch:2},{...ink,scene:'old'},{...ink,strokes:[{color:'red',width:4,points:[1,2]}]},{...ink,strokes:[{color:'#e05252',width:4,points:[1]}]},{...ink,strokes:[{color:'#e05252',width:4,points:[1,50001]}]},{...ink,strokes:[{color:'#e05252',width:4,points:Array(20002).fill(1)}]}]) assert.throws(()=>normalizePacket({...base,ink:bad}));
 });
+
+ test('Python practice phases survive LAN normalization without private narration',()=>{const p=normalizePacket({index:1,slide:{step:'04',kind:'lessonCode',pythonPhases:[{end:6,begin:0,visual:null,diff:{file:'CreateTestModel.py',rows:[['+','import torch']]},notes:'private'}]},state:{demo:{key:'04-13',mode:'demo',phase:0}}});assert.deepEqual(p.slide.pythonPhases,[{end:6,begin:0,visual:null,diff:{file:'CreateTestModel.py',rows:[['+','import torch']]}}]);});
