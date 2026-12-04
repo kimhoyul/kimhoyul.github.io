@@ -1,3 +1,7 @@
+# Lecture Studio Portable 0.15.5 — Clickable Python download resource
+
+The STEP 03 installation table and selected-stage detail render the fixed official Python release URL as an escaped, allowlisted anchor with target=_blank and rel=noopener noreferrer. Base mode retains the link. Browser tests exercise both link locations on the local popup and LAN student page with an explicitly stubbed destination, assert no opener and no navigation of the lecture page, then continue synchronization. No external network dependency is introduced; actual access to python.org requires internet. All 69 scene data and embedded images remain byte-identical.
+
 # Lecture Studio Portable 0.15.4 — Remove redundant STEP 03 scene
 
 Removed the former STEP 03 page 2 (Python/Unreal roles). Page 1 leads directly to the five-phase Python installation, now page 2. All remaining scene IDs and code files retain their previous values. Retired source ID 1 is archived in teacher data and backups. Tests cover both previous default introduction versions, custom note/reference preservation, and shifted installation/version/venv scenes. Total 69 scenes.

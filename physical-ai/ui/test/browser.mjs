@@ -334,6 +334,42 @@ try {
   results.push('Canvas pen stroke, Ctrl+Z, page transition pen reset');
   await teacher.evaluate(()=>{selectCourse('03');nav(1)});
   assert.equal(await teacher.locator('#current .stage h1').innerText(),'Python 3.14 설치');
+  // Explicitly clicked external resources open in a separate, isolated page.
+  // Stub the known official URL in this offline UI test; no external dependency is loaded.
+  const pythonResourceUrl="https://www.python.org/downloads/release/python-31410/",resourceRequests=[];
+  await context.route(pythonResourceUrl,route=>{resourceRequests.push(route.request().url());return route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><html><title>Python download test</title><body>Python download test</body></html>'})});
+  for(const receiver of [popup,student]){
+    await receiver.waitForFunction(()=>document.querySelector('#studentPreview .stage h1')?.textContent==='Python 3.14 설치');
+    const links=receiver.locator('#studentPreview a.lesson-resource-link');
+    await until(receiver,()=>document.querySelectorAll('#studentPreview a.lesson-resource-link').length===2);
+    const studentUrl=receiver.url();
+    for(let i=0;i<2;i++){
+      assert.equal(await links.nth(i).getAttribute('href'),pythonResourceUrl);
+      assert.equal(await links.nth(i).getAttribute('target'),'_blank');
+      assert.equal(await links.nth(i).getAttribute('rel'),'noopener noreferrer');
+      const opened=context.waitForEvent('page');
+      await links.nth(i).click();
+      const resource=await opened;
+      await resource.waitForURL(pythonResourceUrl);
+      await resource.locator('body').getByText('Python download test').waitFor();
+      assert.equal(await resource.evaluate(()=>window.opener===null),true);
+      await resource.close();
+      assert.equal(receiver.url(),studentUrl);
+      assert.equal(await receiver.locator('#studentPreview .stage h1').textContent(),'Python 3.14 설치');
+    }
+  }
+  assert.equal(resourceRequests.length,4);
+  assert.ok(resourceRequests.every(u=>u===pythonResourceUrl));
+  await context.unroute(pythonResourceUrl);
+  await teacher.locator('#d-base').click();
+  for(const receiver of [popup,student]){
+    await until(receiver,()=>document.querySelectorAll('#studentPreview a.lesson-resource-link').length===1);
+    assert.equal(await receiver.locator('#studentPreview a.lesson-resource-link').getAttribute('href'),pythonResourceUrl);
+  }
+  await teacher.locator('#d-demo').click();
+  for(const receiver of [popup,student])await until(receiver,()=>document.querySelectorAll('#studentPreview a.lesson-resource-link').length===2);
+  await shot(popup,'step03-python-download-link');
+  results.push('Python URL links in table and detail open safely in separate pages on local and LAN student screens; base and demo mode retain sync');
   const installStages=['Windows installer (64-bit)','Customize installation','Optional Features','C:\\Python314','Setup was successful'];
   for(let p=0;p<installStages.length;p++){
     assert.ok((await teacher.locator('#current .focusrow').innerText()).includes(installStages[p]));

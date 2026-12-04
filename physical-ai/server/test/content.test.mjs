@@ -69,7 +69,7 @@ test('lecture rendering has no external script, font, stylesheet or image depend
 test('local presentation opens a normal popup directly and does not require app mode', () => {
   assert.equal(/--app=|studentAppModal|showStudentAppDialog|BroadcastChannel\('physicalai-student-app-v1'\)/.test(page), false);
   const fn = name => page.split('\n').find(line => line.startsWith('function ' + name + '('));
-  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=8,STUDENT_VERSION='0.15.4',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.15.4#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
+  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=8,STUDENT_VERSION='0.15.5',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.15.5#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
   assert.equal(check(), true);
 });
 
@@ -455,4 +455,22 @@ test('STEP 03 installs Python to C drive before version and venv setup, preservi
   const current=editHarness({step03:{0:{notes:"앞에서 언리얼에서 CPU Runtime을 가져오는 데 성공했죠? 그러면 이제 이 Runtime에서 실행할 AI 모델이 필요하겠죠? 이번 차시에는 AI 모델을 제작할 수 있도록 Python을 설치하고 개발 환경을 준비해 보도록 하겠습니다.\n\nPython과 PyTorch를 이용해서 CPU용 테스트 모델을 만들고 ONNX 형식으로 저장할 거예요. 그러기 위해 Python 3.14부터 설치할 건데, 먼저 Python에서 모델을 제작하고 언리얼에서 실행하는 방식이 어떻게 연결되는지 알아볼게요.",phaseNotes:["앞에서 언리얼에서 CPU Runtime을 가져오는 데 성공했죠? 그러면 이제 이 Runtime에서 실행할 AI 모델이 필요하겠죠? 이번 차시에는 AI 모델을 제작할 수 있도록 Python을 설치하고 개발 환경을 준비해 보도록 하겠습니다.","Python과 PyTorch를 이용해서 CPU용 테스트 모델을 만들고 ONNX 형식으로 저장할 거예요. 그러기 위해 Python 3.14부터 설치할 건데, 먼저 Python에서 모델을 제작하고 언리얼에서 실행하는 방식이 어떻게 연결되는지 알아볼게요."]}}}).readEdits('step03');assert.equal(current[0].notes,course.slides[0].notes);assert.deepEqual(current[0].phaseNotes,["앞에서 언리얼에서 CPU Runtime을 가져오는 데 성공했죠? 그러면 이제 이 Runtime에서 실행할 AI 모델이 필요하겠죠? 이번 차시에는 AI 모델을 제작할 수 있도록 Python을 설치하고 개발 환경을 준비해 보도록 하겠습니다.","Python과 PyTorch를 이용해서 CPU용 테스트 모델을 만들고 ONNX 형식으로 저장할 거예요. 그러기 위해 먼저 Python 3.14부터 설치해 보도록 하겠습니다."]);
   assert.ok(!course.slides.some(s=>s.title==='Python과 Unreal의 역할'));
   assert.equal(course.slides[0].notes,"앞에서 언리얼에서 CPU Runtime을 가져오는 데 성공했죠? 그러면 이제 이 Runtime에서 실행할 AI 모델이 필요하겠죠? 이번 차시에는 AI 모델을 제작할 수 있도록 Python을 설치하고 개발 환경을 준비해 보도록 하겠습니다.\n\nPython과 PyTorch를 이용해서 CPU용 테스트 모델을 만들고 ONNX 형식으로 저장할 거예요. 그러기 위해 먼저 Python 3.14부터 설치해 보도록 하겠습니다.");
+});
+
+
+test('Python installation resource is an explicit safe hyperlink in both lecture modes',()=>{
+  const lines=page.split(/\r?\n/),decl=prefix=>lines.find(l=>l.startsWith(prefix));
+  const render=new Function([decl('const $=id=>'),lessonFn('lectureResourceText'),decl('const table='),decl('const info='),lessonFn('tableFocus'),lessonFn('genericTable'),'return {lectureResourceText,table,genericTable};'].join('\n'))();
+  const install=lessonData()[2].slides[1],url="https://www.python.org/downloads/release/python-31410/",label="python.org/downloads/release/python-31410/";
+  const anchor='<a class="lesson-resource-link" href="'+url+'" target="_blank" rel="noopener noreferrer" title="새 탭 또는 창에서 열기">'+label+'</a>';
+  const first=render.genericTable(install,0),later=render.genericTable(install,1),base=render.table(install.heads,install.rows,false,render.lectureResourceText);
+  assert.equal(first.split(anchor).length-1,2);
+  assert.equal(later.split(anchor).length-1,1);
+  assert.equal(base.split(anchor).length-1,1);
+  assert.ok(first.includes(anchor+' · Windows installer (64-bit)'));
+  assert.equal(render.lectureResourceText('<img src=x onerror=alert(1)>'),'&lt;img src=x onerror=alert(1)&gt;');
+  assert.equal(render.lectureResourceText('javascript:alert(1)'),'javascript:alert(1)');
+  assert.equal(render.lectureResourceText(label+' · <script>bad</script>'),anchor+' · &lt;script&gt;bad&lt;/script&gt;');
+  assert.ok(!render.lectureResourceText('evil.example/'+label).includes('<a '));
+  assert.ok(page.includes('table(s.heads,s.rows,s.rows.length>5,lectureResourceText)'));
 });
