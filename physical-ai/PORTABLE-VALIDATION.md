@@ -1,3 +1,9 @@
+# Lecture Studio Portable 0.14.10 — Clipboard reference images
+
+Teacher notes support image clipboard paste in the selected narration and a dedicated clipboard attachment dialog, including replacement. Browser tests dispatch ClipboardEvent/DataTransfer with actual PNG blobs, exercise the read button with a simulated ClipboardItem and denied permission, cancellation, text paste pass-through, persistence and existing student privacy checks. This is not a manual test of the user's Windows clipboard or browser permission settings. The existing validated image and data paths are unchanged; course data and code are retained. See CI for package verification.
+
+---
+
 # Lecture Studio Portable 0.14.9 — Instructor-only note references
 
 Latest narration and the exact selected example are retained. Private references are stored within existing teacher-only edits, exported/imported with version 2 notes backups, escaped when displayed, restricted to raster data URLs, and stripped from student packets. Browser checks exercise selection/upload, dialog, zoom, private payload, and restore after reload; server tests cover teacher-only storage. The supplied original diagram is distributed separately in a private JSON backup, not exposed in public HTML or static assets. See CI for actual Windows results.

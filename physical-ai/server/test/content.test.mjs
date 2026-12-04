@@ -60,7 +60,7 @@ test('lecture rendering has no external script, font, stylesheet or image depend
 test('local presentation opens a normal popup directly and does not require app mode', () => {
   assert.equal(/--app=|studentAppModal|showStudentAppDialog|BroadcastChannel\('physicalai-student-app-v1'\)/.test(page), false);
   const fn = name => page.split('\n').find(line => line.startsWith('function ' + name + '('));
-  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=7,STUDENT_VERSION='0.14.9',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.14.9#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
+  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=7,STUDENT_VERSION='0.14.10',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.14.10#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
   assert.equal(check(), true);
 });
 
@@ -369,4 +369,19 @@ test('latest 8-10 through 8-12 narration and instructor-only reference anchor ar
   assert.match(render(notes[11],refs),/data-note-reference="nne-model-instances"/);
   assert.match(render('변경한 문장',refs),/문장 위치 변경됨/);
   assert.ok(page.includes('legacyNneApiPhaseNotes,noteReferences,...slide'));
+});
+
+test('clipboard extraction accepts raster image files without intercepting ordinary text',()=>{
+  const line=page.split('\n').find(v=>v.trimStart().startsWith('function clipboardImageFile('));
+  assert.ok(line);
+  const extract=new Function(line+'\nreturn clipboardImageFile;')();
+  const png={type:'image/png',name:'clipboard.png'};
+  const svg={type:'image/svg+xml'};
+  assert.deepEqual(extract(null),{file:null,hasImage:false});
+  assert.deepEqual(extract({items:[{kind:'string',type:'text/plain'}],files:[]}),{file:null,hasImage:false});
+  assert.deepEqual(extract({items:[{kind:'file',type:'image/png',getAsFile:()=>png}],files:[]}),{file:png,hasImage:true});
+  assert.deepEqual(extract({items:[],files:[png]}),{file:png,hasImage:true});
+  assert.deepEqual(extract({items:[{kind:'file',type:'image/svg+xml',getAsFile:()=>svg}],files:[]}),{file:null,hasImage:true});
+  assert.ok(page.includes('data-ref-action="clipboard"'));
+  assert.ok(page.includes("draft.addEventListener('paste'"));
 });

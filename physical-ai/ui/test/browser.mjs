@@ -210,7 +210,58 @@ try {
   await teacher.locator('#editNotesBtn').click();
   await teacher.locator('#notesDraft').fill('Liquid Glass persistence test — 단계별 대본');
   await teacher.locator('#notesDraft').evaluate(el=>el.setSelectionRange(0,24));
-  const chooserPromise=teacher.waitForEvent('filechooser');await teacher.locator('#noteRefAdd').click();const chooser=await chooserPromise;await chooser.setFiles({name:'reference.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFElEQVR4nGM0mvifAQaYGJAAbg4AWBsBypcTCsAAAAAASUVORK5CYII=','base64')});
+  // An ordinary text paste is not intercepted, and image paste does not replace the selected narration.
+  assert.equal(await teacher.locator('#notesDraft').evaluate(el=>{const data=new DataTransfer();data.setData('text/plain','normal paste');return el.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:data}))}),true);
+  await teacher.locator('#noteRefPaste').click();
+  await teacher.locator('#noteClipboardDialog[open]').waitFor();
+  await teacher.keyboard.press('Escape');
+  await teacher.locator('#noteClipboardDialog[open]').waitFor({state:'detached'});
+  assert.equal(await teacher.locator('#notesModal').isVisible(),true);
+  await teacher.locator('#noteRefPaste').click();
+  await teacher.locator('#noteClipboardDialog[open]').waitFor();
+  await teacher.locator('#noteClipboardZone').evaluate(el=>{const data=new DataTransfer();data.setData('text/plain','not an image');el.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:data}))});
+  assert.ok((await teacher.locator('#noteClipboardStatus').textContent()).includes('이미지가 없습니다'));
+  await shot(teacher,'05a-clipboard-attachment');
+  const pasteImage=async(selector,width=4,height=4)=>{
+    assert.equal(await teacher.locator(selector).evaluate(async(el,{width,height})=>{
+      const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+      const ctx=canvas.getContext('2d');ctx.fillStyle='#3291ff';ctx.fillRect(0,0,width,height);
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+      const data=new DataTransfer();data.items.add(new File([blob],'clipboard.png',{type:'image/png'}));
+      return el.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:data}));
+    },{width,height}),false);
+  };
+  await pasteImage('#noteClipboardZone');
+  await teacher.locator('#noteClipboardDialog[open]').waitFor({state:'detached'});
+  await teacher.locator('#noteRefEditorList [data-ref-row]').waitFor();
+  assert.equal(await teacher.locator('#notesDraft').inputValue(),'Liquid Glass persistence test — 단계별 대본');
+  // Paste a different image directly into the same selection; this must replace rather than add.
+  await teacher.locator('#notesDraft').evaluate(el=>{el.focus();el.setSelectionRange(0,24)});
+  await pasteImage('#notesDraft',6,3);
+  await teacher.waitForFunction(()=>!document.querySelector('#noteReferenceDialog').open&&document.querySelector('#noteRefEditorList [data-ref-row]'));
+  await teacher.locator('#noteRefEditorList [data-ref-action="view"]').click();
+  await teacher.waitForFunction(()=>document.querySelector('#noteReferenceImage').naturalWidth===6);
+  await teacher.locator('#closeNoteReference').click();
+  assert.equal(await teacher.locator('#noteRefEditorList [data-ref-row]').count(),1);
+  // Clipboard API denial must leave the paste area usable, including for image replacement.
+  await teacher.locator('#noteRefEditorList [data-ref-action="clipboard"]').click();
+  await teacher.locator('#noteClipboardDialog[open]').waitFor();
+  await teacher.evaluate(()=>Object.defineProperty(navigator.clipboard,'read',{configurable:true,value:async()=>{throw new DOMException('denied','NotAllowedError')}}));
+  await teacher.locator('#noteClipboardRead').click();
+  await teacher.waitForFunction(()=>document.querySelector('#noteClipboardStatus').textContent.includes('Ctrl+V'));
+  await pasteImage('#noteClipboardZone');
+  await teacher.locator('#noteClipboardDialog[open]').waitFor({state:'detached'});
+  await teacher.evaluate(()=>delete navigator.clipboard.read);
+  assert.equal(await teacher.locator('#noteRefEditorList [data-ref-row]').count(),1);
+  // Exercise the explicit read-button path with a browser ClipboardItem-shaped image source.
+  await teacher.locator('#noteRefEditorList [data-ref-action="clipboard"]').click();
+  await teacher.evaluate(()=>Object.defineProperty(navigator.clipboard,'read',{configurable:true,value:async()=>{const canvas=document.createElement('canvas');canvas.width=4;canvas.height=4;canvas.getContext('2d').fillRect(0,0,4,4);const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));return [{types:['image/png'],getType:async()=>blob}]}}));
+  await teacher.locator('#noteClipboardRead').click();
+  await teacher.locator('#noteClipboardDialog[open]').waitFor({state:'detached'});
+  await teacher.evaluate(()=>delete navigator.clipboard.read);
+  assert.equal(await teacher.locator('#notesDraft').inputValue(),'Liquid Glass persistence test — 단계별 대본');
+  assert.equal(await teacher.locator('#noteRefEditorList [data-ref-row]').count(),1);
+  results.push('Clipboard image paste in dialog and selected narration, replacement, read-button success/denial fallback, cancellation, unchanged plain-text paste');
   await teacher.locator('#noteRefEditorList [data-ref-row]').waitFor();
   assert.ok((await teacher.locator('#noteRefEditorList').textContent()).includes('이미지 연결됨'));
   await checkDark(teacher, '.notes-dialog', darkSurface, lightInk);
