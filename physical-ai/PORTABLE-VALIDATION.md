@@ -1,3 +1,7 @@
+# Lecture Studio Portable 0.15.7 — STEP 03 phase 4-3 transition
+
+Only STEP 03 scene 4 phase 3 narration and its full scene narration are updated. Phase 4-2, 4-4, the 17 authored phase digests, all code files, embedded images, demo behavior, scene IDs, and GitHub synchronization behavior remain unchanged. A regression test checks the preceding exact phase text, full narration consistency, old-default-only migration, custom edits, and null phases. Windows packaging, functional/security tests, launcher and browser verification run in the existing CI workflow before publishing.
+
 # Lecture Studio Portable 0.15.6 — Author notes and opt-in private GitHub synchronization
 
 All 17 non-null authored phase texts checked against the uploaded backup SHA256 digests; six changes, eleven already identical. Existing 69 scenes, code files and visual data are unchanged. Existing local edits and private reference images remain in data; no uploaded image bytes committed to the public repository. GitHub synchronization is disabled by default and uses a local authenticated teacher-only API, fixed GitHub HTTPS endpoint, private repository validation, Windows DPAPI via a bundled .NET Framework x64 helper (credentials only on standard input/output; no PowerShell process), optimistic file SHA, retry, and durable local save first. Tests use a mock GitHub endpoint, and actual Windows DPAPI round-trip; no user GitHub credentials or remote private repository have been configured.
