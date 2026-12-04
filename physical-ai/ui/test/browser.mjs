@@ -397,7 +397,19 @@ try {
     for(const [receiver,selector] of [[teacher,'#current .stage'],[popup,'#studentPreview .stage'],[student,'#studentPreview .stage']])assert.doesNotMatch(await receiver.locator(selector).textContent(),/실습 패키지 미설치|\(예시\)/);
   };
   await assertNoPlaceholder();
+  const checkVenvVisual=async(type,terms)=>{
+    for(const [receiver,selector] of [[teacher,'#current .stage'],[popup,'#studentPreview .stage'],[student,'#studentPreview .stage']]){
+      const visual=receiver.locator(selector+' [data-venv-visual="'+type+'"]');await visual.waitFor();
+      const content=await visual.textContent();for(const term of terms)assert.ok(content.includes(term),type+': '+term);
+      const bounds=await visual.evaluate(el=>{const r=el.getBoundingClientRect(),body=el.closest('.body').getBoundingClientRect();return {left:r.left-body.left,right:body.right-r.right,top:r.top-body.top,bottom:body.bottom-r.bottom}});
+      assert.ok(Object.values(bounds).every(v=>v>=-1),'venv visual exceeds slide body: '+JSON.stringify(bounds));
+    }
+  };
+  await checkVenvVisual('dependencies',['프로젝트 A','프로젝트 B','PyTorch 2.5','PyTorch 2.11','A/.venv','B/.venv','불일치']);
+  await shot(popup,'step03-04-01-venv-dependencies');
   await teacher.locator('#d-next').click();
+  await checkVenvVisual('folder',['파일 탐색기','powershell','Enter','PowerShell','mkdir AI','PhysicalAI.uproject']);
+  await shot(popup,'step03-04-02-explorer-powershell');
   await teacher.locator('#d-next').click();
   for(const env of ['global','venv']){
     await teacher.locator('#d-env').selectOption(env);
