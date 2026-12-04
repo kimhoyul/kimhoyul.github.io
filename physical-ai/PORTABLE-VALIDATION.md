@@ -1,3 +1,9 @@
+# Lecture Studio Portable 0.14.9 — Instructor-only note references
+
+Latest narration and the exact selected example are retained. Private references are stored within existing teacher-only edits, exported/imported with version 2 notes backups, escaped when displayed, restricted to raster data URLs, and stripped from student packets. Browser checks exercise selection/upload, dialog, zoom, private payload, and restore after reload; server tests cover teacher-only storage. The supplied original diagram is distributed separately in a private JSON backup, not exposed in public HTML or static assets. See CI for actual Windows results.
+
+---
+
 # Lecture Studio Portable 0.14.8 — Single-line statements and latest narration
 
 C++ split declarations, conditions, calls and comparison expressions, and Python split individual calls were joined without changing non-whitespace code. Structured data lists and block boundaries remain. All cumulative diffs and full source are synchronized; generic code phase ranges map to the previous phase order. The supplied 8-9 narration is verbatim. Static tests pin code hashes ignoring whitespace, verify diff continuity, phase counts and notes migration; Chrome checks the single-line runtime diff and existing classroom behavior. Actual UE/Python execution in the classroom project is not performed; see CI for package tests.

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { timingSafeEqual } from 'node:crypto';
 import { hashPassword, validHash } from './password.mjs';
 
-export const VERSION = '0.14.8';
+export const VERSION = '0.14.9';
 export const isLoopback = ip => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip);
 const ipv4 = ip => ip?.replace(/^::ffff:/, '');
 const number = ip => ip.split('.').reduce((n, part) => (n * 256 + Number(part)) >>> 0, 0);
@@ -39,11 +39,12 @@ export const allowedStorageKey = key => /^physicalai-lecture-step0[1-6]-v1$/.tes
 export function validateStorage(storage) {
   if (!storage || typeof storage !== 'object' || Array.isArray(storage)) throw Error('저장 형식 오류');
   const entries = Object.entries(storage);
-  if (entries.some(([key, value]) => !allowedStorageKey(key) || typeof value !== 'string' || value.length > 200000)) throw Error('저장 범위 오류');
+  if (entries.some(([key, value]) => !allowedStorageKey(key) || typeof value !== 'string' || value.length > 400000)) throw Error('저장 범위 오류');
   for (const [key, value] of entries) {
     if (key === 'physicalai-narration-view-v1') { if (!['all', 'current', 'next'].includes(value)) throw Error('설정 오류'); }
     else { const data = JSON.parse(value); if (!data || typeof data !== 'object' || Array.isArray(data)) throw Error('편집 데이터 오류'); }
   }
+  if (Buffer.byteLength(JSON.stringify({ storage })) > 4 * 1024 * 1024) throw Error('대본 및 참고자료 저장 용량 초과');
   return Object.fromEntries(entries);
 }
 export async function createPortableStore(dataDir) {

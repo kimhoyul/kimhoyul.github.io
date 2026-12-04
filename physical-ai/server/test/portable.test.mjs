@@ -116,9 +116,10 @@ test('roster is teacher/launcher only, unique connected students; SSE has scene,
 });
 test('portable edits/notes persist independently of app, never exposed to students; invalid storage rejected', async t => {
   const { req, teacher, student, dir } = await setup(t); const control = await teacher(), token = await student();
-  const storage = { 'physicalai-lecture-step01-v1': JSON.stringify({ 7: { notes: 'private draft', title: '개정' } }), 'physicalai-narration-view-v1': 'next' };
+  const storage = { 'physicalai-lecture-step01-v1': JSON.stringify({ 7: { notes: 'private draft', title: '개정', noteReferences:[{id:'private-ref',phase:0,start:0,quote:'private draft',title:'private reference',image:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB'}] } }), 'physicalai-narration-view-v1': 'next' };
   assert.equal((await req('/teacher-data', { token, body: { storage } })).status, 403);
   assert.equal((await req('/teacher-data', { token: control, body: { storage } })).status, 200);
+  assert.equal((await req('/teacher-data', { token })).status, 403);
   assert.deepEqual((await req('/teacher-data', { token: control })).data.storage, storage);
   assert.deepEqual((await createPortableStore(dir)).readStorage(), storage);
   assert.throws(() => validateStorage({ account: 'secret' }));

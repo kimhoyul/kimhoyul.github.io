@@ -10,7 +10,7 @@ const onnxPhase = {"title":"ORT와 AI 모델 형식","place":"ONNX Runtime · �
 test('all six courses, 86 scenes and embedded images retain their approved source snapshot', () => {
   const courses = /const COURSES = (.*);/.exec(page)[1], images = /const IMAGES = (.*);/.exec(page)[1];
   const hash = text => createHash('sha256').update(text).digest('hex');
-  assert.equal(hash(courses), '3aeb53e36c2543f4782a93c5369d9d44ab05cc034b0ebbbdc60e28a1c0e35e99');
+  assert.equal(hash(courses), '59747274d003b0818b482a53b712c42ffd7cae4b35dbda293913c226d6a776f7');
   assert.equal(hash(images), '5cd53f7a8a1fe05bbd63224ce62c403ff72814f80742d569bdfcc5606320432c');
   const data = JSON.parse(courses);
   assert.equal(data.length, 6);
@@ -60,7 +60,7 @@ test('lecture rendering has no external script, font, stylesheet or image depend
 test('local presentation opens a normal popup directly and does not require app mode', () => {
   assert.equal(/--app=|studentAppModal|showStudentAppDialog|BroadcastChannel\('physicalai-student-app-v1'\)/.test(page), false);
   const fn = name => page.split('\n').find(line => line.startsWith('function ' + name + '('));
-  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=7,STUDENT_VERSION='0.14.8',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.14.8#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
+  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=7,STUDENT_VERSION='0.14.9',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.14.9#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
   assert.equal(check(), true);
 });
 
@@ -347,4 +347,26 @@ test('latest 8-9 author narration is verbatim, replacing the exact previous defa
   const values=Array(23).fill(null);values[8]="자 그다음에, 아까 중간 빌드를 위해 RunInference 함수를 임시로 구현해 두었죠? 이제 그 함수에서 임시로 작성했던 return false;를 지우고 실제 추론을 처리할 코드를 작성해 볼게요.\n\n먼저 우리가 사용할 AI 모델 에셋이 지정되어 있는지 확인해야합니다. \nModelData가 유효하지 않다면 모델을 만들 수 없으니까 오류 로그를 출력하고 false를 반환하도록 할게요.\n\n아까 BeginPlay에서는 모델 에셋을 따로 검사하지 않았죠? RunInference는 BlueprintCallable로 선언해 두었기 때문에 BeginPlay를 거치지 않고 블루프린트에서도 직접 호출할 수 있어요. 그래서 어떤 곳에서 이 함수를 호출하더라도 모델 에셋이 지정되어 있는지 여기서 확인하도록 하는 겁니다.";
   assert.equal(refresh({phaseNotes:values}).phaseNotes[8],null);
   values[8]=latest;assert.equal(refresh({phaseNotes:values}).phaseNotes[8],latest);
+});
+
+test('latest 8-10 through 8-12 narration and instructor-only reference anchor are exact', () => {
+  const data=JSON.parse(/const COURSES = (.*);/.exec(page)[1]);
+  const prefix=' cppPractice:pairs(';
+  const line=page.split('\n').find(v=>v.startsWith(prefix)).trimEnd();
+  const [,notes]=JSON.parse('['+line.slice(prefix.length,-2)+']');
+  for(const [i,digest] of Object.entries({"9":"456c2c7ad6f38eb0fd2b4fa310226947dfa1a9ec3bba5cd4e5272ad964b42c28","10":"a12908d0fcc97349309414f34074667bb8c257a18df8105a57c0c2b3c916f3ae","11":"646afc0ce90ce953608d74cb49372f8b6ace2b2e78c7744623360e17976e1724"}))assert.equal(createHash('sha256').update(notes[Number(i)]).digest('hex'),digest);
+  assert.equal(data[0].slides[7].notes,notes.join('\n\n'));
+  const fn=name=>page.split('\n').find(l=>l.startsWith('function '+name+'('));
+  const refs=new Function('sourceSceneIndex',fn('defaultNoteReferences')+'\nreturn defaultNoteReferences;')((step,i)=>[0,2,11,12,13,14,15,16,8,9,10,6][i])('01',7);
+  assert.equal(refs[0].phase,11);
+  assert.equal(notes[11].slice(refs[0].start,refs[0].start+refs[0].quote.length),refs[0].quote);
+  const validate=new Function(fn('validNoteReferenceImage')+'\n'+fn('checkedNoteReferences')+'\nreturn checkedNoteReferences;')();
+  assert.deepEqual(validate(refs,23),refs);
+  assert.throws(()=>validate([{...refs[0],image:'javascript:alert(1)'}],23));
+  assert.throws(()=>validate([{...refs[0],image:'data:image/svg+xml;base64,PHN2Zz4='}],23));
+  assert.throws(()=>validate([refs[0],refs[0]],23));
+  const render=new Function('esc',fn('noteReferenceMarkup')+'\nreturn noteReferenceMarkup;')(v=>String(v).replace(/</g,'&lt;'));
+  assert.match(render(notes[11],refs),/data-note-reference="nne-model-instances"/);
+  assert.match(render('변경한 문장',refs),/문장 위치 변경됨/);
+  assert.ok(page.includes('legacyNneApiPhaseNotes,noteReferences,...slide'));
 });

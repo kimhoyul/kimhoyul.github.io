@@ -172,10 +172,23 @@ try {
 
   await teacher.locator('#editNotesBtn').click();
   await teacher.locator('#notesDraft').fill('Liquid Glass persistence test — 단계별 대본');
+  await teacher.locator('#notesDraft').evaluate(el=>el.setSelectionRange(0,24));
+  const chooserPromise=teacher.waitForEvent('filechooser');await teacher.locator('#noteRefAdd').click();const chooser=await chooserPromise;await chooser.setFiles({name:'reference.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X4GkAAAAASUVORK5CYII=','base64')});
+  await teacher.locator('#noteRefEditorList [data-ref-row]').waitFor();
+  assert.ok((await teacher.locator('#noteRefEditorList').textContent()).includes('이미지 연결됨'));
   await checkDark(teacher, '.notes-dialog', darkSurface, lightInk);
   await shot(teacher, '05-notes');
   await teacher.locator('#saveNotes').click();
   await until(teacher, () => document.querySelector('#notes').textContent.includes('Liquid Glass persistence test'));
+  await teacher.locator('#notes [data-note-reference]').click();
+  await teacher.locator('#noteReferenceDialog[open]').waitFor();
+  assert.equal(await teacher.locator('#noteReferenceText').textContent(),'Liquid Glass persistence');
+  await teacher.waitForFunction(()=>document.querySelector('#noteReferenceImage').naturalWidth===1);
+  assert.equal(await popup.locator('#noteReferenceDialog[open]').count(),0);
+  assert.ok(await teacher.evaluate(()=>!JSON.stringify(studentPayload()).includes('noteReferences')&&!JSON.stringify(studentPayload()).includes('data:image/png;base64')));
+  await teacher.locator('#noteReferenceZoom').click();assert.ok(await teacher.locator('#noteReferenceImageScroll').evaluate(el=>el.classList.contains('zoom')));
+  await shot(teacher,'05b-teacher-reference');await teacher.locator('#closeNoteReference').click();
+  results.push('Selected note text linked to uploaded image; teacher-only dialog and image zoom; student payload excludes references');
   await teacher.locator('#codeBtn').click();
   await checkDark(teacher, '#codeModal .dialog', darkSurface, lightInk);
   await shot(teacher, '06-code');
@@ -284,6 +297,8 @@ try {
   await teacher.reload();
   await login(teacher);
   await until(teacher, () => document.querySelector('#homeNotesText').textContent.includes('Liquid Glass persistence test'));
+  await teacher.locator('#homeNotesText [data-note-reference]').click();await teacher.waitForFunction(()=>document.querySelector('#noteReferenceImage').naturalWidth===1);await teacher.locator('#closeNoteReference').click();
+  results.push('Teacher reference image and quote restored from Portable data after reload');
   results.push('Lightweight mode persisted; Portable data restored after reload');
   await teacher.setViewportSize({ width: 390, height: 844 });
   await shot(teacher, '11-mobile', true);
