@@ -404,7 +404,11 @@ try {
     for(const receiver of [popup,student])await receiver.waitForFunction(e=>{const boxes=document.querySelectorAll('#studentPreview .stage .demo-box');return boxes.length===2&&boxes[e==='global'?0:1]?.querySelector('.demo-mini')?.textContent.includes('torch')&&!boxes[e==='global'?1:0]?.querySelector('.demo-mini')},env,{timeout:15000});
     await assertNoPlaceholder();
   }
-  results.push('STEP 03 installation and venv screens: both package destinations synchronize without placeholder labels');
+  for(const [receiver,selector] of [[teacher,'#current .stage'],[popup,'#studentPreview .stage'],[student,'#studentPreview .stage']]){
+    const colors=await receiver.locator(selector+' .demo-track i').evaluateAll(items=>items.map(el=>({state:el.className,color:getComputedStyle(el).backgroundColor,width:getComputedStyle(el).width,height:getComputedStyle(el).height,radius:getComputedStyle(el).borderRadius})));
+    assert.deepEqual(colors,[{state:'done',color:'rgb(79, 214, 160)',width:'24px',height:'5px',radius:'6px'},{state:'done',color:'rgb(79, 214, 160)',width:'24px',height:'5px',radius:'6px'},{state:'on',color:'rgb(50, 145, 255)',width:'24px',height:'5px',radius:'6px'},{state:'',color:'rgb(41, 44, 49)',width:'24px',height:'5px',radius:'6px'}]);
+  }
+  results.push('STEP 03 installation and venv screens: package destinations synchronize without placeholder labels, shared progress palette on instructor, popup and LAN screens');
   // Render every scene with existing lesson logic. This catches missing UI IDs and fitting failures.
   const sceneReport = await teacher.evaluate(() => {
     const report = [];
@@ -417,6 +421,10 @@ try {
         if(!title)throw Error(`Missing scene ${course.step}:${n}`);
         if(stage?.querySelector('.demo-top > span'))throw Error(`Unexpected numeric stage counter ${course.step}:${n}`);
         if(stage&&[...stage.querySelectorAll('.demo-top > strong')].some(el=>/시연/.test(el.textContent)))throw Error(`Unexpected generic demo header ${course.step}:${n}`);
+        if(stage){for(const marker of stage.querySelectorAll('.demo-track i')){
+          const expected=marker.classList.contains('done')?'rgb(79, 214, 160)':marker.classList.contains('on')?'rgb(50, 145, 255)':'rgb(41, 44, 49)';
+          if(getComputedStyle(marker).backgroundColor!==expected)throw Error(`Wrong phase palette ${course.step}:${n}`);
+        }}
         report.push({step:course.step,scene:n,title});
       }
     }

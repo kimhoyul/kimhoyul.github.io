@@ -1,3 +1,7 @@
+# Lecture Studio Portable 0.15.10 — Unified phase progress indicators
+
+All demo tracks use the existing STEP 01 completed/current/upcoming colors and unchanged marker geometry. Removed the former 16-marker truncation so longer practices show their actual phase counts. Tests check marker states for 1–22 phases, common palette rules, all 69 scenes, and the actual colors and marker geometry on instructor preview, local student popup and LAN receiver. Course and image payloads are byte-identical. Existing CI validates the portable package before publication.
+
 # Lecture Studio Portable 0.15.9 — Remove student-facing placeholder and example suffixes
 
 Both virtual-environment package panels render empty instead of a placeholder when no packages are selected. Visual labels drop redundant example suffixes; selected student-facing captions and subtitles remove presentation metadata. All notes, source scene IDs, practice phases, code files, embedded images, control behavior and persistence stay unchanged. Functional tests exercise every phase/environment combination and pin the updated course snapshot. Browser tests exercise the two package destinations in the instructor preview and both student receivers. Existing CI builds and verifies the portable package before release.

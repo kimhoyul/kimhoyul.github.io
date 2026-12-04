@@ -337,9 +337,6 @@ input::placeholder, textarea::placeholder { color: var(--muted-foreground); }
 /* 0.14.0 STEP 01 — dark illustrations are authored directly in the SVG renderers. */
 .stage[data-step="01"] svg:not(svg svg) { background: transparent; border-radius: 0; }
 .stage[data-step="01"] .nne-visual svg { background: transparent; }
-.stage[data-step="01"] .demo .demo-track i { background: #292c31; }
-.stage[data-step="01"] .demo .demo-track i.done { background: #4fd6a0; }
-.stage[data-step="01"] .demo .demo-track i.on { background: #3291ff; }
 .stage[data-step="01"] .demo-node .demo-link, .stage[data-step="01"] .demo-link, .stage[data-step="01"] .arrow { color: #8e8f98; }
 .stage[data-step="01"] .demo-link.on { color: #7cb0ff; }
 .stage[data-step="01"] .demo-node small { color: #8e8f98; }

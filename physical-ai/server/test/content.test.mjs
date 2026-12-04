@@ -69,7 +69,7 @@ test('lecture rendering has no external script, font, stylesheet or image depend
 test('local presentation opens a normal popup directly and does not require app mode', () => {
   assert.equal(/--app=|studentAppModal|showStudentAppDialog|BroadcastChannel\('physicalai-student-app-v1'\)/.test(page), false);
   const fn = name => page.split('\n').find(line => line.startsWith('function ' + name + '('));
-  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=8,STUDENT_VERSION='0.15.9',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.15.9#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
+  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=8,STUDENT_VERSION='0.15.10',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.15.10#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
   assert.equal(check(), true);
 });
 
@@ -197,13 +197,14 @@ test('student slide headers omit generic demo labels and numeric phase counters 
   const source = page.split(/\r?\n/).find(line => line.startsWith('const head='));
   assert.ok(source);
   const render = new Function('esc', source + '\nreturn head;')(value => value);
-  for (const total of [1,4,7,16,22]) {
+  for (const total of [1,2,4,7,9,16,18,22]) {
     for (let phase=0; phase<total; phase++) {
       const html = render(phase,total,'');
       assert.doesNotMatch(html, /<strong>|시연/);
       assert.doesNotMatch(html, /<span>\d+\s*\/\s*\d+\s*단계<\/span>/);
       assert.match(html, /class="demo-track"/);
-      if (phase < 16) assert.match(html, /<i class="on">/);
+      const markers=[...html.matchAll(/<i class="([^"]*)">/g)].map(m=>m[1]);
+      assert.deepEqual(markers,Array.from({length:total},(_,i)=>i<phase?'done':i===phase?'on':''));
     }
   }
   assert.match(render(0,7,'프로젝트 설정'), /<strong>프로젝트 설정<\/strong>/);
@@ -530,4 +531,11 @@ test('student stage copy omits targeted redundant example and presentation label
  for(const label of ["<div class=\"small-text\">실습 패키지 미설치(예시)</div>","등록 목록 · 예시","AI 분류 예시","CPU 추론 예시","방향별 경계 좌표 예시","예시 1 · Actor 생성","예시 2 · AI 모델 실행","모델 출력 점수 (예시)","예측 결과 (예시)","숫자 3개를 1묶음으로 받는 예시","모델 생성 가능 예시","일반 GPU 인터페이스 예시: CPU↔GPU 데이터 이동 필요","모델에 포함되는 정보 (예시)","실행 결과 예시","조회 성공 예시","조회 실패 예시","허용 오차 예시","엔진 시작: 아직 등록된 CPU Runtime이 없다고 가정한다."])assert.ok(!renderSource.includes(label),label);
  const slides=lessonData().flatMap(c=>c.slides);
  for(const slide of slides)for(const value of [slide.sub,slide.take,...(slide.cards||[]).flat()])assert.ok(!["실습에서 사용할 실제 프로젝트명은 PhysicalAI.","기존 실습의 변환 설정을 그대로 유지한다.","기존 실습에서 실제 확인한 결과를 기준으로 한다.","기존 실습 확인: Python에서 모델 변환과 추론 결과 일치.","강사 화면에서 Weight와 Bias를 조절해 보자.","이 그림은 1입력·1출력 교육용 모델의 계산 예시다.","강사 화면에서 1회 또는 50회 학습을 눌러 예측선의 변화를 확인하자.","간단한 연산을 이용한 실행 시연"].includes(value),value);
+});
+
+
+test('all lecture phase tracks share the original STEP 01 palette and size',async()=>{
+ const css=await readFile(new URL('../../assets/studio.css',import.meta.url),'utf8');
+ assert.ok(page.includes(".stage .demo-track i{display:block;width:24px;height:5px;border-radius:6px;background:#292c31}.stage .demo-track i.done{background:#4fd6a0}.stage .demo-track i.on{background:#3291ff}"));
+ assert.doesNotMatch(css,/\.stage\[data-step="01"\][^\n]*\.demo-track/);
 });
