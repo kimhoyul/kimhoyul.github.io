@@ -10,6 +10,7 @@ $outputRoot = [IO.Path]::GetFullPath($OutputDirectory)
 foreach ($asset in @('glass.js','glass.js.LEGAL.txt','studio-shell.js','studio.css','utilities.css','THIRD-PARTY-NOTICES.txt')) {
     if (!(Test-Path -LiteralPath (Join-Path $repoRoot "physical-ai\assets\$asset"))) { throw "UI 파일 누락: $asset. physical-ai/ui에서 npm ci 및 npm run build를 실행하세요." }
 }
+# Keep the package version aligned with the release workflow and BUILD.json.
 $package = Join-Path $outputRoot 'Lecture-Studio-Portable-0.15.1-win-x64'
 if (Test-Path -LiteralPath $package) { throw "출력 폴더가 이미 있습니다. 새 OutputDirectory를 지정하세요: $package" }
 New-Item -ItemType Directory -Path $package -Force | Out-Null

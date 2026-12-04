@@ -403,7 +403,7 @@ test('clipboard extraction accepts raster image files without intercepting ordin
 test('STEP 02 narration connects purpose, interface selection and runtime-only practice without changing saved custom notes',()=>{
   const course=lessonData()[1];
   assert.equal(course.slides[1].title,'NNE Runtime 인터페이스의 종류');
-  const sceneLine=key=>page.split('\n').find(l=>l.startsWith(" '"+key+"':"));
+  const sceneLine=key=>page.split(/\r?\n/).find(l=>l.startsWith(" '"+key+"':")).trimEnd();
   const sceneNotes=key=>JSON.parse(sceneLine(key).slice(sceneLine(key).indexOf(':')+1,-1));
   const p1=sceneNotes('02-01'),p2=sceneNotes('02-03'),[,practice]=narration('runtimePractice');
   assert.equal(p1.length,2);assert.equal(p2.length,4);assert.equal(practice.length,9);
