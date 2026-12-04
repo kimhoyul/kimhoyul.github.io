@@ -1,3 +1,7 @@
+# Lecture Studio Portable 0.15.3 — Python installation in STEP 03
+
+One five-phase Python 3.14 installation scene before version confirmation. C:\Python314 is the base interpreter location in all STEP 03 default commands, visuals and narration. Existing STEP 03 stable scene IDs remain unchanged and source ID 9 is new. Tests cover the new installation sequence, 70 scenes, preserved user notes and reference records, exact old-default refresh, and unchanged other courses. The application's Windows build and browser tests do not install Python packages or validate Unreal execution on student machines.
+
 # Lecture Studio Portable 0.15.2 — STEP 02 full narration review
 
 All 15 STEP 02 phases reviewed. Tests verify step/whole narration parity, separation of interface selection and runtime registry lookup, temporary return replacement, migration from 0.15.0 and 0.15.1 defaults, and preservation of custom notes and reference records. Existing code and visuals are unchanged. Unreal compile/run is not covered by these tests.

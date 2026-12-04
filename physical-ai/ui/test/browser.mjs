@@ -332,6 +332,19 @@ try {
   await teacher.locator('#next').click();
   await until(popup, () => !document.body.classList.contains('student-pen-on'));
   results.push('Canvas pen stroke, Ctrl+Z, page transition pen reset');
+  await teacher.evaluate(()=>{selectCourse('03');nav(2)});
+  assert.equal(await teacher.locator('#current .stage h1').innerText(),'Python 3.14 설치');
+  const installStages=['Windows installer (64-bit)','Customize installation','Optional Features','C:\\Python314','Setup was successful'];
+  for(let p=0;p<installStages.length;p++){
+    assert.ok((await teacher.locator('#current .focusrow').innerText()).includes(installStages[p]));
+    if(p===3)await shot(teacher,'step03-python-install-path');
+    if(p<installStages.length-1)await teacher.locator('#d-next').click();
+  }
+  await teacher.evaluate(()=>nav(3));
+  assert.ok((await teacher.locator('#current').textContent()).includes('C:\\Python314\\python.exe --version'));
+  await teacher.evaluate(()=>nav(4));
+  assert.ok((await teacher.locator('#current').textContent()).includes('C:\\Python314'));
+  results.push('STEP 03 five installation phases, custom C drive path and existing version/venv screens');
   // Render every scene with existing lesson logic. This catches missing UI IDs and fitting failures.
   const sceneReport = await teacher.evaluate(() => {
     const report = [];
@@ -348,7 +361,7 @@ try {
     }
     selectCourse('02'); nav(2); return report;
   });
-  assert.equal(sceneReport.length, 69);
+  assert.equal(sceneReport.length, 70);
   await until(popup, () => document.body.classList.contains('student-blackout'));
   assert.equal(await popup.locator('.stage').count(), 0);
   await shot(popup, '08-blackout');
@@ -400,7 +413,7 @@ try {
   await teacher.evaluate(()=>nav(6));
   await popup.waitForFunction(()=>!document.body.classList.contains('student-blackout'));
   assert.ok((await teacher.locator('#notes').textContent()).includes('Inference Test PASS'));
-  results.push('69/69 scenes render; STEP 02 final Runtime verification, STEP 05 inference blackout and completed source');
+  results.push('70/70 scenes render; STEP 02 final Runtime verification, STEP 05 inference blackout and completed source');
   await teacher.locator('#end').click();
   await until(teacher, () => !!document.querySelector('#start'));
   assert.equal(popup.isClosed(), true);

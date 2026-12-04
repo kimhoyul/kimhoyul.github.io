@@ -1,4 +1,6 @@
-Lecture Studio Portable **0.15.2 · Liquid Glass**
+Lecture Studio Portable **0.15.3 · Liquid Glass**
+
+STEP 03에 Python 3.14 설치 실습을 추가했습니다. Python과 Unreal의 역할을 설명한 뒤 공식 Python 3.14.10 Windows 64비트 설치 프로그램 다운로드, Customize installation, pip 확인, Advanced Options에서 C:\Python314 경로 지정, 설치 완료까지 5단계로 진행합니다. 기존 설치를 전제로 한 대본을 수정하고 버전 확인·가상환경 생성·전체 실습 명령어와 시연의 설치 경로를 C:\Python314로 통일했습니다. 기존 Python 3.14 및 torch 2.11.0 CPU 설정과 다른 차시는 유지합니다. STEP 03의 기존 장면 저장 ID와 별도로 편집한 대본 및 참고자료를 유지하고, 알려진 이전 기본 대본만 갱신합니다. 총 6개 차시·70개 장면입니다. Python 설치와 실제 패키지 설치는 수강생 PC에서 실행해야 하며 Portable 자체가 Python을 설치하는 것은 아닙니다.
 
 STEP 02 전체 15개 단계의 대본을 검토하여 Runtime 검증 목적, 인터페이스 설명, Actor 생성, Runtime 이름 조회, 유효성 검사 및 STEP 03 연결을 정리했습니다. 특히 2-4는 RDG 설명과 CPU 인터페이스 선택으로 마무리하고, 3-6은 GetAllRuntimeNames가 인터페이스 이름이 아닌 해당 인터페이스를 구현하는 Runtime의 등록 이름을 반환한다는 점과 임시 반환값 교체 시점을 명확히 설명합니다. 3-8은 GetRuntime과 약한 인터페이스 참조를, 3-9는 검증 성공과 실제 모델 실행의 차이를 안내합니다. 기존 0.15.0/0.15.1 기본 대본과 정확히 일치하는 저장 문장만 갱신하며 별도 편집 대본과 참고자료는 보존합니다. C++ 코드, 시연 단계, 다른 차시와 data 형식은 그대로 유지합니다.
 
