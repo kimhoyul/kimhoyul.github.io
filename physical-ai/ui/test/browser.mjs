@@ -237,8 +237,9 @@ try {
   assert.equal(await teacher.locator('#notesDraft').inputValue(),'Liquid Glass persistence test — 단계별 대본');
   // Paste a different image directly into the same selection; this must replace rather than add.
   await teacher.locator('#notesDraft').evaluate(el=>{el.focus();el.setSelectionRange(0,24)});
+  const initialImage=await teacher.evaluate(()=>notesContext.references[0].image);
   await pasteImage('#notesDraft',6,3);
-  await teacher.waitForFunction(()=>!document.querySelector('#noteReferenceDialog').open&&document.querySelector('#noteRefEditorList [data-ref-row]'));
+  await teacher.waitForFunction(previous=>notesContext.references[0]?.image!==previous,initialImage);
   await teacher.locator('#noteRefEditorList [data-ref-action="view"]').click();
   await teacher.waitForFunction(()=>document.querySelector('#noteReferenceImage').naturalWidth===6);
   await teacher.locator('#closeNoteReference').click();
@@ -273,6 +274,7 @@ try {
   assert.equal(await teacher.locator('#noteReferenceText').textContent(),'Liquid Glass persistence');
   await teacher.waitForFunction(()=>document.querySelector('#noteReferenceImage').naturalWidth===4);
   assert.equal(await popup.locator('#noteReferenceDialog[open]').count(),0);
+  assert.equal(await popup.locator('#noteClipboardDialog').count(),0);
   assert.ok(await teacher.evaluate(()=>!JSON.stringify(studentPayload()).includes('noteReferences')&&!JSON.stringify(studentPayload()).includes('data:image/png;base64')));
   await teacher.locator('#noteReferenceZoom').click();assert.ok(await teacher.locator('#noteReferenceImageScroll').evaluate(el=>el.classList.contains('zoom')));
   await shot(teacher,'05b-teacher-reference');await teacher.locator('#closeNoteReference').click();
