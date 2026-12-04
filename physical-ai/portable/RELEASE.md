@@ -1,4 +1,6 @@
-Lecture Studio Portable **0.14.6 · Liquid Glass**
+Lecture Studio Portable **0.14.7 · Liquid Glass**
+
+최신 강사 대본 백업을 STEP 01의 단계별·전체 대본에 반영했습니다. 8-5 BeginPlay에서는 CheckRuntime 성공 여부만 확인하고, ModelData의 유효성 검사는 8-9 RunInference 내부에서만 담당합니다. BlueprintCallable 직접 호출에도 대응하도록 기존 검사와 오류 로그를 유지했습니다. 8-7 중간 빌드와 수강생 화면 전환은 그대로 유지하며 8-23에서는 모델 미지정 시 RunInference가 호출된 뒤 ModelData is not assigned를 출력하고 반환하는 정상 흐름을 안내합니다. 모든 누적 코드 비교와 완성 코드, 확인 도식 및 관련 설명을 일치시켰습니다. 기존 저장 대본에서 변경된 기본 문장과 알려진 구버전 코드만 갱신하며 다른 수정 내용은 보존합니다. STEP 02~06은 그대로 유지합니다.
 
 STEP 01 8-6에서 중간 빌드용 반환과 RunInference 임시 구현을 추가하고, 새 8-7에서 프로젝트 빌드·Actor 배치·Play·Output Log의 NNERuntimeORTCpu 확인을 진행합니다. 8-7에서만 로컬 팝업과 LAN 수강생 화면을 표시하며, 8-8에서 다시 검은 화면으로 전환하고 로그에서 확인한 이름을 GetRuntime에 전달합니다. 임시 코드는 8-8/8-9에서 실제 구현으로 교체합니다. 기존 22단계 대본은 23단계로 자동 이관하고, 제공된 백업 대본을 기본 대본에 반영했습니다. 완성 코드와 다른 차시는 유지합니다. v0.14.4를 기반으로 하며 폐기한 v0.14.5 태그는 재사용하지 않습니다.
 

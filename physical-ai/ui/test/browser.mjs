@@ -146,6 +146,12 @@ try {
   assert.equal(new Set(step01Report.map(x => x.page)).size, 12);
   assert.equal(step01Report.filter(x => x.page === 7).length, 7);
   assert.equal(step01Report.filter(x => x.page === 8).length, 23);
+  // Revisit the final practice phase to check the expected missing-model diagnostic.
+  await teacher.evaluate(() => nav(7));
+  for(let i=0;i<22;i++) await teacher.locator('#d-next').click();
+  assert.ok((await teacher.locator('#current').textContent()).includes('ModelData is not assigned'));
+  assert.ok((await teacher.locator('#notes').textContent()).includes('ModelData is not assigned'));
+  await shot(teacher,'step01-08-23-modeldata-guard');
   // Import a legacy six-phase backup and ensure the saved plugin note moves to 7-3, not ONNX.
   await teacher.evaluate(() => nav(6));
   await teacher.locator('#editNotesBtn').click();

@@ -10,7 +10,7 @@ const onnxPhase = {"title":"ORT와 AI 모델 형식","place":"ONNX Runtime · �
 test('all six courses, 86 scenes and embedded images retain their approved source snapshot', () => {
   const courses = /const COURSES = (.*);/.exec(page)[1], images = /const IMAGES = (.*);/.exec(page)[1];
   const hash = text => createHash('sha256').update(text).digest('hex');
-  assert.equal(hash(courses), 'e2787f781724427f5d09819b0d406c45bc3c2e358462c00222773296b200a7ec');
+  assert.equal(hash(courses), '0c96378d48fa3627eccac36e9527b1ed85582f1b63f5c44d644280d3ea43caf5');
   assert.equal(hash(images), '5cd53f7a8a1fe05bbd63224ce62c403ff72814f80742d569bdfcc5606320432c');
   const data = JSON.parse(courses);
   assert.equal(data.length, 6);
@@ -60,7 +60,7 @@ test('lecture rendering has no external script, font, stylesheet or image depend
 test('local presentation opens a normal popup directly and does not require app mode', () => {
   assert.equal(/--app=|studentAppModal|showStudentAppDialog|BroadcastChannel\('physicalai-student-app-v1'\)/.test(page), false);
   const fn = name => page.split('\n').find(line => line.startsWith('function ' + name + '('));
-  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=7,STUDENT_VERSION='0.14.6',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.14.6#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
+  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=7,STUDENT_VERSION='0.14.7',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.14.7#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
   assert.equal(check(), true);
 });
 
@@ -177,7 +177,7 @@ test('STEP 01 page 7 inserts ONNX before enabling the plugin and migrates six-ph
   const current = migrate(legacy);
   assert.deepEqual(migrate(current), current);
   const data = JSON.parse(/const COURSES = (.*);/.exec(page)[1]);
-  const load = new Function('COURSES','disk', 'const isStudent=false,sessionEdits=new Map(),storeKey="step01",storageFor=step=>"step"+step,sourceSceneIndex=(step,i)=>[0,2,11,12,13,14,15,16,8,9,10,6][i],storedEditObject=()=>disk;\n'+fn('expandProjectSetupPhaseNotes')+'\n'+fn('refreshProjectSetupPhaseNotes')+'\n'+fn('readEdits')+'\nreturn readEdits("step01");');
+  const load = new Function('COURSES','disk', 'const isStudent=false,sessionEdits=new Map(),storeKey="step01",storageFor=step=>"step"+step,sourceSceneIndex=(step,i)=>[0,2,11,12,13,14,15,16,8,9,10,6][i],storedEditObject=()=>disk;\n'+fn('expandProjectSetupPhaseNotes')+'\n'+fn('refreshProjectSetupPhaseNotes')+'\n'+fn('expandCppPracticePhaseNotes')+'\n'+fn('refreshCppPracticeEntry')+'\n'+fn('readEdits')+'\nreturn readEdits("step01");');
   const oldRow = {title:'custom title', notes:'custom whole notes', phaseNotes:legacy};
   const rows = load(data, {15:oldRow, 16:{phaseNotes:['other page']}});
   assert.deepEqual(rows[6], {...oldRow,phaseNotes:current});
@@ -255,6 +255,55 @@ test('runtime checkpoint alone sends a visible code-free student packet; old 22-
   assert.deepEqual(migrate(expected),expected);
   assert.deepEqual(migrate(legacy,'custom checkpoint'),[...legacy.slice(0,6),'custom checkpoint',...legacy.slice(6)]);
   assert.equal(legacy.length,22);
-  const load=new Function('COURSES','disk','const isStudent=false,sessionEdits=new Map(),storeKey="step01",storageFor=step=>"step"+step,sourceSceneIndex=(step,i)=>[0,2,11,12,13,14,15,16,8,9,10,6][i],storedEditObject=()=>disk;\n'+fn('expandProjectSetupPhaseNotes')+'\n'+fn('refreshProjectSetupPhaseNotes')+'\n'+fn('expandCppPracticePhaseNotes')+'\n'+fn('readEdits')+'\nreturn readEdits("step01");');
+  const load=new Function('COURSES','disk','const isStudent=false,sessionEdits=new Map(),storeKey="step01",storageFor=step=>"step"+step,sourceSceneIndex=(step,i)=>[0,2,11,12,13,14,15,16,8,9,10,6][i],storedEditObject=()=>disk;\n'+fn('expandProjectSetupPhaseNotes')+'\n'+fn('refreshProjectSetupPhaseNotes')+'\n'+fn('expandCppPracticePhaseNotes')+'\n'+fn('refreshCppPracticeEntry')+'\n'+fn('readEdits')+'\nreturn readEdits("step01");');
   assert.deepEqual(load(data,{16:{phaseNotes:legacy}})[7].phaseNotes,expected);
+});
+
+test('STEP 01 checks ModelData only inside RunInference and the cumulative code and narration agree', () => {
+  const data=JSON.parse(/const COURSES = (.*);/.exec(page)[1]);
+  const course=data[0], scene=course.slides[7], phases=scene.phases;
+  const final=course.codeFiles.find(f=>f.name==='NNERuntimeTest.cpp').text;
+  const cond='if (CheckRuntime() && IsValid(ModelData.Get()))';
+  const count=text=>(text.match(/IsValid\(ModelData\.Get\(\)\)/g)||[]).length;
+  assert.ok(!final.includes(cond));
+  assert.match(final,/void ANNERuntimeTest::BeginPlay\(\)\s*\{\s*Super::BeginPlay\(\);\s*if \(CheckRuntime\(\)\)\s*\{\s*RunInference\(\);/);
+  assert.equal(count(final),1);
+  assert.match(final,/bool ANNERuntimeTest::RunInference\(\)\s*\{[\s\S]*?if \(!IsValid\(ModelData\.Get\(\)\)\)[\s\S]*?ModelData is not assigned[\s\S]*?return false;/);
+  assert.ok(!scene.code.includes(cond));
+  for(const phase of phases) {
+    assert.ok(!JSON.stringify(phase).includes(cond));
+    if(phase.diff?.file==='NNERuntimeTest.cpp') {
+      const code=phase.diff.rows.filter(r=>r[0]!=='-').map(r=>r[1]).join('\n');
+      if(code.includes('CheckRuntime()')&&code.includes('void ANNERuntimeTest::BeginPlay()')) assert.ok(code.includes('if (CheckRuntime())'));
+    }
+  }
+  const prefix=' cppPractice:pairs(';
+  const line=page.split(/\r?\n/).find(v=>v.startsWith(prefix)).trimEnd();
+  const [titles,notes]=JSON.parse('['+line.slice(prefix.length,-2)+']');
+  assert.equal(titles.length,23);
+  assert.equal(notes.join('\n\n'),scene.notes);
+  const expected={"4":"6d1024f3f9face92ad789555d7340c5a1b09d2da449d9f917ebb7532c691113c","5":"710357ecaa54a231fb5d867b732539e9a65ac40040cd2bb1d81917200e597697","6":"e9eed9a4365bcf5876efe9fd95a3d5d14cbd1c9e525ae3dd3b5e2d4d9615b76f","7":"95adb3dcf4a912bb30f0067dc0bf23b6ba0d82eeb3078de987d46bb119157dc9","8":"5db5c7a68a6f12f7cc3ae12d37b1348452845fe41d3a51b2661ea16575ea15ab","22":"21703678b50ccd102d7438e46502d8ac6bda8e696cdfbe0c0c9c8426330a0091"};
+  for(const [i,digest] of Object.entries(expected)) assert.equal(createHash('sha256').update(notes[Number(i)]).digest('hex'),digest);
+  assert.match(notes[22],/ModelData is not assigned/);
+  assert.doesNotMatch(notes[22],/RunInference는 호출되지 않아야/);
+  assert.ok(page.includes('LogTemp: Error: [NNE] ModelData is not assigned'));
+});
+test('superseded saved 22/23-phase narration follows revised guard while distinct edits remain', () => {
+  const fn=name=>page.split('\n').find(line=>line.startsWith('function '+name+'('));
+  const refresh=new Function(fn('expandCppPracticePhaseNotes')+'\n'+fn('refreshCppPracticeEntry')+'\nreturn refreshCppPracticeEntry;')();
+  const old5="자, 그다음에 헤더에서 Tick 선언을 제거했었죠? \ncpp 파일에서도 자동으로 생성된 Tick 함수의 구현 전체를 지워 주세요.\n\n그리고 매 프레임마다 실행할 필요가 없기 때문에 생성자에 있는 PrimaryActorTick.bCanEverTick의 값을 false로 변경하겠습니다.\n\n그 다음엔 BeginPlay 에서. 기존 Super::BeginPlay(); 는 그대로 두고 그 아래에 \nRuntime을 정상적으로 가져왔고 ModelData도 유효한지 확인하기위한 코드를 넣어줄건데,\nif (CheckRuntime() && IsValid(ModelData.Get()))\n    {\n        RunInference();\n    }", old23="자, 이렇게 해서 코드를 작성했으니까 빌드해 볼게요. 에디터를 다시 실행하고 아까 배치해 둔 NNERuntimeTest Actor가 레벨에 있는지 확인해 주세요. 없다면 다시 배치한 다음 Play를 눌러 주세요.\n\n지금은 모델 에셋을 지정하지 않았기 때문에 CheckRuntime까지만 실행되고, RunInference는 호출되지 않아야 합니다. Output Log에 Runtime: NNERuntimeORTCpu와 [NNE] CPU Runtime Success가 출력되는지 확인해 보세요.\n\n추론 결과까지 확인하려면 아직 AI 모델이 필요하겠죠? 앞으로 Python에서 테스트용 ONNX 모델을 만들고 언리얼에 임포트한 후, 이 Actor의 ModelData에 연결해 실제로 실행해 볼게요.";
+  const latest9="자 그다음에, 아까 중간 빌드를 위해 RunInference 함수를 임시로 구현해 두었죠? 이제 그 함수에서 임시로 작성했던 return false;를 지우고 실제 추론을 처리할 코드를 작성해 볼게요.\n\n먼저 우리가 사용할 AI 모델 에셋이 지정되어 있는지 확인해야합니다. \nModelData가 유효하지 않다면 모델을 만들 수 없으니까 false를 반환하도록 할거고.";
+  const values=Array(23).fill(null);values[4]=old5;values[8]=latest9;values[10]='custom untouched';values[22]=old23;
+  const migrated=refresh({phaseNotes:values,notes:'custom intro\n'+old5+'\n'+old23});
+  assert.equal(migrated.phaseNotes[4],null);
+  assert.equal(migrated.phaseNotes[8],null);
+  assert.equal(migrated.phaseNotes[22],null);
+  assert.equal(migrated.phaseNotes[10],'custom untouched');
+  assert.match(migrated.notes,/custom intro/);
+  assert.ok(!migrated.notes.includes('if (CheckRuntime() && IsValid(ModelData.Get()))'));
+  assert.ok(migrated.notes.includes('ModelData is not assigned'));
+  assert.deepEqual(refresh(migrated),migrated);
+  const old22=[...values.slice(0,6),...values.slice(7)];
+  assert.equal(refresh({phaseNotes:old22}).phaseNotes.length,23);
+  assert.equal(values[4],old5);
 });

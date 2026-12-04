@@ -1,3 +1,9 @@
+# Lecture Studio Portable 0.14.7 — Single ModelData guard
+
+STEP 01 8-5 checks only CheckRuntime() in BeginPlay. The sole ModelData validity guard remains in RunInference, which is BlueprintCallable. The 8-7 checkpoint still uses the temporary false return; final unassigned ModelData now produces its expected Error diagnostic in 8-23. The supplied latest narration is incorporated; only guard-related narration and explanatory scenes are revised. Static tests check cumulative and final code, approved narration hashes, migration of known prior notes, and the missing-model log; browser regression checks the final verification slide and existing popup/LAN phase transitions. STEP 02–06 are unchanged. Actual Unreal project compilation and output require separate verification; see CI for Windows portable and browser results.
+
+---
+
 # Lecture Studio Portable 0.14.6 — Runtime name checkpoint
 
 STEP 01 page 8 now has 23 phases. The intermediate CheckRuntime return and RunInference stub are removed in the next code phases. Source snapshot tests verify cumulative diffs, supplied narration, old 22-phase notes migration, and code-free student packets. Chrome tests verify blackout → visible 8-7 → blackout on both local popup and LAN receivers, including reverse navigation. Unreal Engine build and real runtime log output require verification in the user's UE project; the slide shows expected output, not a captured run. See CI for actual Windows package and browser results.
