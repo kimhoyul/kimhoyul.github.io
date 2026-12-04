@@ -455,6 +455,22 @@ try {
   for(const receiver of [popup,student])await receiver.waitForFunction(()=>document.querySelector('#studentPreview .stage .step03-wrap-command pre')?.textContent.includes('import torch, numpy, onnx, onnxruntime'));
   assert.match(await teacher.locator('#current .stage .step03-wrap-command pre').textContent(),/import torch, numpy, onnx, onnxruntime/);
   results.push('STEP 03 command width and continuous ONNX installation, library roles and verification; instructor/popup/LAN synchronized');
+  await teacher.evaluate(()=>{selectCourse('04');nav(0)});
+  const checkTestModelIntro=async(kind,terms)=>{
+    for(const [receiver,selector] of [[teacher,'#current .stage'],[popup,'#studentPreview .stage'],[student,'#studentPreview .stage']]){
+      const visual=receiver.locator(selector+' [data-testmodel-visual="'+kind+'"]');await visual.waitFor();
+      const content=await visual.textContent();for(const term of terms)assert.ok(content.includes(term),kind+': '+term);
+      const bounds=await visual.evaluate(el=>{const r=el.querySelector('svg').getBoundingClientRect(),body=el.closest('.body').getBoundingClientRect();return {left:r.left-body.left,right:body.right-r.right,top:r.top-body.top,bottom:body.bottom-r.bottom,background:getComputedStyle(el.querySelector('svg')).backgroundColor}});
+      assert.equal(bounds.background,'rgba(0, 0, 0, 0)');assert.ok([bounds.left,bounds.right,bounds.top,bounds.bottom].every(v=>v>=-1),'test-model visual exceeds slide body: '+JSON.stringify(bounds));
+      assert.equal(await receiver.locator(selector+' .demo-track i').count(),2);
+    }
+  };
+  await checkTestModelIntro('model-scope',['이미지 인식 모델','작은 테스트 모델','입력 3개','출력 3개']);
+  await shot(popup,'step04-01-01-test-model-scope');
+  await teacher.locator('#d-next').click();
+  await checkTestModelIntro('expected-output',['1 × 2 + 1','2 × 2 + 1','3 × 2 + 1','검증 기준  [3, 5, 7]','PyTorch','ONNX Runtime','Unreal NNE']);
+  await shot(popup,'step04-01-02-expected-output');
+  results.push('STEP 04 test model introduction and expected-output arithmetic align with both narration phases on instructor/popup/LAN');
   // Render every scene with existing lesson logic. This catches missing UI IDs and fitting failures.
   const sceneReport = await teacher.evaluate(() => {
     const report = [];

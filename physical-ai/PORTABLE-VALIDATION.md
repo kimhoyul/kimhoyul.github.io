@@ -1,3 +1,7 @@
+# Lecture Studio Portable 0.15.14 — STEP 04 test model introduction diagrams
+
+Only STEP 04 first scene demo phases 1 and 2 use new dark vector diagrams. The first compares image classification with a small numeric test model; the second shows the three exact arithmetic paths and the expected reference output for comparison across PyTorch, ONNX Runtime and Unreal NNE. Course and embedded image payloads, phase count, notes, commands and all other renderers are unchanged. Unit tests check the diagram labels and arithmetic; browser tests cover both phases, slide bounds, progress track and synchronized instructor/local/LAN displays. Existing Windows CI checks the package before publishing.
+
 # Lecture Studio Portable 0.15.13 — Align STEP 03 4-1 and 4-2 visuals with narration
 
 Update only the first two venvSetup phase visuals. Phase 1 compares shared interpreter package versions and separate project environments. Phase 2 illustrates Explorer address-bar PowerShell launch, the project working directory, mkdir AI, and the resulting folder. The course and embedded image payloads are unchanged, and phase 3/4 output is identical. Tests check the exact relevant labels and verify both visuals in the instructor, local popup and LAN views, including slide bounds. Existing CI validates the Windows portable package before release.

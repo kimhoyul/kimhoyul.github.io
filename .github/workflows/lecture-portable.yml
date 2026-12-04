@@ -27,13 +27,13 @@ jobs:
       - name: Run functional and security tests with bundled runtime
         shell: pwsh
         run: |
-          & './dist/Lecture-Studio-Portable-0.15.13-win-x64/runtime/node.exe' --test ./physical-ai/server/test/*.test.mjs
+          & './dist/Lecture-Studio-Portable-0.15.14-win-x64/runtime/node.exe' --test ./physical-ai/server/test/*.test.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Exercise WPF launcher with isolated real server
         shell: pwsh
         env:
           LAUNCHER_SCREENSHOTS: ${{ runner.temp }}/lecture-launcher-ui
-        run: ./physical-ai/portable/verify-launcher.ps1 -Package './dist/Lecture-Studio-Portable-0.15.13-win-x64' -Output $env:LAUNCHER_SCREENSHOTS
+        run: ./physical-ai/portable/verify-launcher.ps1 -Package './dist/Lecture-Studio-Portable-0.15.14-win-x64' -Output $env:LAUNCHER_SCREENSHOTS
       - name: Exercise full and fallback UI in Chrome
         shell: pwsh
         env:
@@ -42,8 +42,8 @@ jobs:
       - name: Retain downloadable package
         uses: actions/upload-artifact@v4
         with:
-          name: Lecture-Studio-Portable-0.15.13-win-x64
-          path: dist/Lecture-Studio-Portable-0.15.13-win-x64.zip
+          name: Lecture-Studio-Portable-0.15.14-win-x64
+          path: dist/Lecture-Studio-Portable-0.15.14-win-x64.zip
       - name: Retain browser verification
         if: always()
         uses: actions/upload-artifact@v4
@@ -62,8 +62,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = if ('${{ github.ref }}' -eq 'refs/heads/main') { 'physical-ai-v0.15.13' } else { '${{ github.ref_name }}' }
-          if ($tag -ne 'physical-ai-v0.15.13') { throw "Package version and release tag do not match: $tag" }
-          $archive = './dist/Lecture-Studio-Portable-0.15.13-win-x64.zip'
-          (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() + '  Lecture-Studio-Portable-0.15.13-win-x64.zip' | Set-Content ./dist/package-SHA256.txt
-          gh release create $tag $archive ./dist/package-SHA256.txt --target '${{ github.sha }}' --title 'Lecture Studio Portable 0.15.13 · Windows x64' --notes-file ./physical-ai/portable/RELEASE.md
+          $tag = if ('${{ github.ref }}' -eq 'refs/heads/main') { 'physical-ai-v0.15.14' } else { '${{ github.ref_name }}' }
+          if ($tag -ne 'physical-ai-v0.15.14') { throw "Package version and release tag do not match: $tag" }
+          $archive = './dist/Lecture-Studio-Portable-0.15.14-win-x64.zip'
+          (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() + '  Lecture-Studio-Portable-0.15.14-win-x64.zip' | Set-Content ./dist/package-SHA256.txt
+          gh release create $tag $archive ./dist/package-SHA256.txt --target '${{ github.sha }}' --title 'Lecture Studio Portable 0.15.14 · Windows x64' --notes-file ./physical-ai/portable/RELEASE.md

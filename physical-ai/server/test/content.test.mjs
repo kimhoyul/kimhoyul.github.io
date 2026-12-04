@@ -69,7 +69,7 @@ test('lecture rendering has no external script, font, stylesheet or image depend
 test('local presentation opens a normal popup directly and does not require app mode', () => {
   assert.equal(/--app=|studentAppModal|showStudentAppDialog|BroadcastChannel\('physicalai-student-app-v1'\)/.test(page), false);
   const fn = name => page.split('\n').find(line => line.startsWith('function ' + name + '('));
-  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=8,STUDENT_VERSION='0.15.13',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.15.13#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
+  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=8,STUDENT_VERSION='0.15.14',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.15.14#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
   assert.equal(check(), true);
 });
 
@@ -562,4 +562,13 @@ test('STEP 03 4-1 compares shared and isolated PyTorch versions; 4-2 shows Explo
  for(const text of ["프로젝트 A","프로젝트 B","PyTorch 2.5","PyTorch 2.11","C:\\Python314","A/.venv","B/.venv","불일치","독립적인 패키지 버전 유지"])assert.ok(dependencies.includes(text),text);
  for(const text of ["파일 탐색기","powershell","Enter","PowerShell","PS …\\PhysicalAI&gt;","mkdir AI","venv-created-folder","PhysicalAI.uproject"])assert.ok(folder.includes(text),text);
  assert.doesNotMatch(folder,/-m venv|cd AI/);assert.match(render({}, {},2),/python\.exe -m venv \.venv/);assert.match(render({}, {},3),/Scripts/);
+});
+
+
+test('STEP 04 1-1 illustrates the reason for the small test model; 1-2 shows exact arithmetic and a shared expected output',()=>{
+ const render=new Function(lessonFn('testModelIntro')+'\nreturn testModelIntro;')();
+ const first=render(0),second=render(1);
+ for(const text of ["이미지 인식 모델","작은 테스트 모델","이미지 입력","신경망","입력 3개","출력 3개","Unreal 연결 확인"])assert.ok(first.includes(text),text);
+ for(const text of ["y = 2x + 1","1 × 2 + 1","2 × 2 + 1","3 × 2 + 1","검증 기준  [3, 5, 7]","PyTorch","ONNX Runtime","Unreal NNE"])assert.ok(second.includes(text),text);
+ assert.doesNotMatch(first,/검증 기준  \[3, 5, 7\]/);assert.match(lessonFn('renderDemo'),/if\(key\(s,n\)==='04-01'\)return wrap\(p,total,'',testModelIntro\(p\)\)/);assert.equal(lessonData()[3].slides[0].cards.length,2);
 });
