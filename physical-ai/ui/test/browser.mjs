@@ -392,7 +392,19 @@ try {
   assert.ok((await teacher.locator('#current').textContent()).includes('C:\\Python314\\python.exe --version'));
   await teacher.evaluate(()=>nav(3));
   assert.ok((await teacher.locator('#current').textContent()).includes('C:\\Python314'));
-  results.push('STEP 03 five installation phases, custom C drive path and existing version/venv screens');
+  for(const receiver of [popup,student])await receiver.waitForFunction(()=>document.querySelector('#studentPreview .stage h1')?.textContent==='가상환경 만들기');
+  const assertNoPlaceholder=async()=>{
+    for(const [receiver,selector] of [[teacher,'#current .stage'],[popup,'#studentPreview .stage'],[student,'#studentPreview .stage']])assert.doesNotMatch(await receiver.locator(selector).textContent(),/실습 패키지 미설치|\(예시\)/);
+  };
+  await assertNoPlaceholder();
+  await teacher.locator('#d-next').click();
+  await teacher.locator('#d-next').click();
+  for(const env of ['global','venv']){
+    await teacher.locator('#d-env').selectOption(env);
+    for(const receiver of [popup,student])await receiver.waitForFunction(e=>{const boxes=document.querySelectorAll('#studentPreview .stage .demo-box');return boxes.length===2&&boxes[e==='global'?0:1]?.querySelector('.demo-mini')?.textContent.includes('torch')&&!boxes[e==='global'?1:0]?.querySelector('.demo-mini')},env,{timeout:15000});
+    await assertNoPlaceholder();
+  }
+  results.push('STEP 03 installation and venv screens: both package destinations synchronize without placeholder labels');
   // Render every scene with existing lesson logic. This catches missing UI IDs and fitting failures.
   const sceneReport = await teacher.evaluate(() => {
     const report = [];

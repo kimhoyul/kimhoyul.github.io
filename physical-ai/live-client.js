@@ -293,7 +293,7 @@
     tools.append(status,button);
     if (!config.portable) {
       const download = document.createElement('a'); download.textContent = 'Windows 휴대형 다운로드';
-      download.href = 'https://github.com/kimhoyul/kimhoyul.github.io/releases/tag/physical-ai-v0.15.8';
+      download.href = 'https://github.com/kimhoyul/kimhoyul.github.io/releases/tag/physical-ai-v0.15.9';
       download.target = '_blank'; download.rel = 'noopener noreferrer'; tools.append(download);
     }
     if (config.portable && teacherToken) {

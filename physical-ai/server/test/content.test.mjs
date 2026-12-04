@@ -19,7 +19,7 @@ const editHarness=(disk)=>{
 test('all six courses, 69 scenes and embedded images retain the split curriculum snapshot', () => {
   const courses = /const COURSES = (.*);/.exec(page)[1], images = /const IMAGES = (.*);/.exec(page)[1];
   const hash = text => createHash('sha256').update(text).digest('hex');
-  assert.equal(hash(courses), '49cf794eb616accafd1250f2afb16a3d746231164e43481b2198494d5ee190f8');
+  assert.equal(hash(courses), '4ff438d3053a46ba68dcfc6cc9677200e513f09a4420c60aa2b088e52d83c887');
   assert.equal(hash(images), '5cd53f7a8a1fe05bbd63224ce62c403ff72814f80742d569bdfcc5606320432c');
   const data = JSON.parse(courses);
   assert.equal(data.length, 6);
@@ -69,7 +69,7 @@ test('lecture rendering has no external script, font, stylesheet or image depend
 test('local presentation opens a normal popup directly and does not require app mode', () => {
   assert.equal(/--app=|studentAppModal|showStudentAppDialog|BroadcastChannel\('physicalai-student-app-v1'\)/.test(page), false);
   const fn = name => page.split('\n').find(line => line.startsWith('function ' + name + '('));
-  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=8,STUDENT_VERSION='0.15.8',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.15.8#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
+  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=8,STUDENT_VERSION='0.15.9',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.15.9#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
   assert.equal(check(), true);
 });
 
@@ -509,4 +509,25 @@ test('STEP 03 phase 4-3 connects venv creation to the illustrative package-locat
  const custom=editHarness({step03:{3:{notes:'custom whole',phaseNotes:[null,'custom 4-2','custom 4-3',null]}}}).readEdits('step03')[3];
  assert.equal(custom.notes,'custom whole');assert.deepEqual(custom.phaseNotes,[null,'custom 4-2','custom 4-3',null]);
  assert.equal(editHarness({step03:{3:{phaseNotes:[null,null,null,null]}}}).readEdits('step03')[3].phaseNotes[2],null);
+});
+
+
+test('venv visuals show package names only when selected, without placeholder labels',()=>{
+ const render=new Function('box','grid','info',lessonFn('venv')+'\nreturn venv;')((title,html)=>'<section><h3>'+title+'</h3>'+html+'</section>',html=>html,a=>a);
+ for(const env of ['global','venv'])for(let p=0;p<4;p++){
+   const html=render({env},p),sections=html.split('</section>');
+   assert.doesNotMatch(html,/실습 패키지 미설치|\(예시\)/);
+   assert.ok(html.includes('C:\\Python314'));assert.ok(html.includes('AI\\.venv\\Scripts\\python.exe'));
+   for(const name of ['torch','numpy','onnx','onnxruntime']){
+      assert.equal(sections[0].includes('<span>'+name+'</span>'),p>=2&&env==='global');
+      assert.equal(sections[1].includes('<span>'+name+'</span>'),p>=2&&env==='venv');
+   }
+ }
+});
+
+test('student stage copy omits targeted redundant example and presentation labels',()=>{
+ const renderSource=page.split('\n').slice(220,1009).join('\n');
+ for(const label of ["<div class=\"small-text\">실습 패키지 미설치(예시)</div>","등록 목록 · 예시","AI 분류 예시","CPU 추론 예시","방향별 경계 좌표 예시","예시 1 · Actor 생성","예시 2 · AI 모델 실행","모델 출력 점수 (예시)","예측 결과 (예시)","숫자 3개를 1묶음으로 받는 예시","모델 생성 가능 예시","일반 GPU 인터페이스 예시: CPU↔GPU 데이터 이동 필요","모델에 포함되는 정보 (예시)","실행 결과 예시","조회 성공 예시","조회 실패 예시","허용 오차 예시","엔진 시작: 아직 등록된 CPU Runtime이 없다고 가정한다."])assert.ok(!renderSource.includes(label),label);
+ const slides=lessonData().flatMap(c=>c.slides);
+ for(const slide of slides)for(const value of [slide.sub,slide.take,...(slide.cards||[]).flat()])assert.ok(!["실습에서 사용할 실제 프로젝트명은 PhysicalAI.","기존 실습의 변환 설정을 그대로 유지한다.","기존 실습에서 실제 확인한 결과를 기준으로 한다.","기존 실습 확인: Python에서 모델 변환과 추론 결과 일치.","강사 화면에서 Weight와 Bias를 조절해 보자.","이 그림은 1입력·1출력 교육용 모델의 계산 예시다.","강사 화면에서 1회 또는 50회 학습을 눌러 예측선의 변화를 확인하자.","간단한 연산을 이용한 실행 시연"].includes(value),value);
 });

@@ -1,3 +1,7 @@
+# Lecture Studio Portable 0.15.9 — Remove student-facing placeholder and example suffixes
+
+Both virtual-environment package panels render empty instead of a placeholder when no packages are selected. Visual labels drop redundant example suffixes; selected student-facing captions and subtitles remove presentation metadata. All notes, source scene IDs, practice phases, code files, embedded images, control behavior and persistence stay unchanged. Functional tests exercise every phase/environment combination and pin the updated course snapshot. Browser tests exercise the two package destinations in the instructor preview and both student receivers. Existing CI builds and verifies the portable package before release.
+
 # Lecture Studio Portable 0.15.8 — Remove generic demo headers
 
 The shared demo renderer omits generic demo header labels and fallback text while preserving right-aligned phase tracks, specific practice titles, controls, all authored content, scene IDs and embedded images. Unit coverage checks empty and explicit titles and phase track markup; browser coverage checks the common header across all 69 scenes, every STEP 01 phase, and the student popup. Existing portable build, functional/security, launcher and browser verification precede release publication.
