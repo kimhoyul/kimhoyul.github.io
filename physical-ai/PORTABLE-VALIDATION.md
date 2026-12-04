@@ -1,3 +1,7 @@
+# Lecture Studio Portable 0.15.11 — STEP 03 venv-to-install transition
+
+Remove the redundant folder-structure scene (stable source ID 4) and archive its local/backup notes and references. Preserve the remaining scene IDs and four-phase counts. Align the venv sequence and actual pip/PyTorch command visuals; update only matching previous defaults and preserve custom notes. The existing code files, package versions, other scenes and images are unchanged. Tests pin the new 68-scene snapshot, check narration and commands, verify saved edit migration/retired data, and exercise the direct transition on instructor and student screens. Existing CI verifies the portable package before publication.
+
 # Lecture Studio Portable 0.15.10 — Unified phase progress indicators
 
 All demo tracks use the existing STEP 01 completed/current/upcoming colors and unchanged marker geometry. Removed the former 16-marker truncation so longer practices show their actual phase counts. Tests check marker states for 1–22 phases, common palette rules, all 69 scenes, and the actual colors and marker geometry on instructor preview, local student popup and LAN receiver. Course and image payloads are byte-identical. Existing CI validates the portable package before publication.

@@ -16,14 +16,14 @@ const editHarness=(disk)=>{
   return new Function('COURSES','disk','const isStudent=false,sessionEdits=new Map(),storageFor=step=>"step"+step,storeKey="step01";const localStorage={setItem:(key,v)=>{disk[key]=JSON.parse(v)}};const window={};const storedEditObject=key=>JSON.parse(JSON.stringify(disk[key]||{}));\n'+lessonIds()+'\n'+funcs.map(lessonFn).join('\n')+'\nreturn {readEdits,persistEdits,splitLegacyPractice,upgradeSplitBackup,buildNotesBackupData,backupRowFromValue};')(lessonData(),disk);
 };
 
-test('all six courses, 69 scenes and embedded images retain the split curriculum snapshot', () => {
+test('all six courses, 68 scenes and embedded images retain the split curriculum snapshot', () => {
   const courses = /const COURSES = (.*);/.exec(page)[1], images = /const IMAGES = (.*);/.exec(page)[1];
   const hash = text => createHash('sha256').update(text).digest('hex');
-  assert.equal(hash(courses), '4ff438d3053a46ba68dcfc6cc9677200e513f09a4420c60aa2b088e52d83c887');
+  assert.equal(hash(courses), 'f9f3bb73267aec7d6e94a9d34abeb50adefc779be7f1438cfce4831e721c5113');
   assert.equal(hash(images), '5cd53f7a8a1fe05bbd63224ce62c403ff72814f80742d569bdfcc5606320432c');
   const data = JSON.parse(courses);
   assert.equal(data.length, 6);
-  assert.equal(data.reduce((sum, row) => sum + row.slides.length, 0), 69);
+  assert.equal(data.reduce((sum, row) => sum + row.slides.length, 0), 68);
   const setup = data[0].slides[6];
   assert.equal(setup.phases.length, 7);
   assert.deepEqual(setup.phases[1], onnxPhase);
@@ -69,7 +69,7 @@ test('lecture rendering has no external script, font, stylesheet or image depend
 test('local presentation opens a normal popup directly and does not require app mode', () => {
   assert.equal(/--app=|studentAppModal|showStudentAppDialog|BroadcastChannel\('physicalai-student-app-v1'\)/.test(page), false);
   const fn = name => page.split('\n').find(line => line.startsWith('function ' + name + '('));
-  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=8,STUDENT_VERSION='0.15.10',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.15.10#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
+  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=8,STUDENT_VERSION='0.15.11',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.15.11#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
   assert.equal(check(), true);
 });
 
@@ -432,8 +432,8 @@ test('STEP 02 narration connects purpose, interface selection and runtime-only p
 test('STEP 03 installs Python to C drive before version and venv setup, preserving existing stable note IDs',()=>{
   const course=lessonData()[2], source=new Function(lessonIds()+'\nreturn i=>sourceSceneIndex("03",i);')();
   const root="C:\\Python314", oldRoot="C:\\Dev\\Python314";
-  assert.equal(course.slides.length,9);
-  assert.deepEqual(Array.from({length:9},(_,i)=>source(i)),[0,9,2,3,4,5,6,7,8]);
+  assert.equal(course.slides.length,8);
+  assert.deepEqual(Array.from({length:8},(_,i)=>source(i)),[0,9,2,3,5,6,7,8]);
   assert.equal(course.slides[1].title,'Python 3.14 설치');
   assert.equal(course.slides[1].rows.length,5);
   const phase=JSON.parse(page.split(/\r?\n/).find(l=>l.startsWith(" '03-10':")).trimEnd().slice(" '03-10':".length,-1));
@@ -453,8 +453,8 @@ test('STEP 03 installs Python to C drive before version and venv setup, preservi
   const h=editHarness(disk),rows=h.readEdits('step03');
   assert.equal(rows[0].notes,course.slides[0].notes);assert.deepEqual(rows[0].phaseNotes,["앞에서 언리얼에서 CPU Runtime을 가져오는 데 성공했죠? 그러면 이제 이 Runtime에서 실행할 AI 모델이 필요하겠죠? \n","그래서 Python을 설치하고 PyTorch를 이용해서 CPU용 테스트 모델을 만들고 ONNX 형식으로 저장까지 한번 해보도록 하곘습니다. \n"]);
   assert.equal(rows[1],undefined);assert.deepEqual(rows.retiredLayout1,archived);assert.equal(rows[2].notes,'custom version note');assert.deepEqual(rows[2].noteReferences,[ref]);
-  assert.equal(rows[3].phaseNotes[0],"자, 그다음에 모든 프로젝트에서 같은 공간에 패키지를 설치하면 의존성이 충돌할 수 있겠죠?\n\n예를 들어 우리가 A라는 프로젝트에서는 PyTorch 2.5 버전을 사용하고 있고, B라는 프로젝트에서는 PyTorch 2.11 버전을 사용해야 한다고 생각해 볼게요.\n\n그런데 두 프로젝트가 동일한 Python 환경을 사용하고 있다면, B 프로젝트를 개발하기 위해 PyTorch를 2.11 버전으로 업데이트했을 때 A 프로젝트에서도 2.11 버전을 사용하게 되겠죠?\n\n만약 A 프로젝트에서 사용했던 기능이 새로운 버전에서 변경되거나 제거되었다면, 기존에는 정상적으로 실행되던 A 프로젝트에서 오류가 발생할 수도 있어요.\n\n반대로 A 프로젝트를 정상적으로 실행하기 위해 다시 2.5 버전으로 낮추면 이번에는 B 프로젝트에서 문제가 발생할 수도 있겠죠?\n\n그래서 이런 문제를 방지하기 위해 프로젝트마다 독립적인 Python 실행 환경을 만들어 줄 건데, 이걸 가상환경이라고 합니다.\n\nA 프로젝트와 B 프로젝트가 각각의 가상환경을 사용하게 되면, 서로 다른 버전의 패키지를 설치하더라도 다른 프로젝트에 영향을 주지 않게 되는 거예요.\n\n그래서 우리도 PhysicalAI 프로젝트에서 사용할 가상환경을 하나 만들어 보도록 하겠습니다.");assert.ok(rows[3].phaseNotes[1].includes(root));
-  assert.equal(rows[8].notes,'custom last slide');
+  assert.equal(rows[3].phaseNotes[0],"자, 그다음에 모든 프로젝트에서 같은 공간에 패키지를 설치하면 의존성이 충돌할 수 있겠죠?\n\n예를 들어 우리가 A라는 프로젝트에서는 PyTorch 2.5 버전을 사용하고 있고, B라는 프로젝트에서는 PyTorch 2.11 버전을 사용해야 한다고 생각해 볼게요.\n\n그런데 두 프로젝트가 동일한 Python 환경을 사용하고 있다면, B 프로젝트를 개발하기 위해 PyTorch를 2.11 버전으로 업데이트했을 때 A 프로젝트에서도 2.11 버전을 사용하게 되겠죠?\n\n만약 A 프로젝트에서 사용했던 기능이 새로운 버전에서 변경되거나 제거되었다면, 기존에는 정상적으로 실행되던 A 프로젝트에서 오류가 발생할 수도 있어요.\n\n반대로 A 프로젝트를 정상적으로 실행하기 위해 다시 2.5 버전으로 낮추면 이번에는 B 프로젝트에서 문제가 발생할 수도 있겠죠?\n\n그래서 이런 문제를 방지하기 위해 프로젝트마다 독립적인 Python 실행 환경을 만들어 줄 건데, 이걸 가상환경이라고 합니다.\n\nA 프로젝트와 B 프로젝트가 각각의 가상환경을 사용하게 되면, 서로 다른 버전의 패키지를 설치하더라도 다른 프로젝트에 영향을 주지 않게 되는 거예요.\n\n그래서 우리도 PhysicalAI 프로젝트에서 사용할 가상환경을 하나 만들어 보도록 하겠습니다.");assert.equal(rows[3].phaseNotes[1],"자, 먼저 앞에서 만들었던 언리얼 프로젝트인 PhysicalAI의 폴더를 열어 주세요.\n그리고 파일 탐색기 상단의 주소 표시줄에 powershell 이라고 입력하고 Enter를 눌러 주세요. \n그러면 현재 폴더를 작업 경로로 하는 PowerShell이 실행될 겁니다.\n\n이제 AI 모델을 제작할 파일들을 관리하기 위해 AI라는 폴더를 하나 만들어 주도록 하겠습니다.");
+  assert.equal(rows[7].notes,'custom last slide');
   rows[1]={phaseNotes:['custom installation',null,null,null,null]};assert.ok(h.persistEdits('step03',rows));
   assert.equal(disk.step03[9].phaseNotes[0],'custom installation');assert.equal(disk.step03[2].notes,'custom version note');
   const backup=h.buildNotesBackupData();assert.equal(backup.courses['03'][9].phaseNotes[0],'custom installation');assert.equal(backup.courses['03'][8].notes,'custom last slide');assert.deepEqual(backup.courses['03'][2].noteReferences,[ref]);assert.deepEqual(backup.courses['03'][1],archived);assert.deepEqual(disk.step03[1],archived);
@@ -496,20 +496,22 @@ test('All 17 non-null author backup phases match exact uploaded text digests',()
 });
 
 
-test('STEP 03 phase 4-3 connects venv creation to the illustrative package-location comparison without replacing custom notes',()=>{
- const line=page.split(/\r?\n/).find(l=>l.startsWith(" '03-04':{"));
- const scene=JSON.parse(line.trimEnd().slice(line.indexOf(':')+1,-1));
- const old="pip가 어느 Python에서 실행되는지에 따라 설치되는 위치가 달라집니다. 선택 메뉴로 전역 환경과 가상환경을 바꿔 보면서 패키지가 어느 곳에 표시되는지 확인해 주세요.", revised="자, 이렇게 해서 PhysicalAI 프로젝트 안에 가상환경을 만들었죠?\n\n그런데 가상환경을 만들었다고 해서 앞으로 설치하는 라이브러리가 자동으로 그 안에 들어가는 건 아니에요. pip를 어떤 Python으로 실행하느냐에 따라 패키지가 설치되는 위치가 달라지거든요.\n\n지금 화면을 보시면 전역 Python으로 pip를 실행했을 때는 왼쪽에, 방금 만든 가상환경의 Python으로 실행했을 때는 오른쪽에 패키지가 설치되죠? 지금은 설치 위치를 비교해 보는 예시고, 아직 실제로 패키지를 설치한 건 아니에요.\n\n그래서 앞으로 우리 실습에서는 방금 만든 .venv 안에 있는 Python을 이용해서 필요한 패키지를 설치할 거예요.";
- const course=lessonData()[2];
- assert.equal(scene[1],"프로젝트 폴더에서 AI 폴더를 만들고 해당 위치로 이동한 뒤 C:\\Python314\\python.exe -m venv .venv를 실행해 주세요. 이미 AI 폴더가 있으면 mkdir은 생략합니다.");assert.equal(scene[2],revised);
- assert.ok(course.slides[3].notes.includes(scene[1]+'\n\n'+revised));assert.ok(!course.slides[3].notes.includes(old));
- const oldWhole="자, 그다음에 모든 프로젝트에서 같은 공간에 패키지를 설치하면 의존성이 충돌할 수 있겠죠?\n\n예를 들어 우리가 A라는 프로젝트에서는 PyTorch 2.5 버전을 사용하고 있고, B라는 프로젝트에서는 PyTorch 2.11 버전을 사용해야 한다고 생각해 볼게요.\n\n그런데 두 프로젝트가 동일한 Python 환경을 사용하고 있다면, B 프로젝트를 개발하기 위해 PyTorch를 2.11 버전으로 업데이트했을 때 A 프로젝트에서도 2.11 버전을 사용하게 되겠죠?\n\n만약 A 프로젝트에서 사용했던 기능이 새로운 버전에서 변경되거나 제거되었다면, 기존에는 정상적으로 실행되던 A 프로젝트에서 오류가 발생할 수도 있어요.\n\n반대로 A 프로젝트를 정상적으로 실행하기 위해 다시 2.5 버전으로 낮추면 이번에는 B 프로젝트에서 문제가 발생할 수도 있겠죠?\n\n그래서 이런 문제를 방지하기 위해 프로젝트마다 독립적인 Python 실행 환경을 만들어 줄 건데, 이걸 가상환경이라고 합니다.\n\nA 프로젝트와 B 프로젝트가 각각의 가상환경을 사용하게 되면, 서로 다른 버전의 패키지를 설치하더라도 다른 프로젝트에 영향을 주지 않게 되는 거예요.\n\n그래서 우리도 PhysicalAI 프로젝트에서 사용할 가상환경을 하나 만들어 보도록 하겠습니다.\n\n프로젝트 폴더에서 AI 폴더를 만들고 해당 위치로 이동한 뒤 C:\\Python314\\python.exe -m venv .venv를 실행해 주세요. 이미 AI 폴더가 있으면 mkdir은 생략합니다.\n\npip가 어느 Python에서 실행되는지에 따라 설치되는 위치가 달라집니다. 선택 메뉴로 전역 환경과 가상환경을 바꿔 보면서 패키지가 어느 곳에 표시되는지 확인해 주세요.\n\n설치가 끝나면 같은 Python 실행 파일로 import를 확인합니다. 다른 환경에 설치된 패키지가 자동으로 사용할 수 있게 되는 것은 아니에요. 실제 설치와 import 결과는 PowerShell에서 확인합니다.";
- const disk={step03:{3:{notes:oldWhole,phaseNotes:[null,null,old,'custom 4-4']}}};
- const migrated=editHarness(disk).readEdits('step03')[3];
- assert.equal(migrated.notes,course.slides[3].notes);assert.deepEqual(migrated.phaseNotes,[null,null,revised,'custom 4-4']);
- const custom=editHarness({step03:{3:{notes:'custom whole',phaseNotes:[null,'custom 4-2','custom 4-3',null]}}}).readEdits('step03')[3];
- assert.equal(custom.notes,'custom whole');assert.deepEqual(custom.phaseNotes,[null,'custom 4-2','custom 4-3',null]);
- assert.equal(editHarness({step03:{3:{phaseNotes:[null,null,null,null]}}}).readEdits('step03')[3].phaseNotes[2],null);
+test('STEP 03 removes only the folder-structure scene, preserves saved notes and leads directly to pip and PyTorch installation',()=>{
+ const getScene=key=>{const l=page.split(/\r?\n/).find(l=>l.startsWith(" '"+key+"':{"));return JSON.parse(l.trimEnd().slice(l.indexOf(':')+1,-1));};
+ const course=lessonData()[2],setup=getScene('03-04'),pip=getScene('03-06');
+ assert.equal(course.slides.length,8);assert.equal(course.slides[4].title,'pip 업데이트와 PyTorch 설치');assert.ok(!course.slides.some(s=>s.title==='가상환경의 폴더 구조'));
+ assert.equal(course.slides[3].notes,Object.values(setup).join('\n\n'));assert.equal(course.slides[4].notes,Object.values(pip).join('\n\n'));
+ assert.equal(setup[1],"자, 먼저 앞에서 만들었던 언리얼 프로젝트인 PhysicalAI의 폴더를 열어 주세요.\n그리고 파일 탐색기 상단의 주소 표시줄에 powershell 이라고 입력하고 Enter를 눌러 주세요. \n그러면 현재 폴더를 작업 경로로 하는 PowerShell이 실행될 겁니다.\n\n이제 AI 모델을 제작할 파일들을 관리하기 위해 AI라는 폴더를 하나 만들어 주도록 하겠습니다.");assert.ok(setup[2].endsWith("자 근데 이렇게 가상환경을 만들었다고 해서 앞으로 설치하는 라이브러리가 자동으로 이 가상환경에 설치되는 건 아닙니다.\n어떤 Python을 이용해서 pip를 실행하느냐에 따라 라이브러리가 설치되는 위치가 달라지기 때문인데요.\n그래서 앞으로 우리 실습에서는 방금 만든 가상환경 내부의 Python 실행 파일을 사용하도록 하겠습니다."));assert.doesNotMatch(setup[3],/import|설치가 끝나면/);
+ assert.match(pip[1],/install --upgrade pip/);assert.match(pip[2],/torch==2\.11\.0/);
+ const image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFElEQVR4nGM0mvifAQaYGJAAbg4AWBsBypcTCsAAAAAASUVORK5CYII=';
+ const archived={notes:'retired folder notes',phaseNotes:['old phase',null,null,null],noteReferences:[{id:'retired-ref',phase:0,quote:'old',start:0,title:'old',image}]};
+ const disk={step03:{3:{notes:"자, 그다음에 모든 프로젝트에서 같은 공간에 패키지를 설치하면 의존성이 충돌할 수 있겠죠?\n\n예를 들어 우리가 A라는 프로젝트에서는 PyTorch 2.5 버전을 사용하고 있고, B라는 프로젝트에서는 PyTorch 2.11 버전을 사용해야 한다고 생각해 볼게요.\n\n그런데 두 프로젝트가 동일한 Python 환경을 사용하고 있다면, B 프로젝트를 개발하기 위해 PyTorch를 2.11 버전으로 업데이트했을 때 A 프로젝트에서도 2.11 버전을 사용하게 되겠죠?\n\n만약 A 프로젝트에서 사용했던 기능이 새로운 버전에서 변경되거나 제거되었다면, 기존에는 정상적으로 실행되던 A 프로젝트에서 오류가 발생할 수도 있어요.\n\n반대로 A 프로젝트를 정상적으로 실행하기 위해 다시 2.5 버전으로 낮추면 이번에는 B 프로젝트에서 문제가 발생할 수도 있겠죠?\n\n그래서 이런 문제를 방지하기 위해 프로젝트마다 독립적인 Python 실행 환경을 만들어 줄 건데, 이걸 가상환경이라고 합니다.\n\nA 프로젝트와 B 프로젝트가 각각의 가상환경을 사용하게 되면, 서로 다른 버전의 패키지를 설치하더라도 다른 프로젝트에 영향을 주지 않게 되는 거예요.\n\n그래서 우리도 PhysicalAI 프로젝트에서 사용할 가상환경을 하나 만들어 보도록 하겠습니다.\n\n프로젝트 폴더에서 AI 폴더를 만들고 해당 위치로 이동한 뒤 C:\\Python314\\python.exe -m venv .venv를 실행해 주세요. 이미 AI 폴더가 있으면 mkdir은 생략합니다.\n\n자, 이렇게 해서 PhysicalAI 프로젝트 안에 가상환경을 만들었죠?\n\n그런데 가상환경을 만들었다고 해서 앞으로 설치하는 라이브러리가 자동으로 그 안에 들어가는 건 아니에요. pip를 어떤 Python으로 실행하느냐에 따라 패키지가 설치되는 위치가 달라지거든요.\n\n지금 화면을 보시면 전역 Python으로 pip를 실행했을 때는 왼쪽에, 방금 만든 가상환경의 Python으로 실행했을 때는 오른쪽에 패키지가 설치되죠? 지금은 설치 위치를 비교해 보는 예시고, 아직 실제로 패키지를 설치한 건 아니에요.\n\n그래서 앞으로 우리 실습에서는 방금 만든 .venv 안에 있는 Python을 이용해서 필요한 패키지를 설치할 거예요.\n\n설치가 끝나면 같은 Python 실행 파일로 import를 확인합니다. 다른 환경에 설치된 패키지가 자동으로 사용할 수 있게 되는 것은 아니에요. 실제 설치와 import 결과는 PowerShell에서 확인합니다.",phaseNotes:[null,"프로젝트 폴더에서 AI 폴더를 만들고 해당 위치로 이동한 뒤 C:\\Python314\\python.exe -m venv .venv를 실행해 주세요. 이미 AI 폴더가 있으면 mkdir은 생략합니다.","자, 이렇게 해서 PhysicalAI 프로젝트 안에 가상환경을 만들었죠?\n\n그런데 가상환경을 만들었다고 해서 앞으로 설치하는 라이브러리가 자동으로 그 안에 들어가는 건 아니에요. pip를 어떤 Python으로 실행하느냐에 따라 패키지가 설치되는 위치가 달라지거든요.\n\n지금 화면을 보시면 전역 Python으로 pip를 실행했을 때는 왼쪽에, 방금 만든 가상환경의 Python으로 실행했을 때는 오른쪽에 패키지가 설치되죠? 지금은 설치 위치를 비교해 보는 예시고, 아직 실제로 패키지를 설치한 건 아니에요.\n\n그래서 앞으로 우리 실습에서는 방금 만든 .venv 안에 있는 Python을 이용해서 필요한 패키지를 설치할 거예요.","설치가 끝나면 같은 Python 실행 파일로 import를 확인합니다. 다른 환경에 설치된 패키지가 자동으로 사용할 수 있게 되는 것은 아니에요. 실제 설치와 import 결과는 PowerShell에서 확인합니다."]},4:archived,5:{notes:"먼저 Python 패키지 설치 도구인 pip를 업데이트하겠습니다. 그다음 PyTorch를 설치할 거예요. PyTorch는 Tensor 연산과 신경망 모델 제작 및 학습을 위한 라이브러리입니다.\n이번 실습은 CPU에서 실행되는 작은 모델을 만들기 때문에 CPU 전용 패키지 인덱스를 사용합니다. 기존 실습에서 안내한 2.11.0 버전을 기준으로 하고, 학원 PC에서 설치할 때는 실제 패키지 지원 여부를 확인해야 해요.",phaseNotes:[null,'custom 5-2',"먼저 .venv의 Python으로 pip를 업데이트하고 CPU 전용 PyTorch 패키지를 설치합니다. 이전 실습에서 지정한 torch==2.11.0 및 CPU 패키지 인덱스는 전체 코드에서 확인하세요. 실제 설치 환경에서 패키지 지원 여부도 확인합니다.",null]},8:{notes:'custom last slide'}}};
+ const h=editHarness(disk),rows=h.readEdits('step03');assert.deepEqual(rows[3].phaseNotes,[null,setup[1],setup[2],setup[3]]);assert.equal(rows[3].notes,course.slides[3].notes);assert.equal(rows[4].notes,course.slides[4].notes);assert.deepEqual(rows[4].phaseNotes,[null,'custom 5-2',pip[2],null]);assert.deepEqual(rows.retiredLayout4,archived);assert.equal(rows[7].notes,'custom last slide');
+ assert.ok(h.persistEdits('step03',rows));assert.deepEqual(h.buildNotesBackupData().courses['03'][4],archived);assert.deepEqual(disk.step03[4],archived);assert.equal(disk.step03[5].phaseNotes[1],'custom 5-2');
+ const custom=editHarness({step03:{3:{notes:'custom whole',phaseNotes:[null,'custom 4-2','custom 4-3','custom 4-4']}}}).readEdits('step03')[3];assert.equal(custom.notes,'custom whole');assert.deepEqual(custom.phaseNotes,[null,'custom 4-2','custom 4-3','custom 4-4']);
+ const render=new Function('code','info','grid','box','venv',lessonFn('venvSetup')+'\n'+lessonFn('pipInstall')+'\nreturn {venvSetup,pipInstall};')((v)=>v,v=>v,v=>v,(title,html)=>title+html,()=> 'comparison');
+ assert.match(render.venvSetup(course.slides[3],{},1),/mkdir AI/);assert.match(render.venvSetup(course.slides[3],{},2),/python\.exe -m venv \.venv/);assert.doesNotMatch(render.venvSetup(course.slides[3],{},3),/import/);
+ assert.ok(render.pipInstall(course.slides[4],1).includes(course.slides[4].code.split('\n\n')[0]));assert.ok(render.pipInstall(course.slides[4],2).includes(course.slides[4].code.split('\n\n')[1]));
 });
 
 

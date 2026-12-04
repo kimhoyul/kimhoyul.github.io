@@ -408,7 +408,18 @@ try {
     const colors=await receiver.locator(selector+' .demo-track i').evaluateAll(items=>items.map(el=>({state:el.className,color:getComputedStyle(el).backgroundColor,width:getComputedStyle(el).width,height:getComputedStyle(el).height,radius:getComputedStyle(el).borderRadius})));
     assert.deepEqual(colors,[{state:'done',color:'rgb(79, 214, 160)',width:'24px',height:'5px',radius:'6px'},{state:'done',color:'rgb(79, 214, 160)',width:'24px',height:'5px',radius:'6px'},{state:'on',color:'rgb(50, 145, 255)',width:'24px',height:'5px',radius:'6px'},{state:'',color:'rgb(41, 44, 49)',width:'24px',height:'5px',radius:'6px'}]);
   }
-  results.push('STEP 03 installation and venv screens: package destinations synchronize without placeholder labels, shared progress palette on instructor, popup and LAN screens');
+  await teacher.locator('#d-next').click();
+  assert.ok((await teacher.locator('#current .stage').textContent()).includes('.\\.venv\\Scripts\\python.exe'));
+  assert.doesNotMatch(await teacher.locator('#notes').textContent(),/설치가 끝나면 같은 Python 실행 파일로 import/);
+  await teacher.evaluate(()=>nav(4));
+  assert.equal(await teacher.locator('#current .stage h1').innerText(),'pip 업데이트와 PyTorch 설치');
+  for(const receiver of [popup,student])await receiver.waitForFunction(()=>document.querySelector('#studentPreview .stage h1')?.textContent==='pip 업데이트와 PyTorch 설치');
+  await teacher.locator('#d-next').click();
+  assert.match(await teacher.locator('#current .stage').textContent(),/install --upgrade pip/);
+  await teacher.locator('#d-next').click();
+  for(const receiver of [popup,student])await receiver.waitForFunction(()=>document.querySelector('#studentPreview .stage')?.textContent.includes('torch==2.11.0'));
+  assert.match(await teacher.locator('#current .stage').textContent(),/torch==2\.11\.0/);
+  results.push('STEP 03 venv folder creation and direct pip/PyTorch installation sequence, retired scene removed, synchronized progress colors retained');
   // Render every scene with existing lesson logic. This catches missing UI IDs and fitting failures.
   const sceneReport = await teacher.evaluate(() => {
     const report = [];
@@ -430,7 +441,7 @@ try {
     }
     selectCourse('02'); nav(2); return report;
   });
-  assert.equal(sceneReport.length, 69);
+  assert.equal(sceneReport.length, 68);
   await until(popup, () => document.body.classList.contains('student-blackout'));
   assert.equal(await popup.locator('.stage').count(), 0);
   await shot(popup, '08-blackout');
@@ -482,7 +493,7 @@ try {
   await teacher.evaluate(()=>nav(6));
   await popup.waitForFunction(()=>!document.body.classList.contains('student-blackout'));
   assert.ok((await teacher.locator('#notes').textContent()).includes('Inference Test PASS'));
-  results.push('69/69 scenes render; STEP 02 final Runtime verification, STEP 05 inference blackout and completed source');
+  results.push('68/68 scenes render; STEP 02 final Runtime verification, STEP 05 inference blackout and completed source');
   await teacher.locator('#end').click();
   await until(teacher, () => !!document.querySelector('#start'));
   assert.equal(popup.isClosed(), true);
