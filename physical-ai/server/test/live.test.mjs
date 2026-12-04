@@ -80,8 +80,8 @@ test('live update, late join, notes removal, clickable URLs, and end notificatio
 test('unsafe links and private fields are excluded at the server boundary', () => {
   assert.throws(() => normalizePacket({...sample,links:[{url:'javascript:alert(1)'}]}));
   assert.throws(() => normalizePacket({...sample,links:[{url:'https://user:pass@example.com'}]}));
-  const packet = normalizePacket({...sample,state:JSON.parse('{"demo":{"phase":1,"notes":"secret","__proto__":{"polluted":true}}}')});
-  assert.equal(packet.state.demo.notes,undefined); assert.equal(Object.hasOwn(packet.state.demo,'__proto__'),false);
+  const packet = normalizePacket({...sample,state:JSON.parse('{"demo":{"phase":1,"notes":"secret","noteReferences":[{"image":"private"}],"__proto__":{"polluted":true}}}')});
+  assert.equal(packet.state.demo.notes,undefined); assert.equal(packet.state.demo.noteReferences,undefined); assert.equal(Object.hasOwn(packet.state.demo,'__proto__'),false);
   assert.equal({}.polluted,undefined);
 });
 test('teacher replacement revokes old tokens and stops the old scene', async t => {

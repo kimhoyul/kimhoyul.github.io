@@ -36,13 +36,29 @@ export function safeEqual(a, b) {
     timingSafeEqual(Buffer.from(a), Buffer.from(b));
 }
 export const allowedStorageKey = key => /^physicalai-lecture-step0[1-6]-v1$/.test(key) || key === 'physicalai-narration-view-v1';
+
+function validateStoredReferences(value) {
+  if (!Array.isArray(value)||value.length>24||JSON.stringify(value).length>340000) throw Error('참고자료 저장 용량 또는 형식 오류');
+  const ids=new Set();
+  for(const r of value){
+    if(!r||typeof r!=='object'||typeof r.id!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(r.id)||ids.has(r.id)||!Number.isInteger(r.phase)||r.phase<0||r.phase>=200||!Number.isInteger(r.start)||r.start<0||r.start>1000000||typeof r.quote!=='string'||!r.quote.trim()||r.quote.length>16000||typeof r.title!=='string'||r.title.length>120||typeof r.image!=='string'||r.image.length>200000) throw Error('참고자료 저장 형식 오류');
+    ids.add(r.id);
+    if(!r.image)continue;
+    const match=/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(r.image);
+    if(!match||match[2].length%4!==0) throw Error('참고자료 이미지 형식 오류');
+    const bytes=Buffer.from(match[2].slice(0,24),'base64');
+    const valid=match[1]==='png'?bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])):match[1]==='jpeg'?bytes.subarray(0,3).equals(Buffer.from([255,216,255])):bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WEBP';
+    if(!valid)throw Error('참고자료 이미지 형식 오류');
+  }
+}
+
 export function validateStorage(storage) {
   if (!storage || typeof storage !== 'object' || Array.isArray(storage)) throw Error('저장 형식 오류');
   const entries = Object.entries(storage);
   if (entries.some(([key, value]) => !allowedStorageKey(key) || typeof value !== 'string' || value.length > 400000)) throw Error('저장 범위 오류');
   for (const [key, value] of entries) {
     if (key === 'physicalai-narration-view-v1') { if (!['all', 'current', 'next'].includes(value)) throw Error('설정 오류'); }
-    else { const data = JSON.parse(value); if (!data || typeof data !== 'object' || Array.isArray(data)) throw Error('편집 데이터 오류'); }
+    else { const data = JSON.parse(value); if (!data || typeof data !== 'object' || Array.isArray(data)) throw Error('편집 데이터 오류'); for(const row of Object.values(data)){if(row&&typeof row==='object'&&Object.hasOwn(row,'noteReferences'))validateStoredReferences(row.noteReferences)} }
   }
   if (Buffer.byteLength(JSON.stringify({ storage })) > 4 * 1024 * 1024) throw Error('대본 및 참고자료 저장 용량 초과');
   return Object.fromEntries(entries);

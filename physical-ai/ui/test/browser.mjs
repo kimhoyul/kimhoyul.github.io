@@ -164,6 +164,43 @@ try {
   const migratedCpp = await teacher.evaluate(() => JSON.parse(localStorage.getItem(storageFor('01')))['16'].phaseNotes);
   assert.deepEqual(migratedCpp, [...Array.from({length:6},(_,i)=>'old-cpp-'+i),null,...Array.from({length:16},(_,i)=>'old-cpp-'+(i+6))]);
   results.push('New ONNX phase synchronized to student popup; six-phase JSON backup mapped by original phase');
+
+  // Import a reference backup on the exact Model/ModelInstance narration.
+  await teacher.evaluate(()=>nav(7));
+  for(let i=0;i<11;i++)await teacher.locator('#d-next').click();
+  const attached=await teacher.evaluate(()=>defaultNoteReferences('01',7)[0]);
+  attached.image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFElEQVR4nGM0mvifAQaYGJAAbg4AWBsBypcTCsAAAAAASUVORK5CYII=';
+  await teacher.locator('#editNotesBtn').click();
+  teacher.once('dialog',dialog=>dialog.accept());
+  const linkedBackup={format:'physicalai-lecture-notes',version:2,courses:{'01':{'16':{phaseNotes:Array(23).fill(null),noteReferences:[attached]}}}};
+  await teacher.locator('#notesBackupFile').setInputFiles({name:'linked-reference.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(linkedBackup))});
+  await teacher.locator('#notes [data-note-reference="nne-model-instances"]').click();
+  await teacher.locator('#noteReferenceDialog[open]').waitFor();
+  await teacher.waitForFunction(()=>document.querySelector('#noteReferenceImage').naturalWidth===4);
+  assert.equal(await teacher.locator('#noteReferenceText').textContent(),attached.quote);
+  assert.equal(await popup.locator('#noteReferenceDialog[open]').count(),0);
+  await teacher.keyboard.press('Escape');
+  await teacher.locator('#noteReferenceDialog[open]').waitFor({state:'detached'});
+  await teacher.locator('#editNotesBtn').click();
+  // Selecting the same quote again replaces, rather than duplicates, its reference.
+  await teacher.locator('#phaseEditSelect').selectOption('11');
+  await teacher.locator('#notesDraft').evaluate((el,quote)=>{const at=el.value.indexOf(quote);el.setSelectionRange(at,at+quote.length)},attached.quote);
+  const replaceChooserPromise=teacher.waitForEvent('filechooser');await teacher.locator('#noteRefAdd').click();const replaceChooser=await replaceChooserPromise;await replaceChooser.setFiles({name:'replacement.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFElEQVR4nGM0mvifAQaYGJAAbg4AWBsBypcTCsAAAAAASUVORK5CYII=','base64')});
+  await teacher.locator('#noteRefEditorList [data-ref-row="nne-model-instances"]').waitFor();
+  await until(teacher,()=>document.querySelector('#toast')?.textContent?.includes('이미지를 연결했습니다')||document.body.textContent.includes('이미지를 연결했습니다.'));
+  assert.equal(await teacher.locator('#noteRefEditorList [data-ref-row]').count(),1);
+  teacher.once('dialog',dialog=>dialog.accept());
+  await teacher.locator('#noteRefEditorList [data-ref-action="delete"]').click();
+  assert.equal(await teacher.locator('#noteRefEditorList [data-ref-row]').count(),0);
+  await teacher.locator('#saveNotes').click();
+  assert.equal(await teacher.locator('#notes [data-note-reference="nne-model-instances"]').count(),0);
+  // Restore the private attachment and keep the original scene notes.
+  await teacher.locator('#editNotesBtn').click();
+  teacher.once('dialog',dialog=>dialog.accept());
+  await teacher.locator('#notesBackupFile').setInputFiles({name:'linked-reference.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(linkedBackup))});
+  await teacher.locator('#notes [data-note-reference="nne-model-instances"]').waitFor();
+  results.push('Exact 8-12 reference backup import, image viewer, replacement without duplicate, delete and restore');
+
   await writeFile(join(output, 'step01-illustrations.json'), JSON.stringify(step01Report, null, 2));
   results.push('STEP 01: 12 pages, ' + step01Report.length + ' phases; no white SVG backing plates or non-data white rectangles; crisp 16×16 feature grids');
   await teacher.evaluate(() => { selectCourse('01'); nav(0); });
@@ -173,7 +210,7 @@ try {
   await teacher.locator('#editNotesBtn').click();
   await teacher.locator('#notesDraft').fill('Liquid Glass persistence test — 단계별 대본');
   await teacher.locator('#notesDraft').evaluate(el=>el.setSelectionRange(0,24));
-  const chooserPromise=teacher.waitForEvent('filechooser');await teacher.locator('#noteRefAdd').click();const chooser=await chooserPromise;await chooser.setFiles({name:'reference.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X4GkAAAAASUVORK5CYII=','base64')});
+  const chooserPromise=teacher.waitForEvent('filechooser');await teacher.locator('#noteRefAdd').click();const chooser=await chooserPromise;await chooser.setFiles({name:'reference.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFElEQVR4nGM0mvifAQaYGJAAbg4AWBsBypcTCsAAAAAASUVORK5CYII=','base64')});
   await teacher.locator('#noteRefEditorList [data-ref-row]').waitFor();
   assert.ok((await teacher.locator('#noteRefEditorList').textContent()).includes('이미지 연결됨'));
   await checkDark(teacher, '.notes-dialog', darkSurface, lightInk);
@@ -183,7 +220,7 @@ try {
   await teacher.locator('#notes [data-note-reference]').click();
   await teacher.locator('#noteReferenceDialog[open]').waitFor();
   assert.equal(await teacher.locator('#noteReferenceText').textContent(),'Liquid Glass persistence');
-  await teacher.waitForFunction(()=>document.querySelector('#noteReferenceImage').naturalWidth===1);
+  await teacher.waitForFunction(()=>document.querySelector('#noteReferenceImage').naturalWidth===4);
   assert.equal(await popup.locator('#noteReferenceDialog[open]').count(),0);
   assert.ok(await teacher.evaluate(()=>!JSON.stringify(studentPayload()).includes('noteReferences')&&!JSON.stringify(studentPayload()).includes('data:image/png;base64')));
   await teacher.locator('#noteReferenceZoom').click();assert.ok(await teacher.locator('#noteReferenceImageScroll').evaluate(el=>el.classList.contains('zoom')));
@@ -297,7 +334,7 @@ try {
   await teacher.reload();
   await login(teacher);
   await until(teacher, () => document.querySelector('#homeNotesText').textContent.includes('Liquid Glass persistence test'));
-  await teacher.locator('#homeNotesText [data-note-reference]').click();await teacher.waitForFunction(()=>document.querySelector('#noteReferenceImage').naturalWidth===1);await teacher.locator('#closeNoteReference').click();
+  await teacher.locator('#homeNotesText [data-note-reference]').click();await teacher.waitForFunction(()=>document.querySelector('#noteReferenceImage').naturalWidth===4);await teacher.locator('#closeNoteReference').click();
   results.push('Teacher reference image and quote restored from Portable data after reload');
   results.push('Lightweight mode persisted; Portable data restored after reload');
   await teacher.setViewportSize({ width: 390, height: 844 });
