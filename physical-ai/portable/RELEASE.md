@@ -1,4 +1,6 @@
-Lecture Studio Portable **0.15.3 · Liquid Glass**
+Lecture Studio Portable **0.15.4 · Liquid Glass**
+
+STEP 03의 기존 2페이지 ‘Python과 Unreal의 역할’을 제거하고, 1페이지에서 바로 Python 3.14 설치 실습으로 이어지도록 대본을 수정했습니다. Python 설치는 새 2페이지, 버전 확인은 3페이지, 가상환경 생성은 4페이지가 됩니다. 설치 경로 C:\Python314와 실습 명령어, 나머지 장면 및 차시는 그대로 유지합니다. 삭제된 페이지의 수정 대본과 참고 이미지는 기존 data 및 JSON 백업에 보존하고, 강사 1페이지에서 보존 대본을 참고할 수 있습니다. 기존 저장 ID 유지 및 알려진 이전 기본 대본만 갱신합니다. 총 6개 차시·69개 장면입니다.
 
 STEP 03에 Python 3.14 설치 실습을 추가했습니다. Python과 Unreal의 역할을 설명한 뒤 공식 Python 3.14.10 Windows 64비트 설치 프로그램 다운로드, Customize installation, pip 확인, Advanced Options에서 C:\Python314 경로 지정, 설치 완료까지 5단계로 진행합니다. 기존 설치를 전제로 한 대본을 수정하고 버전 확인·가상환경 생성·전체 실습 명령어와 시연의 설치 경로를 C:\Python314로 통일했습니다. 기존 Python 3.14 및 torch 2.11.0 CPU 설정과 다른 차시는 유지합니다. STEP 03의 기존 장면 저장 ID와 별도로 편집한 대본 및 참고자료를 유지하고, 알려진 이전 기본 대본만 갱신합니다. 총 6개 차시·70개 장면입니다. Python 설치와 실제 패키지 설치는 수강생 PC에서 실행해야 하며 Portable 자체가 Python을 설치하는 것은 아닙니다.
 

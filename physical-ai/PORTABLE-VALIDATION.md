@@ -1,3 +1,7 @@
+# Lecture Studio Portable 0.15.4 — Remove redundant STEP 03 scene
+
+Removed the former STEP 03 page 2 (Python/Unreal roles). Page 1 leads directly to the five-phase Python installation, now page 2. All remaining scene IDs and code files retain their previous values. Retired source ID 1 is archived in teacher data and backups. Tests cover both previous default introduction versions, custom note/reference preservation, and shifted installation/version/venv scenes. Total 69 scenes.
+
 # Lecture Studio Portable 0.15.3 — Python installation in STEP 03
 
 One five-phase Python 3.14 installation scene before version confirmation. C:\Python314 is the base interpreter location in all STEP 03 default commands, visuals and narration. Existing STEP 03 stable scene IDs remain unchanged and source ID 9 is new. Tests cover the new installation sequence, 70 scenes, preserved user notes and reference records, exact old-default refresh, and unchanged other courses. The application's Windows build and browser tests do not install Python packages or validate Unreal execution on student machines.

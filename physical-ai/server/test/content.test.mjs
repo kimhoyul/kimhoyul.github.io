@@ -16,14 +16,14 @@ const editHarness=(disk)=>{
   return new Function('COURSES','disk','const isStudent=false,sessionEdits=new Map(),storageFor=step=>"step"+step,storeKey="step01";const localStorage={setItem:(key,v)=>{disk[key]=JSON.parse(v)}};const window={};const storedEditObject=key=>JSON.parse(JSON.stringify(disk[key]||{}));\n'+lessonIds()+'\n'+funcs.map(lessonFn).join('\n')+'\nreturn {readEdits,persistEdits,splitLegacyPractice,upgradeSplitBackup,buildNotesBackupData,backupRowFromValue};')(lessonData(),disk);
 };
 
-test('all six courses, 70 scenes and embedded images retain the split curriculum snapshot', () => {
+test('all six courses, 69 scenes and embedded images retain the split curriculum snapshot', () => {
   const courses = /const COURSES = (.*);/.exec(page)[1], images = /const IMAGES = (.*);/.exec(page)[1];
   const hash = text => createHash('sha256').update(text).digest('hex');
-  assert.equal(hash(courses), 'f1acabe350cf212d2c5323d5dae0b1b823e17eb1f98e5285c29f314944f7d973');
+  assert.equal(hash(courses), 'ecbf0160972ed7dddeedff55d543ef1102b156c88bc817b4df789b9a2786345c');
   assert.equal(hash(images), '5cd53f7a8a1fe05bbd63224ce62c403ff72814f80742d569bdfcc5606320432c');
   const data = JSON.parse(courses);
   assert.equal(data.length, 6);
-  assert.equal(data.reduce((sum, row) => sum + row.slides.length, 0), 70);
+  assert.equal(data.reduce((sum, row) => sum + row.slides.length, 0), 69);
   const setup = data[0].slides[6];
   assert.equal(setup.phases.length, 7);
   assert.deepEqual(setup.phases[1], onnxPhase);
@@ -69,7 +69,7 @@ test('lecture rendering has no external script, font, stylesheet or image depend
 test('local presentation opens a normal popup directly and does not require app mode', () => {
   assert.equal(/--app=|studentAppModal|showStudentAppDialog|BroadcastChannel\('physicalai-student-app-v1'\)/.test(page), false);
   const fn = name => page.split('\n').find(line => line.startsWith('function ' + name + '('));
-  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=8,STUDENT_VERSION='0.15.3',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.15.3#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
+  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=8,STUDENT_VERSION='0.15.4',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.15.4#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
   assert.equal(check(), true);
 });
 
@@ -426,29 +426,33 @@ test('STEP 02 narration connects purpose, interface selection and runtime-only p
 test('STEP 03 installs Python to C drive before version and venv setup, preserving existing stable note IDs',()=>{
   const course=lessonData()[2], source=new Function(lessonIds()+'\nreturn i=>sourceSceneIndex("03",i);')();
   const root="C:\\Python314", oldRoot="C:\\Dev\\Python314";
-  assert.equal(course.slides.length,10);
-  assert.deepEqual(Array.from({length:10},(_,i)=>source(i)),[0,1,9,2,3,4,5,6,7,8]);
-  assert.equal(course.slides[2].title,'Python 3.14 설치');
-  assert.equal(course.slides[2].rows.length,5);
+  assert.equal(course.slides.length,9);
+  assert.deepEqual(Array.from({length:9},(_,i)=>source(i)),[0,9,2,3,4,5,6,7,8]);
+  assert.equal(course.slides[1].title,'Python 3.14 설치');
+  assert.equal(course.slides[1].rows.length,5);
   const phase=JSON.parse(page.split(/\r?\n/).find(l=>l.startsWith(" '03-10':")).trimEnd().slice(" '03-10':".length,-1));
   assert.equal(phase.length,5);
-  assert.equal(course.slides[2].notes,phase.join('\n\n'));
+  assert.equal(course.slides[1].notes,phase.join('\n\n'));
   assert.match(phase[0],/Windows installer \(64-bit\)/);assert.match(phase[1],/Customize installation/);assert.match(phase[2],/pip/);
   assert.ok(phase[3].includes(root));assert.match(phase[4],/Setup was successful/);
-  assert.equal(course.slides[3].code,root+'\\python.exe --version');
-  assert.ok(course.slides[4].code.includes(root+'\\python.exe -m venv .venv'));
+  assert.equal(course.slides[2].code,root+'\\python.exe --version');
+  assert.ok(course.slides[3].code.includes(root+'\\python.exe -m venv .venv'));
   assert.ok(course.codeFiles[0].text.includes(root+'\\python.exe --version'));assert.ok(course.codeFiles[0].text.includes(root+'\\python.exe -m venv .venv'));
   assert.ok(!JSON.stringify(course).includes(JSON.stringify(oldRoot).slice(1,-1)));
   assert.ok(lessonFn('venv').includes(JSON.stringify(root).slice(1,-1)));
   const image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFElEQVR4nGM0mvifAQaYGJAAbg4AWBsBypcTCsAAAAAASUVORK5CYII=';
   const ref={id:'step03-ref',phase:0,quote:'custom',start:0,title:'custom',image};
   const disk={step03:{0:{notes:"앞에서 언리얼에서 CPU Runtime을 가져오는 데 성공했다면 이제 실행할 모델이 필요하겠죠? AI 모델은 Python과 PyTorch를 사용해서 제작하고 ONNX라는 형식으로 저장할 거예요.\n이번에는 이미 설치해 둔 C:\\Dev\\Python314를 사용하겠습니다. 처음 안내했던 Python 3.11용 패키지 버전이 아니라 Python 3.14 환경에 맞춰 설치한 실습 구성을 기준으로 할게요.",phaseNotes:["언리얼에서 CPU Runtime을 준비했다면 이제 실행할 모델이 필요하겠죠? 이미 설치한 C:\\Dev\\Python314의 Python 3.14 환경을 사용하겠습니다.","Python과 PyTorch를 이용해 모델을 만들고 학습할 거예요. 이번에는 CPU용 작은 테스트 모델부터 제작하고 ONNX 형식으로 저장합니다."]},2:{notes:'custom version note',noteReferences:[ref]},3:{phaseNotes:["왼쪽은 기존에 설치된 C:\\Dev\\Python314입니다. 모든 프로젝트에서 같은 공간에 패키지를 설치하면 의존성이 충돌할 수 있겠죠?","프로젝트 폴더에서 AI 폴더를 만들고 해당 위치로 이동한 뒤 C:\\Dev\\Python314\\python.exe -m venv .venv를 실행해 주세요. 이미 AI 폴더가 있으면 mkdir은 생략합니다.",null,null]},8:{notes:'custom last slide'}}};
+  const archived={notes:'custom removed page',phaseNotes:['role intro',null,'role outro'],noteReferences:[ref]};disk.step03[1]=archived;
   const h=editHarness(disk),rows=h.readEdits('step03');
-  assert.equal(rows[0].notes,course.slides[0].notes);assert.deepEqual(rows[0].phaseNotes,["앞에서 언리얼에서 CPU Runtime을 가져오는 데 성공했죠? 그러면 이제 이 Runtime에서 실행할 AI 모델이 필요하겠죠? 이번 차시에는 AI 모델을 제작할 수 있도록 Python을 설치하고 개발 환경을 준비해 보도록 하겠습니다.","Python과 PyTorch를 이용해서 CPU용 테스트 모델을 만들고 ONNX 형식으로 저장할 거예요. 그러기 위해 Python 3.14부터 설치할 건데, 먼저 Python에서 모델을 제작하고 언리얼에서 실행하는 방식이 어떻게 연결되는지 알아볼게요."]);
-  assert.equal(rows[2],undefined);assert.equal(rows[3].notes,'custom version note');assert.deepEqual(rows[3].noteReferences,[ref]);
-  assert.equal(rows[4].phaseNotes[0],"왼쪽은 앞에서 설치한 C:\\Python314입니다. 모든 프로젝트에서 같은 공간에 패키지를 설치하면 의존성이 충돌할 수 있겠죠?");assert.ok(rows[4].phaseNotes[1].includes(root));
-  assert.equal(rows[9].notes,'custom last slide');
-  rows[2]={phaseNotes:['custom installation',null,null,null,null]};assert.ok(h.persistEdits('step03',rows));
+  assert.equal(rows[0].notes,course.slides[0].notes);assert.deepEqual(rows[0].phaseNotes,["앞에서 언리얼에서 CPU Runtime을 가져오는 데 성공했죠? 그러면 이제 이 Runtime에서 실행할 AI 모델이 필요하겠죠? 이번 차시에는 AI 모델을 제작할 수 있도록 Python을 설치하고 개발 환경을 준비해 보도록 하겠습니다.","Python과 PyTorch를 이용해서 CPU용 테스트 모델을 만들고 ONNX 형식으로 저장할 거예요. 그러기 위해 먼저 Python 3.14부터 설치해 보도록 하겠습니다."]);
+  assert.equal(rows[1],undefined);assert.deepEqual(rows.retiredLayout1,archived);assert.equal(rows[2].notes,'custom version note');assert.deepEqual(rows[2].noteReferences,[ref]);
+  assert.equal(rows[3].phaseNotes[0],"왼쪽은 앞에서 설치한 C:\\Python314입니다. 모든 프로젝트에서 같은 공간에 패키지를 설치하면 의존성이 충돌할 수 있겠죠?");assert.ok(rows[3].phaseNotes[1].includes(root));
+  assert.equal(rows[8].notes,'custom last slide');
+  rows[1]={phaseNotes:['custom installation',null,null,null,null]};assert.ok(h.persistEdits('step03',rows));
   assert.equal(disk.step03[9].phaseNotes[0],'custom installation');assert.equal(disk.step03[2].notes,'custom version note');
-  const backup=h.buildNotesBackupData();assert.equal(backup.courses['03'][9].phaseNotes[0],'custom installation');assert.equal(backup.courses['03'][8].notes,'custom last slide');assert.deepEqual(backup.courses['03'][2].noteReferences,[ref]);
+  const backup=h.buildNotesBackupData();assert.equal(backup.courses['03'][9].phaseNotes[0],'custom installation');assert.equal(backup.courses['03'][8].notes,'custom last slide');assert.deepEqual(backup.courses['03'][2].noteReferences,[ref]);assert.deepEqual(backup.courses['03'][1],archived);assert.deepEqual(disk.step03[1],archived);
+  const current=editHarness({step03:{0:{notes:"앞에서 언리얼에서 CPU Runtime을 가져오는 데 성공했죠? 그러면 이제 이 Runtime에서 실행할 AI 모델이 필요하겠죠? 이번 차시에는 AI 모델을 제작할 수 있도록 Python을 설치하고 개발 환경을 준비해 보도록 하겠습니다.\n\nPython과 PyTorch를 이용해서 CPU용 테스트 모델을 만들고 ONNX 형식으로 저장할 거예요. 그러기 위해 Python 3.14부터 설치할 건데, 먼저 Python에서 모델을 제작하고 언리얼에서 실행하는 방식이 어떻게 연결되는지 알아볼게요.",phaseNotes:["앞에서 언리얼에서 CPU Runtime을 가져오는 데 성공했죠? 그러면 이제 이 Runtime에서 실행할 AI 모델이 필요하겠죠? 이번 차시에는 AI 모델을 제작할 수 있도록 Python을 설치하고 개발 환경을 준비해 보도록 하겠습니다.","Python과 PyTorch를 이용해서 CPU용 테스트 모델을 만들고 ONNX 형식으로 저장할 거예요. 그러기 위해 Python 3.14부터 설치할 건데, 먼저 Python에서 모델을 제작하고 언리얼에서 실행하는 방식이 어떻게 연결되는지 알아볼게요."]}}}).readEdits('step03');assert.equal(current[0].notes,course.slides[0].notes);assert.deepEqual(current[0].phaseNotes,["앞에서 언리얼에서 CPU Runtime을 가져오는 데 성공했죠? 그러면 이제 이 Runtime에서 실행할 AI 모델이 필요하겠죠? 이번 차시에는 AI 모델을 제작할 수 있도록 Python을 설치하고 개발 환경을 준비해 보도록 하겠습니다.","Python과 PyTorch를 이용해서 CPU용 테스트 모델을 만들고 ONNX 형식으로 저장할 거예요. 그러기 위해 먼저 Python 3.14부터 설치해 보도록 하겠습니다."]);
+  assert.ok(!course.slides.some(s=>s.title==='Python과 Unreal의 역할'));
+  assert.equal(course.slides[0].notes,"앞에서 언리얼에서 CPU Runtime을 가져오는 데 성공했죠? 그러면 이제 이 Runtime에서 실행할 AI 모델이 필요하겠죠? 이번 차시에는 AI 모델을 제작할 수 있도록 Python을 설치하고 개발 환경을 준비해 보도록 하겠습니다.\n\nPython과 PyTorch를 이용해서 CPU용 테스트 모델을 만들고 ONNX 형식으로 저장할 거예요. 그러기 위해 먼저 Python 3.14부터 설치해 보도록 하겠습니다.");
 });
