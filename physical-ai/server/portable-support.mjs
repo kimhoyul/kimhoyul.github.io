@@ -3,8 +3,9 @@ import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
 import { join } from 'node:path';
 import { timingSafeEqual } from 'node:crypto';
 import { hashPassword, validHash } from './password.mjs';
+import { createNotesSync } from './notes-sync.mjs';
 
-export const VERSION = '0.15.5';
+export const VERSION = '0.15.6';
 export const isLoopback = ip => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip);
 const ipv4 = ip => ip?.replace(/^::ffff:/, '');
 const number = ip => ip.split('.').reduce((n, part) => (n * 256 + Number(part)) >>> 0, 0);
@@ -63,7 +64,7 @@ export function validateStorage(storage) {
   if (Buffer.byteLength(JSON.stringify({ storage })) > 4 * 1024 * 1024) throw Error('대본 및 참고자료 저장 용량 초과');
   return Object.fromEntries(entries);
 }
-export async function createPortableStore(dataDir) {
+export async function createPortableStore(dataDir, options = {}) {
   await mkdir(dataDir, { recursive: true, mode: 0o700 });
   async function read(name, fallback) {
     try { return JSON.parse(await readFile(join(dataDir, name), 'utf8')); }
@@ -77,8 +78,9 @@ export async function createPortableStore(dataDir) {
     await writeFile(temp, JSON.stringify(value, null, 2), { mode: 0o600 });
     await rename(temp, file);
   }
+  const notesSync = await createNotesSync(dataDir, () => storage, options.notesSync);
   const store = {
-    credentials,
+    credentials, notesSync,
     async setup(id, password) {
       if (store.credentials || setupBusy) throw Object.assign(Error('이미 계정이 생성되어 있습니다.'), { status: 409 });
       if (typeof id !== 'string' || !id.trim() || id.length > 100 || /[\p{Cc}\p{Cf}]/u.test(id)) throw Error('아이디는 1~100자로 입력하세요.');
@@ -94,7 +96,7 @@ export async function createPortableStore(dataDir) {
     async saveStorage(value) {
       const next = validateStorage(value);
       const task = writes.catch(() => {}).then(async () => { await atomic('teacher-data.json', next); storage = next; });
-      writes = task; await task;
+      writes = task; await task; notesSync.schedule();
     }
   };
   return store;

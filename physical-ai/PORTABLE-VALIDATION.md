@@ -1,3 +1,7 @@
+# Lecture Studio Portable 0.15.6 — Author notes and opt-in private GitHub synchronization
+
+All 17 non-null authored phase texts checked against the uploaded backup SHA256 digests; six changes, eleven already identical. Existing 69 scenes, code files and visual data are unchanged. Existing local edits and private reference images remain in data; no uploaded image bytes committed to the public repository. GitHub synchronization is disabled by default and uses a local authenticated teacher-only API, fixed GitHub HTTPS endpoint, private repository validation, Windows DPAPI, optimistic file SHA, retry, and durable local save first. Tests use a mock GitHub endpoint, and actual Windows DPAPI round-trip; no user GitHub credentials or remote private repository have been configured.
+
 # Lecture Studio Portable 0.15.5 — Clickable Python download resource
 
 The STEP 03 installation table and selected-stage detail render the fixed official Python release URL as an escaped, allowlisted anchor with target=_blank and rel=noopener noreferrer. Base mode retains the link. Browser tests exercise both link locations on the local popup and LAN student page with an explicitly stubbed destination, assert no opener and no navigation of the lecture page, then continue synchronization. No external network dependency is introduced; actual access to python.org requires internet. All 69 scene data and embedded images remain byte-identical.

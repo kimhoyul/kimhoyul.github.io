@@ -188,8 +188,18 @@ export function createLectureServer(config = {}) {
       const session = sessionFor(request);
       if (!session) { reply(401, { error: '다시 접속해 주세요.' }); return; }
       if (portable && session.role === 'teacher' && !access.teacherLocal) { reply(403, { error: '강사 제어는 localhost에서만 가능합니다.' }); return; }
-      if (portable && ['/teacher-data', '/students'].includes(route)) {
+      if (portable && ['/teacher-data', '/students', '/teacher-notes-sync'].includes(route)) {
         if (session.role !== 'teacher') { reply(403, { error: '강사만 확인할 수 있습니다.' }); return; }
+        if (route === '/teacher-notes-sync' && request.method === 'GET') { reply(200, portable.store.notesSync.status()); return; }
+        if (route === '/teacher-notes-sync' && request.method === 'POST') {
+          const body=await readJson(request,8192);
+          if (!sessions.has(session.token) || sessions.get(session.token).expiresAt <= now()) { reply(401,{error:'다시 로그인하세요.'});return; }
+          const sync=portable.store.notesSync;
+          if(body?.action==='configure'){reply(200,await sync.configure(body.repo,body.token));return;}
+          if(body?.action==='disable'){reply(200,await sync.disable());return;}
+          if(body?.action==='sync'){sync.schedule(true);reply(200,sync.status());return;}
+          reply(400,{error:'동기화 설정 요청을 확인하세요.'});return;
+        }
         if (route === '/students' && request.method === 'GET') { reply(200, { students: roster() }); return; }
         if (route === '/teacher-data' && request.method === 'GET') { reply(200, { storage: portable.store.readStorage() }); return; }
         if (route === '/teacher-data' && request.method === 'POST') {
@@ -233,7 +243,7 @@ export function createLectureServer(config = {}) {
   const timer = setInterval(() => { sweep(); for (const response of streams.keys()) response.write(': heartbeat\n\n'); }, 10000);
   timer.unref();
   return { server, get configured() { return isConfigured(); }, close: async () => {
-    clearInterval(timer); for (const response of streams.keys()) response.end();
+    clearInterval(timer); portable?.store.notesSync?.close(); for (const response of streams.keys()) response.end();
     server.closeAllConnections(); await new Promise(resolve => server.close(resolve));
   } };
 }

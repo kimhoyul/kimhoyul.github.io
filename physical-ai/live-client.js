@@ -73,7 +73,7 @@
     saveTimer = setTimeout(() => {
       const token = teacherToken, storage = collectStorage();
       saveChain = saveChain.catch(() => {}).then(() => request('/teacher-data', { storage }, token))
-        .then(() => { if (generation === saveGeneration) { savePending = false; portableNotice('휴대형 data 저장됨'); } })
+        .then(() => { if (generation === saveGeneration) { savePending = false; portableNotice('휴대형 data 저장됨'); void refreshSyncStatus(); } })
         .catch(() => { savePending = true; portableNotice('data 저장 실패 · 브라우저에 보관됨 · 다시 저장하세요'); });
     }, 250);
   };
@@ -233,6 +233,46 @@
     try{liveInk=normalizeInkSnapshot(ink,packet.inkEpoch,scene)}catch{return false}
     queuePublish();return true
   };
+
+  let syncDialog, syncState;
+  function showSyncState(value) {
+    syncState=value;
+    const status=$('notesSyncStatus');
+    if(status)status.textContent=value.message+(value.lastSyncedAt?' · '+new Date(value.lastSyncedAt).toLocaleString('ko-KR'):'');
+    const btn=$('notesSyncButton');if(btn)btn.textContent='GitHub 동기화 · '+({disabled:'꺼짐',pending:'대기',syncing:'저장 중',synced:'완료',conflict:'충돌',error:'확인 필요'}[value.phase]||'설정');
+    if(syncDialog?.open){$('notesSyncNow').disabled=!value.enabled;$('notesSyncDisable').disabled=!value.enabled;}
+  }
+  async function refreshSyncStatus() {
+    if(!config.portable||!teacherToken||isStudent)return;
+    try{const token=teacherToken,value=await request('/teacher-notes-sync',undefined,token);if(token===teacherToken)showSyncState(value);}catch{}
+  }
+  function openNotesSync() {
+    if(!config.portable||!teacherToken||isStudent)return;
+    if(!syncDialog){
+      syncDialog=document.createElement('dialog');syncDialog.id='notesSyncDialog';
+      syncDialog.style.cssText='width:min(540px,92vw);max-height:85vh;overflow:auto;padding:24px;border:1px solid var(--ring);border-radius:14px;background:var(--surface);color:var(--foreground)';
+      syncDialog.innerHTML='<form id="notesSyncForm"><h2>GitHub 대본 동기화</h2><p>대본 저장 시 로컬 data에 먼저 저장하고 비공개 저장소에 자동 커밋합니다. 참고 이미지는 공개 저장소에 올리지 않습니다.</p><p><a href="https://github.com/new" target="_blank" rel="noopener noreferrer">비공개 저장소 만들기</a> (Private · README로 초기화) · <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Fine-grained 토큰 생성</a> (해당 저장소만 · Contents 읽기/쓰기)</p><label for="notesSyncRepo">비공개 저장소 (owner/repository)</label><input id="notesSyncRepo" type="text" autocomplete="off" placeholder="kimhoyul/lecture-studio-notes" required style="width:100%;margin:6px 0 14px"><label for="notesSyncToken">Fine-grained PAT (최초 연결/변경 시)</label><input id="notesSyncToken" type="password" autocomplete="off" required style="width:100%;margin:6px 0 14px"><p style="font-size:13px">토큰은 Windows 사용자 계정으로 암호화하여 data에 보관합니다. 다른 PC의 원격 수정은 자동 덮어쓰지 않습니다.</p><p id="notesSyncStatus" aria-live="polite" style="white-space:pre-wrap"></p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="primary" id="notesSyncConnect" type="submit">연결 및 자동 동기화</button><button id="notesSyncNow" type="button" disabled>지금 동기화</button><button id="notesSyncDisable" type="button" disabled>연결 해제</button><button id="notesSyncClose" type="button">닫기</button></div></form>';
+      document.body.appendChild(syncDialog);
+      syncDialog.addEventListener('close',()=>{$('notesSyncToken').value=''});
+      syncDialog.addEventListener('keydown',e=>e.stopPropagation());
+      $('notesSyncClose').onclick=()=>syncDialog.close();
+      async function act(action,extra={}){
+        const msg=$('notesSyncStatus'),button=$('notesSyncConnect');button.disabled=true;
+        try{const token=teacherToken,value=await request('/teacher-notes-sync',{action,...extra},token);if(token===teacherToken)showSyncState(value)}
+        catch(error){msg.textContent=error.message}
+        finally{button.disabled=false;$('notesSyncToken').value=''}
+      }
+      $('notesSyncForm').onsubmit=e=>{e.preventDefault();const token=$('notesSyncToken').value.trim(),repo=$('notesSyncRepo').value.trim();$('notesSyncToken').value='';void act('configure',{repo,token})};
+      $('notesSyncNow').onclick=()=>void act('sync');
+      $('notesSyncDisable').onclick=()=>{if(confirm('GitHub 자동 동기화를 끄고 저장된 인증 정보를 제거할까요? 로컬 및 GitHub 대본은 유지됩니다.'))void act('disable')};
+    }
+    $('notesSyncRepo').value=syncState?.repo||'kimhoyul/lecture-studio-notes';
+    $('notesSyncToken').value='';syncDialog.showModal();
+    if(syncState)showSyncState(syncState);else $('notesSyncStatus').textContent='설정 확인 중…';
+    void refreshSyncStatus();
+  }
+  setInterval(()=>{if(config.portable&&teacherToken&&!isStudent)void refreshSyncStatus()},8000);
+
   function decorateTeacher() {
     const actions = document.querySelector('.head-actions'); if (!actions || $('liveTeacherTools')) return;
     const tools = document.createElement('div'); tools.id = 'liveTeacherTools'; tools.className = 'live-toolbar';
@@ -252,7 +292,7 @@
     tools.append(status,button);
     if (!config.portable) {
       const download = document.createElement('a'); download.textContent = 'Windows 휴대형 다운로드';
-      download.href = 'https://github.com/kimhoyul/kimhoyul.github.io/releases/tag/physical-ai-v0.15.5';
+      download.href = 'https://github.com/kimhoyul/kimhoyul.github.io/releases/tag/physical-ai-v0.15.6';
       download.target = '_blank'; download.rel = 'noopener noreferrer'; tools.append(download);
     }
     if (config.portable && teacherToken) {
@@ -261,6 +301,7 @@
       const roster = document.createElement('button'); roster.textContent = '접속 학생';
       roster.onclick = async () => { try { const data = await request('/students', undefined, teacherToken); window.lectureShowRoster ? window.lectureShowRoster(data.students) : alert('접속 학생 ' + data.students.length + '명\n' + data.students.map(row => row.name).join('\n')); } catch (error) { notify(error.message); } };
       tools.append(roster);
+      const sync=document.createElement('button');sync.id='notesSyncButton';sync.textContent='GitHub 동기화';sync.onclick=openNotesSync;tools.append(sync);if(syncState)showSyncState(syncState);void refreshSyncStatus();
     } actions.appendChild(tools);
   }
   if (!isStudent) {

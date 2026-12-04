@@ -288,6 +288,16 @@ try {
   await checkDark(teacher, '#codeModal .dialog', darkSurface, lightInk);
   await shot(teacher, '06-code');
   await teacher.locator('#closeCode').click();
+  await teacher.locator('#notesSyncButton').click();
+  await teacher.locator('#notesSyncDialog[open]').waitFor();
+  assert.equal(await teacher.locator('#notesSyncToken').getAttribute('type'),'password');
+  await teacher.waitForFunction(()=>document.querySelector('#notesSyncStatus')?.textContent.includes('꺼짐'));
+  assert.equal(await teacher.locator('#notesSyncNow').isDisabled(),true);
+  await shot(teacher,'github-notes-sync-settings');
+  await teacher.locator('#notesSyncClose').click();
+  assert.equal(await teacher.locator('#notesSyncDialog[open]').count(),0);
+  assert.equal(await popup.locator('#notesSyncButton').count(),0);
+  results.push('Opt-in GitHub sync settings, disabled by default, instructor only');
   results.push('Phase notes edited and saved; full source dialog');
   const student = await context.newPage();
   await student.goto((lanHost ? `http://${lanHost}:18873` : base) + '/?student=live');

@@ -137,3 +137,13 @@ test('actual private LAN socket cannot log in as teacher, while loopback can', a
   assert.equal((await fetch(base + '/health')).status, 200);
   assert.equal((await fetch(base + '/teacher-sessions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: '강사', password }) })).status, 403);
 });
+
+
+test('GitHub sync settings are localhost teacher-only and disabled by default',async t=>{
+ const {req,teacher,student}=await setup(t);const control=await teacher(),token=await student();
+ assert.equal((await req('/teacher-notes-sync')).status,401);
+ for(const body of [undefined,{action:'sync'}]){assert.equal((await req('/teacher-notes-sync',{token,body})).status,403);assert.equal((await req('/teacher-notes-sync',{token:control,lan:true,body})).status,403);}
+ const status=await req('/teacher-notes-sync',{token:control});assert.equal(status.status,200);assert.equal(status.data.enabled,false);assert.ok(!('secret' in status.data));assert.ok(!('token' in status.data));
+ assert.equal((await req('/teacher-notes-sync',{token:control,body:{action:'configure',repo:'bad',token:'bad'}})).status,400);
+ assert.equal((await req('/data/notes-sync.json')).status,401);
+});
