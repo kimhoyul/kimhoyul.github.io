@@ -1,5 +1,5 @@
 import { readFile, writeFile, rename } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 
@@ -27,19 +27,17 @@ const fail=(message,status=400)=>Object.assign(Error(message),{status});
 const blob=value=>{const bytes=Buffer.from(JSON.stringify(value,null,2)+'\n','utf8');return {bytes,sha:createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex')}};
 export async function protectWindowsToken(value, decrypt=false) {
   if (process.platform!=='win32') throw fail('GitHub 인증 정보의 보호 저장은 Windows에서만 지원됩니다.');
-  const command=decrypt?
-    'Add-Type -AssemblyName System.Security;$v=[Convert]::FromBase64String([Console]::In.ReadToEnd());$r=[Security.Cryptography.ProtectedData]::Unprotect($v,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser);[Console]::Write([Text.Encoding]::UTF8.GetString($r))':
-    'Add-Type -AssemblyName System.Security;$v=[Text.Encoding]::UTF8.GetBytes([Console]::In.ReadToEnd());$r=[Security.Cryptography.ProtectedData]::Protect($v,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser);[Console]::Write([Convert]::ToBase64String($r))';
-  const exe=join(process.env.SystemRoot||'C:\\Windows','System32','WindowsPowerShell','v1.0','powershell.exe');
+  // Bundled x64 helper calls Windows DPAPI directly. Secrets travel only through stdin/stdout.
+  const exe=join(dirname(process.execPath),'LectureStudio.Secret.exe');
   return await new Promise((resolve,reject)=>{
-    const child=spawn(exe,['-NoLogo','-NoProfile','-NonInteractive','-Command',command],{windowsHide:true,stdio:['pipe','pipe','ignore']});
+    const child=spawn(exe,[decrypt?'unprotect':'protect'],{windowsHide:true,stdio:['pipe','pipe','ignore']});
     let output='',done=false;const finish=(error,result)=>{if(done)return;done=true;clearTimeout(timer);error?reject(error):resolve(result)};
     const timer=setTimeout(()=>{child.kill();finish(fail('Windows 인증 정보 보호에 실패했습니다.'))},10000);
     child.on('error',()=>finish(fail('Windows 인증 정보 보호에 실패했습니다.')));
     child.stdin.on('error',()=>finish(fail('Windows 인증 정보 보호에 실패했습니다.')));
     child.stdout.on('data',d=>{output+=d.toString('utf8');if(output.length>8192){child.kill();finish(fail('Windows 인증 정보 보호에 실패했습니다.'))}});
     child.on('close',code=>code===0&&output.trim()?finish(null,output.trim()):finish(fail('Windows 인증 정보 보호에 실패했습니다.')));
-    child.stdin.end(value,'utf8');
+    child.stdin.end(value+'\n','utf8');
   });
 }
 export async function createNotesSync(dataDir,getStorage,{fetchImpl=globalThis.fetch,protect=protectWindowsToken,retryMs=60000}={}) {

@@ -36,6 +36,13 @@ $expanded = Join-Path $cache "node-$RuntimeVersion-win-x64"
 if (!(Test-Path -LiteralPath $expanded)) { Expand-Archive -LiteralPath $runtimeZip -DestinationPath $cache }
 Copy-Item -LiteralPath (Join-Path $expanded 'node.exe'),(Join-Path $expanded 'LICENSE') -Destination (Join-Path $package 'runtime')
 & (Join-Path $PSScriptRoot 'compile-launcher.ps1') -Output (Join-Path $package 'Lecture Studio.exe')
+# Compile the small native .NET Framework DPAPI console helper without invoking PowerShell at runtime.
+$framework = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
+$secretCompiler = Join-Path $framework 'csc.exe'
+$secretOutput = Join-Path $package 'runtime\LectureStudio.Secret.exe'
+$secretSource = Join-Path $PSScriptRoot 'ProtectToken.cs'
+& $secretCompiler '/nologo' '/target:exe' '/platform:x64' '/optimize+' ("/reference:" + (Join-Path $framework 'System.Security.dll')) ("/out:" + $secretOutput) $secretSource
+if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $secretOutput)) { throw 'Windows DPAPI helper compilation failed.' }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot '사용안내.txt') -Destination $package
 Copy-Item -LiteralPath (Join-Path $repoRoot 'physical-ai\PORTABLE-VALIDATION.md') -Destination (Join-Path $package '검증기록.md')
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'firewall-private.ps1') -Destination $package
