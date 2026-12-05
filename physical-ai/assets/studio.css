@@ -343,3 +343,6 @@ input::placeholder, textarea::placeholder { color: var(--muted-foreground); }
 .stage[data-step="01"] .demo-node b { color: #7cb0ff; }
 .stage[data-step="01"] .demo-node.done b { color: #4fd6a0; }
 .stage[data-step="01"] .demo .demo-box h3, .stage[data-step="01"] .nne-detail { color: #f4f4f5; }
+
+/* The branching connector is a UI arrow, not a light-backed illustration. */
+.stage svg.model-instance-connector:not(svg svg) { background: transparent; border-radius: 0; }

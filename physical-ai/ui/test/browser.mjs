@@ -575,6 +575,17 @@ try {
     await receiver.waitForFunction(()=>!document.body.classList.contains('student-blackout')&&document.querySelector('#studentPreview .stage h1')?.textContent==='최종 빌드 및 Runtime 검증');
     assert.ok((await receiver.locator('#studentPreview').textContent()).includes('CPU Runtime Success'));
   }
+  await teacher.evaluate(()=>{selectCourse('05');nav(1)});
+  for(let phase=0;phase<4;phase++){
+    for(const [receiver,selector] of [[teacher,'#current'],[popup,'#studentPreview'],[student,'#studentPreview']]){
+      const arrow=receiver.locator(selector+' svg.model-instance-connector');
+      await arrow.waitFor();
+      assert.equal(await arrow.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
+      assert.equal(await arrow.locator('path').count(),2);
+    }
+    if(phase<3)await teacher.locator('#d-next').click();
+  }
+  results.push('STEP 05 model-instance branching arrow has transparent background on instructor and student screens');
   await teacher.evaluate(()=>{selectCourse('05');nav(5)});
   assert.ok(await teacher.locator('#current .practice-diff-view').count());
   for(const receiver of [popup,student])await until(receiver,()=>document.body.classList.contains('student-blackout'));
