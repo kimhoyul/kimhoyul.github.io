@@ -1,3 +1,7 @@
+Lecture Studio Portable **0.15.35 · Liquid Glass**
+
+STEP 07 11-1에서 임시 HWC/RGB 출력문 다섯 줄을 작성하고 새 11-2에서 가상환경 Python으로 실제 중간 실행을 진행하며 예상 로그와 TestImage.png를 확인합니다. 11-3에서는 다섯 출력문을 삭제(빨간 diff 5줄)하고 torch.from_numpy를 추가(초록 diff 1줄)한 뒤 정규화, CHW, Batch, contiguous 단계를 이어갑니다. 최종 ImageTensorTest.py는 임시 출력문을 제거한 50줄이며, 마지막 예상 로그도 CHW부터 시작합니다. 총 13페이지 58단계, 14개 코드 단계입니다. 기존 단계별 대본과 참고자료, 학생 화면 ON/OFF는 새 단계 번호로 이관하고 신규 단계는 기본 상태로 둡니다. 1~10페이지와 다른 과정은 유지합니다.
+
 Lecture Studio Portable **0.15.34 · Liquid Glass**
 
 STEP 07의 11-1부터 13페이지까지 단계별 대본을 실제 ImageTensorTest.py 누적 코드와 대조하여 수정합니다. 11-1의 다섯 출력문, NumPy → Tensor, 정규화, CHW, Batch 차원 및 연속성 검사, contiguous()를 해당 단계에서 정확히 설명합니다. 12-1의 Shape 재출력 설명을 제거하고 실제 네 출력문에 맞췄으며 12-2의 원본 배열/변환 Tensor 검증 여섯 조건과 12-3의 NCHW 인덱스/torch.equal/성공 출력에 대응하는 시연을 개선합니다. 실행 및 예상 로그, 마지막 CNN 연결까지 일치시켰습니다. 13페이지 57단계 및 14개 누적 코드 작성 단계, Python 원본 56줄, 앞선 페이지, 사용자 수정 대본과 참고자료 및 수강생 화면 ON/OFF는 유지합니다. 이전 기본 대본과 정확히 일치하며 참고자료가 없는 저장된 구역만 새 기본 대본으로 연결합니다.

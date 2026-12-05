@@ -22,7 +22,7 @@ export function makeNotesBackup(storage) {
       for (const k of ['phaseNotes','legacyNneApiPhaseNotes']) if (Array.isArray(row[k])) next[k]=row[k].map(v=>typeof v==='string'?v:null);
       if (Array.isArray(row.phaseStudentVisible)&&row.phaseStudentVisible.length<=200&&row.phaseStudentVisible.some(v=>typeof v==='boolean')) next.phaseStudentVisible=row.phaseStudentVisible.map(v=>typeof v==='boolean'?v:null);
       if (Array.isArray(row.noteReferences)) next.noteReferences=row.noteReferences.map(r=>({id:r.id,phase:r.phase,start:r.start,quote:r.quote,title:r.title,image:r.image}));
-      if (((id==='06'&&['8','11'].includes(key)&&row.phaseLayout==='step06-gradient-v1')||(id==='07'&&key==='4'&&row.phaseLayout==='step07-normalize-v1')||(id==='07'&&key==='5'&&row.phaseLayout==='step07-chw-v1')||(id==='07'&&key==='8'&&row.phaseLayout==='step07-setup-v1'))&&Object.keys(next).length) next.phaseLayout=row.phaseLayout;
+      if (((id==='06'&&['8','11'].includes(key)&&row.phaseLayout==='step06-gradient-v1')||(id==='07'&&key==='4'&&row.phaseLayout==='step07-normalize-v1')||(id==='07'&&key==='5'&&row.phaseLayout==='step07-chw-v1')||(id==='07'&&key==='8'&&row.phaseLayout==='step07-setup-v1')||(id==='07'&&['10','11'].includes(key)&&row.phaseLayout==='step07-checkpoint-v1'))&&Object.keys(next).length) next.phaseLayout=row.phaseLayout;
       if (Object.keys(next).length) rows[key]=next;
     }
     if (Object.keys(rows).length) courses[id]=rows;
@@ -61,7 +61,7 @@ export function restoreBackupStorage(storage,backup) {
         if(!Array.isArray(row.noteReferences)||row.noteReferences.some(r=>!object(r)||Object.keys(r).some(k=>!['id','phase','start','quote','title','image'].includes(k))))throw fail('백업 참고자료 형식 오류');
         target.noteReferences=row.noteReferences;
       }
-      if(Object.hasOwn(row,'phaseLayout')){if(!((id==='06'&&['8','11'].includes(index)&&row.phaseLayout==='step06-gradient-v1')||(id==='07'&&index==='4'&&row.phaseLayout==='step07-normalize-v1')||(id==='07'&&index==='5'&&row.phaseLayout==='step07-chw-v1')||(id==='07'&&index==='8'&&row.phaseLayout==='step07-setup-v1')))throw fail('백업 단계 레이아웃 오류');target.phaseLayout=row.phaseLayout;}
+      if(Object.hasOwn(row,'phaseLayout')){if(!((id==='06'&&['8','11'].includes(index)&&row.phaseLayout==='step06-gradient-v1')||(id==='07'&&index==='4'&&row.phaseLayout==='step07-normalize-v1')||(id==='07'&&index==='5'&&row.phaseLayout==='step07-chw-v1')||(id==='07'&&index==='8'&&row.phaseLayout==='step07-setup-v1')||(id==='07'&&['10','11'].includes(index)&&row.phaseLayout==='step07-checkpoint-v1')))throw fail('백업 단계 레이아웃 오류');target.phaseLayout=row.phaseLayout;}
       if(Object.keys(target).length)rows[index]=target;
     }
     if(Object.keys(rows).length)next[key]=JSON.stringify(rows);else delete next[key];

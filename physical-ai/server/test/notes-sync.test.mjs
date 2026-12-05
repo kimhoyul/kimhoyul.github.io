@@ -121,3 +121,9 @@ test('STEP 07 setup layout marker and retired installation check round trip in p
  const rows={8:active,99:archive},backup=makeNotesBackup({[key]:JSON.stringify(rows)});assert.deepEqual(backup.courses['07'],rows);assert.deepEqual(JSON.parse(restoreBackupStorage({},backup)[key]),rows);
  assert.throws(()=>restoreBackupStorage({},{format:'physicalai-lecture-notes',version:2,courses:{'07':{9:active}}}));
 });
+
+test('STEP 07 intermediate execution layout marker round trips only on pages 11 and 12',()=>{
+ const key='physicalai-lecture-step07-v1',active={phaseNotes:['write','run','convert',null,null,null,null],phaseStudentVisible:[true,null,false,true,null,null,true],phaseLayout:'step07-checkpoint-v1',noteReferences:[{id:'convert',phase:2,start:0,quote:'convert',title:'reference',image:''}]},end={phaseNotes:[null,null,null,null,'final output'],phaseLayout:'step07-checkpoint-v1'},rows={10:active,11:end};
+ const backup=makeNotesBackup({[key]:JSON.stringify(rows)});assert.deepEqual(backup.courses['07'],rows);assert.deepEqual(JSON.parse(restoreBackupStorage({},backup)[key]),rows);
+ assert.throws(()=>restoreBackupStorage({},{format:'physicalai-lecture-notes',version:2,courses:{'07':{9:active}}}));
+});
