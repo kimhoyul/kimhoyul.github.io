@@ -115,3 +115,9 @@ test('STEP 07 CHW layout marker is limited to page six and round trips in privat
  assert.throws(()=>restoreBackupStorage({},{format:'physicalai-lecture-notes',version:2,courses:{'07':{4:row}}}));
  assert.throws(()=>restoreBackupStorage({},{format:'physicalai-lecture-notes',version:2,courses:{'06':{8:row}}}));
 });
+
+test('STEP 07 setup layout marker and retired installation check round trip in private backup',()=>{
+ const key='physicalai-lecture-step07-v1',active={phaseNotes:['folder','install','create'],phaseStudentVisible:[true,false,true],phaseLayout:'step07-setup-v1'},archive={phaseNotes:['removed'],phaseStudentVisible:[false],noteReferences:[{id:'removed',phase:0,start:0,quote:'removed',title:'removed',image:''}]};
+ const rows={8:active,99:archive},backup=makeNotesBackup({[key]:JSON.stringify(rows)});assert.deepEqual(backup.courses['07'],rows);assert.deepEqual(JSON.parse(restoreBackupStorage({},backup)[key]),rows);
+ assert.throws(()=>restoreBackupStorage({},{format:'physicalai-lecture-notes',version:2,courses:{'07':{9:active}}}));
+});

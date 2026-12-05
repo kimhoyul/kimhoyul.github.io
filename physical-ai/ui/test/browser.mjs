@@ -846,7 +846,7 @@ try {
       report.push(row);if(p+1<phases.length)document.querySelector('#d-next').click();
     }}return report;
   });
-  assert.equal(imageReport.length,58);assert.equal(imageReport.filter(v=>v.actual).length,14);
+  assert.equal(imageReport.length,57);assert.equal(imageReport.filter(v=>v.actual).length,14);
   for(const v of imageReport){assert.equal(v.actual,v.expected!==null,JSON.stringify(v));assert.equal(v.visual,v.page+'-'+v.phase);assert.equal(v.privatePacket,false);if(v.expected!==null){assert.equal(v.exact,true,JSON.stringify(v));assert.equal(v.added,v.expectedAdds);}}
   await teacher.evaluate(()=>nav(2));
   await shot(teacher,'step07-03-rgb');
@@ -892,6 +892,14 @@ try {
     await shot(teacher,'step07-'+phase+'-memory-'+kind);
   }
   results.push('STEP 07 memory layout: actual slots vs logical CHW read order and contiguous repack synchronized on teacher/popup/LAN');
+
+  await teacher.evaluate(()=>nav(8));
+  await teacher.locator('#d-next').click();await teacher.locator('#current [data-step07-visual="9-2"]').waitFor();assert.ok((await teacher.locator('#current').textContent()).includes('pip install pillow'));
+  await teacher.locator('#d-next').click();const setupFinal=teacher.locator('#current [data-step07-visual="9-3"]');await setupFinal.waitFor();assert.ok((await setupFinal.textContent()).includes('ImageTensorTest.py'));assert.ok(!(await setupFinal.textContent()).includes('PIL.__version__'));assert.equal(await teacher.locator('#d-next').isDisabled(),true);
+  for(const receiver of [popup,student]){const final=receiver.locator('#studentPreview [data-step07-visual="9-3"]');await final.waitFor();assert.ok((await final.textContent()).includes('ImageTensorTest.py'));}
+  await shot(teacher,'step07-09-3-file-creation');
+  results.push('STEP 07 page nine proceeds directly from Pillow installation to Python file creation');
+
 
   await teacher.evaluate(()=>nav(9));
   await teacher.locator('#current .practice-diff-view[data-step07-visual="10-1"]').waitFor();

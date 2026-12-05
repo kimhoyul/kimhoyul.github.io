@@ -12,7 +12,7 @@ const lessonFn=name=>page.split('\n').find(line=>line.startsWith('function '+nam
 const lessonIds=()=>page.split('\n').filter(l=>l.startsWith('const STEP01_SOURCE_IDS')||l.startsWith('const STEP02_SOURCE_IDS')||l.startsWith('const STEP03_SOURCE_IDS')||l.startsWith('const STEP04_SOURCE_IDS')||l.startsWith('const STEP05_SOURCE_IDS')||l.startsWith('const sourceSceneIndex')).join('\n');
 const narration=name=>{const prefix=' '+name+':pairs(';const line=page.split(/\r?\n/).find(l=>l.startsWith(prefix)).trimEnd();return JSON.parse('['+line.slice(prefix.length,-2)+']')};
 const editHarness=(disk)=>{
-  const funcs=['validNoteReferenceImage','checkedNoteReferences','expandProjectSetupPhaseNotes','refreshProjectSetupPhaseNotes','expandCppPracticePhaseNotes','refreshCppPracticeEntry','retiredLayoutIds','splitPracticeSource','splitReferencePhase','refreshStep02NarrationEntry','refreshStep03NarrationEntry','expandStep04LinearNotes','refreshStep04NarrationEntry','refreshStep05NarrationEntry','refreshStep06GradientEntry','splitStep07NormalizeNote','refreshStep07NormalizeEntry','refreshStep07ChwEntry','splitLegacyPractice','upgradeSplitBackup','readEdits','persistEdits','backupNoteRow','buildNotesBackupData','backupRowFromValue'];
+  const funcs=['validNoteReferenceImage','checkedNoteReferences','expandProjectSetupPhaseNotes','refreshProjectSetupPhaseNotes','expandCppPracticePhaseNotes','refreshCppPracticeEntry','retiredLayoutIds','splitPracticeSource','splitReferencePhase','refreshStep02NarrationEntry','refreshStep03NarrationEntry','expandStep04LinearNotes','refreshStep04NarrationEntry','refreshStep05NarrationEntry','refreshStep06GradientEntry','splitStep07NormalizeNote','refreshStep07NormalizeEntry','refreshStep07ChwEntry','refreshStep07SetupEntry','splitLegacyPractice','upgradeSplitBackup','readEdits','persistEdits','backupNoteRow','buildNotesBackupData','backupRowFromValue'];
   return new Function('COURSES','disk','const isStudent=false,sessionEdits=new Map(),storageFor=step=>"step"+step,storeKey="step01";const localStorage={setItem:(key,v)=>{disk[key]=JSON.parse(v)}};const window={};const storedEditObject=key=>JSON.parse(JSON.stringify(disk[key]||{}));\n'+lessonIds()+'\nconst STEP04_ORIGINAL_SLIDES=COURSES[3].slides;\n'+page.split('\n').find(l=>l.startsWith('const STEP04_NEW_SLIDES='))+'\n'+lessonFn('configureStep04')+'\nconfigureStep04(COURSES[3]);\n'+page.split('\n').find(l=>l.startsWith('const STEP05_LESSON_UPDATES='))+'\n'+lessonFn('configureStep05')+'\nconfigureStep05(COURSES[4]);\n'+funcs.map(lessonFn).join('\n')+'\nreturn {readEdits,persistEdits,splitLegacyPractice,upgradeSplitBackup,buildNotesBackupData,backupRowFromValue};')(lessonData(),disk);
 };
 
@@ -697,7 +697,7 @@ test('STEP 07 aligned narration and cumulative Python source; previous course sn
 test('STEP 07 normalization splits the explanation into eight aligned phases and calculates exact example values',()=>{
  const c=lessonData()[6],l=JSON.parse(page.match(/^const STEP07_LESSON = (\{.*\});$/m)[1]),phases=l['07-05'];
  assert.equal(phases.length,8);assert.equal(c.slides[4].notes,phases.map(v=>v[1]).join('\n\n'));assert.equal(c.slides[4].cards.length,8);
- assert.equal(Object.values(l).reduce((n,p)=>n+p.length,0),58);
+ assert.equal(Object.values(l).reduce((n,p)=>n+p.length,0),57);
  const values=new Function(lessonFn('step07NormalizationExample')+'\nreturn step07NormalizationExample();')();
  assert.deepEqual(values.map(v=>[v.x,v.pred,v.loss,v.gradient,v.change,v.next]),[[255,255,65025,130050,13005,-13004],[1,1,1,2,.2,.8]]);
  assert.match(phases[2][1],/130,050/);assert.match(phases[3][1],/-13,004/);assert.match(phases[5][1],/0\.502/);
@@ -763,4 +763,17 @@ test('STEP 07 page eight distinguishes CHW logical reads from contiguous storage
  assert.match(after,/data-memory-phase="pack"/);assert.match(after,/data-memory-row="original"/);assert.match(after,/data-memory-row="packed"/);assert.match(after,/필요한 경우 실제 재배치/);
  assert.match(page,/step07MemoryVisual\(1\),step07MemoryVisual\(2\)/);
  const c=lessonData()[6],l=JSON.parse(page.match(/^const STEP07_LESSON = (\{.*\});$/m)[1]);assert.equal(l['07-08'].length,4);assert.equal(c.slides[7].notes,l['07-08'].map(v=>v[1]).join('\n\n'));
+});
+
+test('STEP 07 page nine removes installation verification only; active source and saved data migrate',()=>{
+ const course=lessonData()[6],lesson=JSON.parse(page.match(/^const STEP07_LESSON = (\{.*\});$/m)[1]),phases=lesson['07-09'];
+ assert.deepEqual(phases.map(v=>v[0]),['기존 AI 폴더 열기','Pillow 설치','새 파일 생성']);assert.equal(course.slides[8].cards.length,3);assert.equal(course.slides[8].notes,phases.map(v=>v[1]).join('\n\n'));
+ const visual=page.split('\n').find(l=>l.startsWith("case 9:html=[code('PhysicalAI/"));assert.ok(visual.includes('pip install pillow'));assert.ok(visual.includes('ImageTensorTest.py'));assert.doesNotMatch(visual,/PIL.__version__|설치 확인/);
+ const ref=(id,phase,quote)=>({id,phase,start:0,quote,title:id,image:''}),row={phaseNotes:['folder','install','removed','create'],phaseStudentVisible:[true,false,true,false],noteReferences:[ref('removed',2,'removed'),ref('create',3,'create')]},other={phaseNotes:['next unchanged']};
+ const disk={step07:{8:row,9:other}},h=editHarness(disk),active=h.readEdits('step07')[8],archive=h.readEdits('step07').retiredLayout99;
+ assert.equal(active.phaseLayout,'step07-setup-v1');assert.deepEqual(active.phaseNotes,['folder','install','create']);assert.deepEqual(active.phaseStudentVisible,[true,false,false]);assert.deepEqual(active.noteReferences,[ref('create',2,'create')]);assert.deepEqual(archive,{phaseNotes:['removed'],phaseStudentVisible:[true],noteReferences:[ref('removed',0,'removed')]});assert.deepEqual(h.readEdits('step07')[9],other);
+ assert.equal(h.persistEdits('step07',h.readEdits('step07')),true);const restored=editHarness(disk);assert.deepEqual(restored.readEdits('step07')[8],active);assert.deepEqual(restored.readEdits('step07').retiredLayout99,archive);
+ const backup=restored.buildNotesBackupData().courses['07'];assert.deepEqual(backup[8],active);assert.deepEqual(backup[99],archive);assert.deepEqual(restored.backupRowFromValue(backup[8],2,3),active);
+ const legacy=editHarness({step07:{8:{phaseStudentVisible:[null,null,null,true]}}}).readEdits('step07')[8];assert.deepEqual(legacy.phaseStudentVisible,[null,null,true]);
+ assert.match(page,/source===8&&value\?\.phaseLayout!=='step07-setup-v1'\?4:n/);
 });
