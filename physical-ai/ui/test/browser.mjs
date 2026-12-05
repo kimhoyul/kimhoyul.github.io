@@ -173,9 +173,9 @@ try {
   results.push('Legacy six-phase setup and 22-phase practice notes migrated; retired scene notes preserved');
 
   // Import a reference backup on the exact Model/ModelInstance narration.
-  await teacher.evaluate(()=>{selectCourse('05');nav(5)});
+  await teacher.evaluate(()=>{selectCourse('05');nav(4)});
   for(let i=0;i<7;i++)await teacher.locator('#d-next').click();
-  const attached=await teacher.evaluate(()=>defaultNoteReferences('05',5)[0]);
+  const attached=await teacher.evaluate(()=>defaultNoteReferences('05',4)[0]);
   attached.image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFElEQVR4nGM0mvifAQaYGJAAbg4AWBsBypcTCsAAAAAASUVORK5CYII=';
   await teacher.locator('#editNotesBtn').click();
   teacher.once('dialog',dialog=>dialog.accept());
@@ -206,7 +206,7 @@ try {
   teacher.once('dialog',dialog=>dialog.accept());
   await teacher.locator('#notesBackupFile').setInputFiles({name:'linked-reference.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(linkedBackup))});
   await teacher.locator('#notes [data-note-reference="nne-model-instances"]').waitFor();
-  results.push('Legacy 8-12 image reference migrated to STEP 05 6-8; viewer, replacement, deletion and restore');
+  results.push('Legacy 8-12 image reference migrated to STEP 05 5-8; viewer, replacement, deletion and restore');
 
   await writeFile(join(output, 'step01-illustrations.json'), JSON.stringify(step01Report, null, 2));
   results.push('STEP 01: 11 pages, ' + step01Report.length + ' phases; no white SVG backing plates or non-data white rectangles; crisp 16×16 feature grids');
@@ -536,7 +536,7 @@ try {
     }
     selectCourse('02'); nav(2); return report;
   });
-  assert.equal(sceneReport.length, 69);
+  assert.equal(sceneReport.length, 68);
   await until(popup, () => document.body.classList.contains('student-blackout'));
   assert.equal(await popup.locator('.stage').count(), 0);
   await shot(popup, '08-blackout');
@@ -576,14 +576,16 @@ try {
     assert.ok((await receiver.locator('#studentPreview').textContent()).includes('CPU Runtime Success'));
   }
   await teacher.evaluate(()=>{selectCourse('05');nav(1)});
-  for(let phase=0;phase<4;phase++){
+  for(let phase=0;phase<3;phase++){
     for(const [receiver,selector] of [[teacher,'#current'],[popup,'#studentPreview'],[student,'#studentPreview']]){
       await receiver.waitForFunction(({selector,phase})=>{const stage=document.querySelector(selector+' .stage'),arrow=stage?.querySelector('svg.model-instance-connector');return !!(arrow?.isConnected&&stage.querySelectorAll('.demo-track i.done').length===phase&&getComputedStyle(arrow).backgroundColor==='rgba(0, 0, 0, 0)'&&arrow.querySelectorAll('path').length===2);},{selector,phase},{timeout:15000});
     }
-    if(phase<3)await teacher.locator('#d-next').click();
+    if(phase<2)await teacher.locator('#d-next').click();
   }
+  await teacher.locator('#d-next').click();
+  for(const [receiver,selector] of [[teacher,'#current'],[popup,'#studentPreview'],[student,'#studentPreview']]) await receiver.locator(selector+' .step05-run-roadmap').waitFor();
   results.push('STEP 05 model-instance branching arrow has transparent background on instructor and student screens');
-  await teacher.evaluate(()=>{selectCourse('05');nav(5)});
+  await teacher.evaluate(()=>{selectCourse('05');nav(4)});
   assert.ok(await teacher.locator('#current .practice-diff-view').count());
   for(const receiver of [popup,student])await until(receiver,()=>document.body.classList.contains('student-blackout'));
   await teacher.locator('#pageFinalCode').click();
@@ -593,10 +595,10 @@ try {
   await teacher.locator('#closeFinalCode').click();
   for(let i=0;i<17;i++)await teacher.locator('#d-next').click();
   assert.ok((await teacher.locator('#current .practice-diff-view').textContent()).includes('return bSuccess;'));
-  await teacher.evaluate(()=>nav(6));
+  await teacher.evaluate(()=>nav(5));
   await popup.waitForFunction(()=>!document.body.classList.contains('student-blackout'));
   assert.ok((await teacher.locator('#notes').textContent()).includes('Inference Test PASS'));
-  results.push('69/69 scenes render; STEP 02 final Runtime verification, STEP 05 inference blackout and completed source');
+  results.push('68/68 scenes render; STEP 02 final Runtime verification, STEP 05 inference blackout and completed source');
   await teacher.locator('#end').click();
   await until(teacher, () => !!document.querySelector('#start'));
   assert.equal(popup.isClosed(), true);

@@ -12,11 +12,11 @@ const lessonFn=name=>page.split('\n').find(line=>line.startsWith('function '+nam
 const lessonIds=()=>page.split('\n').filter(l=>l.startsWith('const STEP01_SOURCE_IDS')||l.startsWith('const STEP02_SOURCE_IDS')||l.startsWith('const STEP03_SOURCE_IDS')||l.startsWith('const STEP04_SOURCE_IDS')||l.startsWith('const STEP05_SOURCE_IDS')||l.startsWith('const sourceSceneIndex')).join('\n');
 const narration=name=>{const prefix=' '+name+':pairs(';const line=page.split(/\r?\n/).find(l=>l.startsWith(prefix)).trimEnd();return JSON.parse('['+line.slice(prefix.length,-2)+']')};
 const editHarness=(disk)=>{
-  const funcs=['validNoteReferenceImage','checkedNoteReferences','expandProjectSetupPhaseNotes','refreshProjectSetupPhaseNotes','expandCppPracticePhaseNotes','refreshCppPracticeEntry','retiredLayoutIds','splitPracticeSource','splitReferencePhase','refreshStep02NarrationEntry','refreshStep03NarrationEntry','expandStep04LinearNotes','refreshStep04NarrationEntry','splitLegacyPractice','upgradeSplitBackup','readEdits','persistEdits','backupNoteRow','buildNotesBackupData','backupRowFromValue'];
-  return new Function('COURSES','disk','const isStudent=false,sessionEdits=new Map(),storageFor=step=>"step"+step,storeKey="step01";const localStorage={setItem:(key,v)=>{disk[key]=JSON.parse(v)}};const window={};const storedEditObject=key=>JSON.parse(JSON.stringify(disk[key]||{}));\n'+lessonIds()+'\nconst STEP04_ORIGINAL_SLIDES=COURSES[3].slides;\n'+page.split('\n').find(l=>l.startsWith('const STEP04_NEW_SLIDES='))+'\n'+lessonFn('configureStep04')+'\nconfigureStep04(COURSES[3]);\n'+funcs.map(lessonFn).join('\n')+'\nreturn {readEdits,persistEdits,splitLegacyPractice,upgradeSplitBackup,buildNotesBackupData,backupRowFromValue};')(lessonData(),disk);
+  const funcs=['validNoteReferenceImage','checkedNoteReferences','expandProjectSetupPhaseNotes','refreshProjectSetupPhaseNotes','expandCppPracticePhaseNotes','refreshCppPracticeEntry','retiredLayoutIds','splitPracticeSource','splitReferencePhase','refreshStep02NarrationEntry','refreshStep03NarrationEntry','expandStep04LinearNotes','refreshStep04NarrationEntry','refreshStep05NarrationEntry','splitLegacyPractice','upgradeSplitBackup','readEdits','persistEdits','backupNoteRow','buildNotesBackupData','backupRowFromValue'];
+  return new Function('COURSES','disk','const isStudent=false,sessionEdits=new Map(),storageFor=step=>"step"+step,storeKey="step01";const localStorage={setItem:(key,v)=>{disk[key]=JSON.parse(v)}};const window={};const storedEditObject=key=>JSON.parse(JSON.stringify(disk[key]||{}));\n'+lessonIds()+'\nconst STEP04_ORIGINAL_SLIDES=COURSES[3].slides;\n'+page.split('\n').find(l=>l.startsWith('const STEP04_NEW_SLIDES='))+'\n'+lessonFn('configureStep04')+'\nconfigureStep04(COURSES[3]);\n'+page.split('\n').find(l=>l.startsWith('const STEP05_LESSON_UPDATES='))+'\n'+lessonFn('configureStep05')+'\nconfigureStep05(COURSES[4]);\n'+funcs.map(lessonFn).join('\n')+'\nreturn {readEdits,persistEdits,splitLegacyPractice,upgradeSplitBackup,buildNotesBackupData,backupRowFromValue};')(lessonData(),disk);
 };
 
-test('all six courses, 69 active scenes and embedded images retain the split curriculum snapshot', () => {
+test('all six courses, 68 active scenes and embedded images retain the split curriculum snapshot', () => {
   const courses = /const COURSES = (.*);/.exec(page)[1], images = /const IMAGES = (.*);/.exec(page)[1];
   const hash = text => createHash('sha256').update(text).digest('hex');
   const raw = JSON.parse(courses); raw[3].slides[2].notes = "우리가 원하는 모델은 숫자 3개를 받아서 숫자 3개를 반환하는 모델이죠? PyTorch에는 이런 계층을 만들 수 있는 nn.Linear라는 클래스가 있습니다. nn.Linear(3, 3)이라고 작성하면 첫 번째 인자는 입력 개수, 두 번째 인자는 출력 개수를 나타냅니다.\n\n그런데 nn.Linear는 앞에서 본 것처럼 한 입력이 한 출력에만 연결되는 계층은 아니에요. 화면처럼 세 입력이 세 출력에 모두 연결되는 완전연결 계층입니다. 연결 하나마다 가중치가 있기 때문에 총 3 × 3, 즉 9개의 Weight가 필요하겠죠?\n\n이번에는 출력 쪽을 보세요. 하나의 출력은 세 입력값에 각각 가중치를 곱하고 그 결과들을 모두 더한 뒤 자신의 Bias를 더합니다. 그러니까 출력마다 편향 하나씩, 총 3개가 필요해요. 가중치 9개와 편향 3개를 합하면 총 12개의 파라미터가 되는 겁니다.\n\n이제 선택한 출력의 수식을 확인해 보세요. 각 출력은 자신에게 연결된 세 가중치와 편향을 사용해서 계산됩니다. 그렇다면 이 완전연결 계층에서 앞에서 정한 y = 2x + 1을 구현하려면 어떤 가중치와 편향을 지정해야 할까요? 다음 장면에서 직접 설정해 보겠습니다.";
@@ -26,7 +26,7 @@ test('all six courses, 69 active scenes and embedded images retain the split cur
   assert.equal(data.length, 6);
   const active = new Function(lessonIds()+'\nreturn STEP04_SOURCE_IDS;')();
   assert.deepEqual(active,[0,12,13,14,15,16,5,6,7,8,9,10,11]);
-  assert.equal(data.reduce((sum, row) => sum + row.slides.length, 0)-data[3].slides.length+active.length, 69);
+  assert.equal(data.reduce((sum, row) => sum + row.slides.length, 0)-data[3].slides.length+active.length-1, 68);
   const setup = data[0].slides[6];
   assert.equal(setup.phases.length, 7);
   assert.deepEqual(setup.phases[1], onnxPhase);
@@ -72,7 +72,7 @@ test('lecture rendering has no external script, font, stylesheet or image depend
 test('local presentation opens a normal popup directly and does not require app mode', () => {
   assert.equal(/--app=|studentAppModal|showStudentAppDialog|BroadcastChannel\('physicalai-student-app-v1'\)/.test(page), false);
   const fn = name => page.split('\n').find(line => line.startsWith('function ' + name + '('));
-  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet studentScreenMode='auto',teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=8,STUDENT_VERSION='0.15.21',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.15.21#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
+  const check = new Function(fn('openStudent') + '\n' + fn('start') + '\n' + fn('end') + '\n' + "\nlet studentScreenMode='auto',teacherInkScene='',view='home',startedAt=0,studentWindow=null,popupAck=0,popupStudentProtocol=0,popupWarned=false,connected=false;\nconst STUDENT_PROTOCOL=8,STUDENT_VERSION='0.15.22',location={href:'http://localhost:8787/'};\nlet opens=0,focus=0,closed=0,sent=0,upgraded=0,blocked=false,messages=[];\nconst window={open(url,name,features){opens++;if(blocked)return null;if(!url.endsWith('?v=0.15.22#student')||!features.includes('popup=yes'))throw Error('popup URL or features');return {closed:false,focus(){focus++},close(){this.closed=true;closed++}}}};\nfunction renderTeacher(){} function renderHome(){} function tick(){} function updateStatus(){} function notify(m){messages.push(m)} function send(){sent++} function updatePopupStudent(){upgraded++}\nstart();if(opens!==1||view!=='teacher')throw Error('start');\nopenStudent();if(opens!==1||focus!==1||sent!==1)throw Error('reuse');\nconnected=true;openStudent();if(upgraded!==1)throw Error('upgrade');\nend();if(closed!==1||studentWindow!==null||view!=='home')throw Error('end');\nblocked=true;start();if(opens!==2||studentWindow!==null||!messages[0].includes('팝업이 차단'))throw Error('blocked');\nreturn true;" );
   assert.equal(check(), true);
 });
 
@@ -265,7 +265,7 @@ test('STEP 02 ends at CPU Runtime validation with a buildable intermediate check
 test('only the two STEP 02 build checkpoints send code-free visuals; all STEP 05 coding phases are blacked out',()=>{
   const payload=page.slice(page.indexOf('function studentPayload(){'),page.indexOf('function currentStudentPacket(){'));
   const make=new Function('COURSES','step','idx','phase','visibility',lessonIds()+'\nconst DATA=COURSES.find(c=>c.step===step),slideCount=DATA.slides.length,state={demo:{key:step==="02"?"02-11":"05-18",mode:"demo",phase}},edits={[idx]:{phaseStudentVisible:visibility}};const getSlide=i=>({...DATA.slides[i],step:DATA.step,count:slideCount});\n'+['isCodePracticePage','isRuntimeListCheckpoint','isCodePracticeBlackout','studentScreenPhase','shouldHideStudentScreen'].map(lessonFn).join('\n')+'\n'+payload+'\nreturn studentPayload();');
-  for(const [step,index,count] of [['02',2,9],['05',5,18]])for(let phase=0;phase<count;phase++){
+  for(const [step,index,count] of [['02',2,9],['05',4,18]])for(let phase=0;phase<count;phase++){
     const packet=make(lessonData(),step,index,phase,undefined),visible=step==='02'&&[6,8].includes(phase);
     assert.equal(packet.blackout,!visible);
     assert.doesNotMatch(JSON.stringify(packet),/GetAllRuntimeNames|GetRuntime<|phaseNotes|noteReferences|\bnotes\b|\bdiff\b/);
@@ -305,8 +305,8 @@ test('v0.14.x practice notes and image references migrate to stable STEP 02/05 l
   const disk={step01:{16:legacy},step02:{5:{notes:'old actor'}},step05:{6:{notes:'old model'}}};
   const h=editHarness(disk),r=h.readEdits('step02'),m=h.readEdits('step05');
   assert.deepEqual(r[2].phaseNotes,['custom 0',null,null,null,null,null,'custom 6','custom 7',null]);
-  assert.equal(m[5].phaseNotes[7],'custom 11');
-  assert.deepEqual(m[5].noteReferences,[{...ref,phase:7}]);
+  assert.equal(m[4].phaseNotes[7],'custom 11');
+  assert.deepEqual(m[4].noteReferences,[{...ref,phase:7}]);
   assert.equal(r.retiredLayout5.notes,'old actor');
   assert.equal(m.retiredLayout6.notes,'old model');
   const exported=h.buildNotesBackupData();
@@ -319,16 +319,16 @@ test('v0.14.x practice notes and image references migrate to stable STEP 02/05 l
   const existing={phaseNotes:Array(18).fill('new edit'),noteReferences:[]};
   const mixed=h.upgradeSplitBackup({version:2,courses:{'01':{16:legacy},'05':{17:existing}}});
   assert.deepEqual(mixed.courses['05'][17],existing);
-  assert.deepEqual(editHarness({...disk,step05:{...disk.step05,17:existing}}).readEdits('step05')[5],existing);
+  assert.deepEqual(editHarness({...disk,step05:{...disk.step05,17:existing}}).readEdits('step05')[4],existing);
   const old22=Array.from({length:22},(_,i)=>'custom '+i);
   const expand=new Function(lessonFn('expandCppPracticePhaseNotes')+'\nreturn expandCppPracticePhaseNotes;')();
   assert.deepEqual(expand(old22),[...old22.slice(0,6),null,...old22.slice(6)]);
   assert.deepEqual(expand(expand(old22)),expand(old22));
   assert.equal(h.splitLegacyPractice({phaseNotes:old22},'05').phaseNotes[7],'custom 10');
-  delete m[5];assert.ok(h.persistEdits('step05',m));
+  delete m[4];assert.ok(h.persistEdits('step05',m));
   assert.deepEqual(disk.step05[17],{});
   assert.equal(disk.step05[6].notes,'old model');
-  assert.deepEqual(editHarness(disk).readEdits('step05')[5],{});
+  assert.deepEqual(editHarness(disk).readEdits('step05')[4],{});
   assert.deepEqual(disk.step01[16],legacy);
 });
 
@@ -372,7 +372,7 @@ test('single-statement code formatting and unchanged final files are pinned to t
   assert.match(python,/train_inputs = torch.tensor\(\[\n    \[-1.0, -1.0, -1.0\],/);
   assert.match(python,/torch.onnx.export\(model, test_input, str\(model_path\), input_names=/);
 });
-test('author narration and original robot example reference remain linked at STEP 05 phase 6-8',()=>{
+test('author narration and original robot example reference remain linked at STEP 05 phase 5-8',()=>{
   const [,runtimeNotes]=narration('runtimePractice'),[,notes]=narration('inferencePractice');
   for(const [i,digest] of Object.entries({"0":"a744b2e173ad323addd126e57577747336343f7006645a52ee6dac96963303f3","6":"928cbb364e572ac5562618d02e9b19f1fac59cc2a3c6ffa578e000043e89ce5d","7":"2b2b2ac606811770a01fb7d68bf91846e2219d4a0ceff8c47c7c1a27f2fbbde9"}))assert.equal(createHash('sha256').update(runtimeNotes[Number(i)]).digest('hex'),digest);
   for(const [i,digest] of Object.entries({"5":"1076b862b5d37d57511b8159d6cf427b13f672083510eae9d828835304135ccf","6":"a12908d0fcc97349309414f34074667bb8c257a18df8105a57c0c2b3c916f3ae","7":"646afc0ce90ce953608d74cb49372f8b6ace2b2e78c7744623360e17976e1724","11":"eab3d1bb98d0de51f8f10c69d4a4a1cd49d341d4e08a19d0042feb761e5ee30c","12":"757d209d34c38ffc0fdc6f394e5478a1e36ed7a11ab2178bdebac35f76b7551f","13":"f7f3ab9d67eb506c917709794b5ec962995e58a630604a020ba4da9903f080a6","14":"63c8799e67f429358d39ef7e2053664765bd0c14fddb8245942af0a5b0b903cc","15":"4b44d41feffd63971f86887f8d4f2315dae8932255d52594edddea43847f84ab","16":"89a58531ded0fc1622d30599d6e4a943cad0c7a1a5bdce1be31789448048fe96"}))assert.equal(createHash('sha256').update(notes[Number(i)]).digest('hex'),digest);
@@ -380,7 +380,7 @@ test('author narration and original robot example reference remain linked at STE
   assert.equal(createHash('sha256').update(notes[7]).digest('hex'),'646afc0ce90ce953608d74cb49372f8b6ace2b2e78c7744623360e17976e1724');
   const refs=new Function(lessonIds()+'\n'+lessonFn('defaultNoteReferences')+'\nreturn defaultNoteReferences;')();
   assert.deepEqual(refs('01',7),[]);
-  const moved=refs('05',5);
+  const moved=refs('05',4);
   assert.equal(moved[0].phase,7);
   assert.equal(notes[7].slice(moved[0].start,moved[0].start+moved[0].quote.length),moved[0].quote);
   const validate=new Function(lessonFn('validNoteReferenceImage')+'\n'+lessonFn('checkedNoteReferences')+'\nreturn checkedNoteReferences;')();
@@ -595,3 +595,5 @@ test('Student display follows default boundaries and per-phase saved overrides',
  test('Per-phase student visibility is persisted by stable scene ID and included in note backups',()=>{const disk={step04:{13:{phaseNotes:['private note',null],phaseStudentVisible:[true,false]}}};const h=editHarness(disk);const rows=h.readEdits('step04');assert.deepEqual(rows[2].phaseStudentVisible,[true,false]);assert.deepEqual(rows[2].phaseNotes,['private note',null]);rows[2].phaseStudentVisible=[false,true];assert.ok(h.persistEdits('step04',rows));assert.deepEqual(disk.step04[13].phaseStudentVisible,[false,true]);assert.deepEqual(editHarness(disk).readEdits('step04')[2].phaseStudentVisible,[false,true]);const row=h.buildNotesBackupData().courses['04'][13];assert.deepEqual(row.phaseStudentVisible,[false,true]);assert.deepEqual(h.backupRowFromValue(row,2).phaseStudentVisible,[false,true]);assert.equal(h.backupRowFromValue({phaseStudentVisible:['false']},2).phaseStudentVisible,undefined);});
 
  test('Model-to-instance branching connector has no light diagram plate',async()=>{const css=await readFile(new URL('../../assets/studio.css',import.meta.url),'utf8');assert.match(lessonFn('model'),/class="model-instance-connector"/);assert.match(css,/\.stage svg\.model-instance-connector:not\(svg svg\)\s*\{\s*background:\s*transparent;\s*border-radius:\s*0/);});
+
+ test('STEP05 removes duplicate page but retains stable source IDs and archived display settings',()=>{const raw=lessonData()[4],ids=new Function(lessonIds()+'\nreturn STEP05_SOURCE_IDS;')();const configure=new Function(lessonIds()+'\n'+page.split('\n').find(l=>l.startsWith('const STEP05_LESSON_UPDATES='))+'\n'+lessonFn('configureStep05')+'\nreturn configureStep05;')();const originalCode=raw.codeFiles.map(f=>f.text),practice=raw.slides[5];configure(raw);assert.deepEqual(ids,[0,1,8,11,17,15,16]);assert.equal(raw.slides.length,7);assert.deepEqual(raw.slides[4].phases,practice.phases);assert.deepEqual(raw.codeFiles.map(f=>f.text),originalCode);assert.match(raw.slides[1].notes,/RunSync/);assert.match(raw.slides[5].notes,/TestModel/);assert.match(raw.slides[6].notes,/Inference Test PASS/);const removed={notes:'custom deleted note',phaseStudentVisible:[false,true]},live={phaseNotes:['custom retained'],phaseStudentVisible:[false,true]};const h=editHarness({step05:{2:removed,8:live,17:{phaseStudentVisible:[true]}}});const rows=h.readEdits('step05');assert.deepEqual(rows.retiredLayout2,removed);assert.deepEqual(rows[2],live);assert.deepEqual(rows[4].phaseStudentVisible,[true]);assert.deepEqual(h.buildNotesBackupData().courses['05'][2],removed);assert.deepEqual(h.buildNotesBackupData().courses['05'][8],live);});

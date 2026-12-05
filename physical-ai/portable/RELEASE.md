@@ -1,3 +1,7 @@
+Lecture Studio Portable **0.15.22 · Liquid Glass**
+
+STEP 05의 중복 3페이지(ModelData, Model, ModelInstance)를 2페이지에 통합해 제거했습니다. 2페이지 마지막은 Shape·Binding·RunSync 전체 흐름으로 연결하고, Shape와 Binding은 실습 전 개념 시연, 5페이지는 C++ 구현, 6페이지는 에셋 지정·실행, 7페이지는 결과 비교 및 STEP 06 연결로 정리했습니다. 기존 C++ 완성 코드와 18단계 작성 대본은 유지합니다. 남은 장면의 저장 ID 및 단계 수는 유지하고, 제거된 페이지의 사용자 대본·참고자료·수강생 ON/OFF 설정은 data와 JSON 백업에 보존합니다. 총 6차시 68장면입니다.
+
 Lecture Studio Portable **0.15.21 · Liquid Glass**
 
 STEP 05의 2-1~2-4에 공통으로 쓰이는 Model CPU → Instance A/B 분기 화살표의 흰색 SVG 배경을 제거했습니다. 기존 화살표 색상과 도형, 대본, 실습 코드, 69장면 및 단계별 수강생 화면 ON/OFF 저장 구조는 그대로 유지합니다.
