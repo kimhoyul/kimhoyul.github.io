@@ -1,4 +1,4 @@
-# v0.15.17 student synchronization fix: verify author narration and session-scoped sync status with Windows and Unix line endings.
+# v0.15.17 student synchronization and privacy regression verification: verify author narration and session-scoped sync status with Windows and Unix line endings.
 param(
     [string]$OutputDirectory = (Join-Path $PSScriptRoot '..\..\dist'),
     [string]$RuntimeVersion = 'v26.14.0'

@@ -391,7 +391,7 @@ test('author narration and original robot example reference remain linked at STE
   const render=new Function('esc',lessonFn('noteReferenceMarkup')+'\nreturn noteReferenceMarkup;')(v=>String(v).replace(/</g,'&lt;'));
   assert.match(render(notes[7],moved),/data-note-reference="nne-model-instances"/);
   assert.match(render('변경한 문장',moved),/문장 위치 변경됨/);
-  assert.ok(page.includes('legacyNneApiPhaseNotes,noteReferences,...slide'));
+  assert.ok(page.includes('legacyNneApiPhaseNotes,noteReferences,pythonPhases,...slide'));
 });
 
 test('clipboard extraction accepts raster image files without intercepting ordinary text',()=>{
