@@ -70,7 +70,7 @@ try {
   assert.equal(await teacher.locator('.course-section h2').innerText(), '강의 목록');
   await shot(teacher, '02-home', true);
   results.push(nativeWebGL ? 'Official WebGL2 glass rendered; login; full home' : 'WebGL2 unavailable on this host; full-rendering check skipped; lightweight home verified');
-  for (const step of ['02', '03', '04', '05', '06', '01']) {
+  for (const step of ['02', '03', '04', '05', '06', '07', '01']) {
     await teacher.locator(`[data-course="${step}"]`).click();
     await until(teacher, () => !!document.querySelector('#homePreview .stage h1'));
   }
@@ -537,7 +537,7 @@ try {
     }
     selectCourse('02'); nav(2); return report;
   });
-  assert.equal(sceneReport.length, 68);
+  assert.equal(sceneReport.length, 81);
   await until(popup, () => document.body.classList.contains('student-blackout'));
   assert.equal(await popup.locator('.stage').count(), 0);
   await shot(popup, '08-blackout');
@@ -599,7 +599,7 @@ try {
   await teacher.evaluate(()=>nav(5));
   await popup.waitForFunction(()=>!document.body.classList.contains('student-blackout'));
   assert.ok((await teacher.locator('#notes').textContent()).includes('Inference Test PASS'));
-  results.push('68/68 scenes render; STEP 02 final Runtime verification, STEP 05 inference blackout and completed source');
+  results.push('81/81 scenes render; STEP 02 final Runtime verification, STEP 05 inference blackout and completed source');
   // STEP 06: test every active scene, every demo phase and base mode without changing saved student visibility.
   await teacher.evaluate(()=>{selectCourse('06');nav(0)});
   const step06Pages=await teacher.evaluate(()=>slideCount);
@@ -835,6 +835,42 @@ try {
   await teacher.locator('#current .practice-diff-view[data-step06-visual="24-5"]').waitFor();
   await shot(teacher,'step06-24-5-tolerance-diff');
   results.push('STEP 06: 23 cumulative Python phases reconstruct exact 100 lines, C++ tolerance diff, non-code stages and student ON/OFF preserved');
+
+  const imageReport=await teacher.evaluate(()=>{
+    selectCourse('07');const c=COURSES.find(c=>c.step==='07'),source=c.codeFiles[0].text.split('\n'),report=[];
+    let prior=0;
+    for(let n=0;n<c.slides.length;n++){nav(n);const phases=STEP07_LESSON['07-'+String(n+1).padStart(2,'0')];for(let p=0;p<phases.length;p++){
+      const diff=document.querySelector('#current .practice-diff-view'),visual=document.querySelector('#current [data-step07-visual]'),end=STEP07_CODE_ENDS[n+1]?.[p]??null;
+      const row={page:n+1,phase:p+1,expected:end,actual:!!diff,visual:visual?.dataset.step07Visual,privatePacket:JSON.stringify(studentPayload()).includes('practice-diff')};
+      if(diff){const get=cls=>[...diff.querySelectorAll('.practice-diff-row'+cls+' code')].map(e=>e.textContent===' '?'':e.textContent);row.exact=JSON.stringify(get(''))===JSON.stringify(source.slice(0,end));row.added=get('.add').length;row.expectedAdds=end-prior;prior=end;}
+      report.push(row);if(p+1<phases.length)document.querySelector('#d-next').click();
+    }}return report;
+  });
+  assert.equal(imageReport.length,50);assert.equal(imageReport.filter(v=>v.actual).length,14);
+  for(const v of imageReport){assert.equal(v.actual,v.expected!==null,JSON.stringify(v));assert.equal(v.visual,v.page+'-'+v.phase);assert.equal(v.privatePacket,false);if(v.expected!==null){assert.equal(v.exact,true,JSON.stringify(v));assert.equal(v.added,v.expectedAdds);}}
+  await teacher.evaluate(()=>nav(2));
+  await shot(teacher,'step07-03-rgb');
+  await teacher.evaluate(()=>{nav(5);document.querySelector('#d-next').click();document.querySelector('#d-next').click()});
+  await shot(teacher,'step07-06-chw');
+  await teacher.evaluate(()=>nav(9));
+  await teacher.locator('#current .practice-diff-view[data-step07-visual="10-1"]').waitFor();
+  for(const receiver of [popup,student]){await receiver.locator('#studentPreview [data-step07-visual="10-1"]').waitFor();assert.equal(await receiver.locator('#studentPreview .practice-diff-view').count(),0);}
+  const saved07=await teacher.evaluate(()=>JSON.stringify(edits[idx]?.phaseStudentVisible??null));
+  await teacher.locator('#studentScreenToggle').click();
+  for(const receiver of [popup,student])await until(receiver,()=>document.body.classList.contains('student-blackout'));
+  await teacher.locator('#studentScreenToggle').click();
+  for(const receiver of [popup,student])await receiver.locator('#studentPreview [data-step07-visual="10-1"]').waitFor();
+  await teacher.evaluate(saved=>{const row={...(edits[idx]||{})};if(saved==='null')delete row.phaseStudentVisible;else row.phaseStudentVisible=JSON.parse(saved);if(Object.keys(row).length)edits[idx]=row;else delete edits[idx];save();updateStudentScreenControls();send();},saved07);
+  await teacher.evaluate(()=>{nav(11);document.querySelector('#d-next').click();document.querySelector('#d-next').click()});
+  const imageCode=teacher.locator('#current .practice-diff-view[data-step07-visual="12-3"]');
+  await imageCode.waitFor();assert.ok(await imageCode.locator('.practice-diff-scroll').evaluate(e=>e.scrollTop>0));
+  await shot(teacher,'step07-12-validation-code');
+  await teacher.locator('#d-next').click();await teacher.locator('#d-next').click();
+  await teacher.locator('#current [data-step07-visual="12-5"]').waitFor();
+  assert.ok((await teacher.locator('#current').textContent()).includes('Image Tensor Test PASS'));
+  await shot(teacher,'step07-12-expected-result');
+  results.push('STEP 07 all phases, 14 cumulative code stages, student visibility, and expected output');
+
 
 
 

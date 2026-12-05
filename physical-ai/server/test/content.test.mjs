@@ -16,17 +16,17 @@ const editHarness=(disk)=>{
   return new Function('COURSES','disk','const isStudent=false,sessionEdits=new Map(),storageFor=step=>"step"+step,storeKey="step01";const localStorage={setItem:(key,v)=>{disk[key]=JSON.parse(v)}};const window={};const storedEditObject=key=>JSON.parse(JSON.stringify(disk[key]||{}));\n'+lessonIds()+'\nconst STEP04_ORIGINAL_SLIDES=COURSES[3].slides;\n'+page.split('\n').find(l=>l.startsWith('const STEP04_NEW_SLIDES='))+'\n'+lessonFn('configureStep04')+'\nconfigureStep04(COURSES[3]);\n'+page.split('\n').find(l=>l.startsWith('const STEP05_LESSON_UPDATES='))+'\n'+lessonFn('configureStep05')+'\nconfigureStep05(COURSES[4]);\n'+funcs.map(lessonFn).join('\n')+'\nreturn {readEdits,persistEdits,splitLegacyPractice,upgradeSplitBackup,buildNotesBackupData,backupRowFromValue};')(lessonData(),disk);
 };
 
-test('all six courses, 68 active scenes and embedded images retain the split curriculum snapshot', () => {
+test('original six courses and embedded images retain their snapshot; STEP 07 adds 13 active scenes', () => {
   const courses = /const COURSES = (.*);/.exec(page)[1], images = /const IMAGES = (.*);/.exec(page)[1];
   const hash = text => createHash('sha256').update(text).digest('hex');
-  const raw = JSON.parse(courses); raw[3].slides[2].notes = "우리가 원하는 모델은 숫자 3개를 받아서 숫자 3개를 반환하는 모델이죠? PyTorch에는 이런 계층을 만들 수 있는 nn.Linear라는 클래스가 있습니다. nn.Linear(3, 3)이라고 작성하면 첫 번째 인자는 입력 개수, 두 번째 인자는 출력 개수를 나타냅니다.\n\n그런데 nn.Linear는 앞에서 본 것처럼 한 입력이 한 출력에만 연결되는 계층은 아니에요. 화면처럼 세 입력이 세 출력에 모두 연결되는 완전연결 계층입니다. 연결 하나마다 가중치가 있기 때문에 총 3 × 3, 즉 9개의 Weight가 필요하겠죠?\n\n이번에는 출력 쪽을 보세요. 하나의 출력은 세 입력값에 각각 가중치를 곱하고 그 결과들을 모두 더한 뒤 자신의 Bias를 더합니다. 그러니까 출력마다 편향 하나씩, 총 3개가 필요해요. 가중치 9개와 편향 3개를 합하면 총 12개의 파라미터가 되는 겁니다.\n\n이제 선택한 출력의 수식을 확인해 보세요. 각 출력은 자신에게 연결된 세 가중치와 편향을 사용해서 계산됩니다. 그렇다면 이 완전연결 계층에서 앞에서 정한 y = 2x + 1을 구현하려면 어떤 가중치와 편향을 지정해야 할까요? 다음 장면에서 직접 설정해 보겠습니다.";
+  const raw = JSON.parse(courses).slice(0,6); raw[3].slides[2].notes = "우리가 원하는 모델은 숫자 3개를 받아서 숫자 3개를 반환하는 모델이죠? PyTorch에는 이런 계층을 만들 수 있는 nn.Linear라는 클래스가 있습니다. nn.Linear(3, 3)이라고 작성하면 첫 번째 인자는 입력 개수, 두 번째 인자는 출력 개수를 나타냅니다.\n\n그런데 nn.Linear는 앞에서 본 것처럼 한 입력이 한 출력에만 연결되는 계층은 아니에요. 화면처럼 세 입력이 세 출력에 모두 연결되는 완전연결 계층입니다. 연결 하나마다 가중치가 있기 때문에 총 3 × 3, 즉 9개의 Weight가 필요하겠죠?\n\n이번에는 출력 쪽을 보세요. 하나의 출력은 세 입력값에 각각 가중치를 곱하고 그 결과들을 모두 더한 뒤 자신의 Bias를 더합니다. 그러니까 출력마다 편향 하나씩, 총 3개가 필요해요. 가중치 9개와 편향 3개를 합하면 총 12개의 파라미터가 되는 겁니다.\n\n이제 선택한 출력의 수식을 확인해 보세요. 각 출력은 자신에게 연결된 세 가중치와 편향을 사용해서 계산됩니다. 그렇다면 이 완전연결 계층에서 앞에서 정한 y = 2x + 1을 구현하려면 어떤 가중치와 편향을 지정해야 할까요? 다음 장면에서 직접 설정해 보겠습니다.";
   assert.equal(hash(JSON.stringify(raw)), '74fa94cce9b7e27eee1929f2c14a2fb986b7f336ac54421c4b189cbe12056e88');
   assert.equal(hash(images), '5cd53f7a8a1fe05bbd63224ce62c403ff72814f80742d569bdfcc5606320432c');
   const data = JSON.parse(courses);
-  assert.equal(data.length, 6);
+  assert.equal(data.length, 7);
   const active = new Function(lessonIds()+'\nreturn STEP04_SOURCE_IDS;')();
   assert.deepEqual(active,[0,12,13,14,15,16,5,6,7,8,9,10,11]);
-  assert.equal(data.reduce((sum, row) => sum + row.slides.length, 0)-data[3].slides.length+active.length-1, 68);
+  assert.equal(data.reduce((sum, row) => sum + row.slides.length, 0)-data[3].slides.length+active.length-1, 81);
   const setup = data[0].slides[6];
   assert.equal(setup.phases.length, 7);
   assert.deepEqual(setup.phases[1], onnxPhase);
@@ -355,7 +355,7 @@ test('superseded saved 22/23-phase narration follows revised guard while distinc
 
 test('single-statement code formatting and unchanged final files are pinned to the approved split curriculum',()=>{
   const data=lessonData(),expected=[[{"name":"PhysicalAI.Build.cs","sha":"ea4971904be21ea60aa363c28733d40768725abf27e33922ac90216fb1fefe13"}],[{"name":"NNERuntimeTest.h","sha":"cd139f460b1a2709a6cef963a452b39a1c77cb604b995abc28fc49ab3b956f20"},{"name":"NNERuntimeTest.cpp","sha":"c4586abd8d97f0f47a3e1e54213ac72e50891aee271ca638cc1454261c0b5138"}],[{"name":"PowerShell — Python 3.14 환경 설정 명령어","sha":"ad5ecc1301914f071f4dc14957f1f3c9abfbae068e74f555f403db3b54779790"}],[{"name":"CreateTestModel.py","sha":"e85f3850f6822cce2866cb73c9a1cebd30e11b7d8ccff979543d68b9586f9c03"}],[{"name":"NNERuntimeTest.h","sha":"2ae3929ecd85643501a1d839f97a0395b090c90f3ecb624bd3e7f52fe98dc9df"},{"name":"NNERuntimeTest.cpp","sha":"7e133c09c921c010f1c12b37b11df86074cf0428e123f067c937a3a8a8f5d2db"}],[{"name":"TrainTestModel.py","sha":"14e1a274c0f57c5ba6129c04b592dbc0da4b5c04df070bcba028a4ef4556ba3f"}]];
-  for(let i=0;i<data.length;i++){
+  for(let i=0;i<expected.length;i++){
     assert.equal(data[i].codeFiles.length,expected[i].length);
     for(let j=0;j<data[i].codeFiles.length;j++){
       const f=data[i].codeFiles[j];assert.equal(f.name,expected[i][j].name);
@@ -680,4 +680,16 @@ test('STEP 06 Python code-writing phases reconstruct the exact full source, and 
  assert.equal(rows.filter(r=>r[0]==='+'&&r[1].includes('0.001f')).length,3);
  assert.ok(rows.filter(r=>r[0]!=='-').map(r=>r[1]).join('\n').includes('[NNE] Inference Test PASS'));
  assert.equal(phases(18,courses,lesson),null);assert.equal(phases(25,courses,lesson),null);
+});
+
+test('STEP 07 aligned narration and cumulative Python source; previous course snapshots remain pinned',()=>{
+ const courses=lessonData(),c=courses[6],lesson=JSON.parse(page.match(/^const STEP07_LESSON = (\{.*\});$/m)[1]);
+ assert.equal(c.step,'07');assert.equal(c.slides.length,13);assert.equal(Object.keys(lesson).length,13);
+ for(let i=0;i<c.slides.length;i++){const phases=lesson['07-'+String(i+1).padStart(2,'0')];assert.equal(phases.length,c.slides[i].cards.length);assert.equal(c.slides[i].notes,phases.map(v=>v[1]).join('\n\n'));}
+ const def=page.split('\n').find(l=>l.startsWith('const STEP07_CODE_ENDS = '));
+ const phases=new Function(def+'\n'+lessonFn('step07PracticePhases')+'\nreturn step07PracticePhases;')();
+ const source=c.codeFiles[0].text.split('\n');let prior=[],count=0;
+ for(let p=10;p<=12;p++){const rows=phases(p,courses,lesson);assert.equal(rows.length,lesson['07-'+p].length);for(const row of rows){if(!row.diff)continue;assert.equal(row.diff.file,'ImageTensorTest.py');assert.deepEqual(row.diff.rows.filter(r=>r[0]===' ').map(r=>r[1]),prior);prior=row.diff.rows.map(r=>r[1]);assert.deepEqual(prior,source.slice(0,row.end));count++;}}
+ assert.equal(count,14);assert.deepEqual(prior,source);
+ assert.match(c.codeFiles[0].text,/permute\(2, 0, 1\)/);assert.match(c.codeFiles[0].text,/unsqueeze\(0\)/);assert.match(c.codeFiles[0].text,/contiguous\(\)/);assert.match(c.codeFiles[0].text,/110592/);assert.match(c.codeFiles[0].text,/Image Tensor Test PASS/);
 });

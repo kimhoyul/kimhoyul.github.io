@@ -1,3 +1,7 @@
+Lecture Studio Portable **0.15.29 · Liquid Glass**
+
+STEP 07 이미지 데이터와 Tensor를 추가합니다. RGB 픽셀·채널, HWC, 0~1 정규화, CHW, NCHW, 연속 메모리, Pillow 설치 및 ImageTensorTest.py 실습으로 구성합니다. 13개 장면과 14개 강사용 누적 코드 작성 단계를 추가하며 STEP 01~06의 원래 내용·코드·안정 저장 ID·대본·수강생 ON/OFF를 유지합니다. 총 7차시 81장면. STEP 07의 저장 및 비공개 GitHub 대본 백업을 지원합니다. STEP 07 대본이 포함된 data 및 백업은 v0.15.29 이상에서 사용하세요. 실습의 Python 실행 결과는 예상값이며 실제 학습용 PC에서 확인해야 합니다.
+
 Lecture Studio Portable **0.15.28 · Liquid Glass**
 
 STEP 06의 19-3부터 23페이지 마지막 단계까지 TrainTestModel.py의 실제 전체 소스를 누적 코드 작성 창으로 표시합니다. 23개 Python 작성 단계에 기존 STEP 04와 동일한 줄 번호, 추가/삭제 표시, 이전 코드, 스크롤 및 변경 위치 자동 이동을 적용합니다. 24-5는 NNERuntimeTest.cpp의 기존 허용 오차 비교문을 0.001f로 변경하는 실제 diff를 보여 줍니다. 파일 생성(19-1/2), PowerShell 실행, 로그 확인, Unreal 임포트/연결(24-1~4) 자료는 기존대로 유지합니다. 수강생 창은 기존 단계별 ON/OFF 설정에 따라 기존 시연 또는 검은 화면을 표시하고 강사 전용 누적 diff는 전송하지 않습니다. 기존 대본, 26개 장면 및 각 단계 ID, 전체 Python/C++ 소스, 비공개 동기화와 공용 데이터는 변경하지 않습니다.

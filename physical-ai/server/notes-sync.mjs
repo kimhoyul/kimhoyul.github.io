@@ -13,7 +13,7 @@ const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const rowId=v=>/^(0|[1-9]\d{0,3})$/.test(v);
 export function makeNotesBackup(storage) {
   const courses = {};
-  for (let step=1; step<=6; step++) {
+  for (let step=1; step<=7; step++) {
     const id='0'+step, raw=JSON.parse(storage['physicalai-lecture-step'+id+'-v1']||'{}'), rows={};
     for (const [key,row] of Object.entries(raw)) {
       if (!/^(0|[1-9]\d{0,3})$/.test(key) || !row || typeof row!=='object' || Array.isArray(row)) continue;
@@ -33,10 +33,10 @@ export function makeNotesBackup(storage) {
 // Restore the documented snapshot fields; retain unrelated legacy row properties.
 export function restoreBackupStorage(storage,backup) {
   if(!object(backup)||backup.format!=='physicalai-lecture-notes'||backup.version!==2||!object(backup.courses))throw fail('지원하지 않는 GitHub 백업 형식입니다.');
-  if(Object.keys(backup.courses).some(id=>!/^0[1-6]$/.test(id)))throw fail('백업 차시 ID 오류');
+  if(Object.keys(backup.courses).some(id=>!/^0[1-7]$/.test(id)))throw fail('백업 차시 ID 오류');
   if(Object.hasOwn(backup,'preferences')&&(!object(backup.preferences)||Object.keys(backup.preferences).some(k=>k!=='narrationView')||!VIEW_MODES.includes(backup.preferences.narrationView)))throw fail('백업 보기 설정 오류');
   const next={...storage};
-  for(let step=1;step<=6;step++){
+  for(let step=1;step<=7;step++){
     const id='0'+step,key='physicalai-lecture-step'+id+'-v1',remote=backup.courses[id]??{};
     if(!object(remote))throw fail('백업 차시 형식 오류');
     const rows=JSON.parse(storage[key]||'{}');

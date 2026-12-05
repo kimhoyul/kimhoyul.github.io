@@ -90,3 +90,12 @@ test('expanded STEP06 phase layout marker is retained in private backup and reco
  assert.deepEqual(JSON.parse(restoreBackupStorage({},backup)[key]),{8:row});
  assert.throws(()=>restoreBackupStorage({},{format:'physicalai-lecture-notes',version:2,courses:{'06':{8:{phaseLayout:'invalid'}}}}));
 });
+
+test('STEP 07 notes and phase visibility round trip; original course entries remain intact',()=>{
+ const key='physicalai-lecture-step07-v1',old='physicalai-lecture-step03-v1';
+ const value={9:{notes:'image tensor',phaseNotes:['first',null,'third'],phaseStudentVisible:[true,null,false]}};
+ const stored={[key]:JSON.stringify(value),[old]:JSON.stringify({2:{notes:'original'}})};
+ const backup=makeNotesBackup(stored);
+ assert.deepEqual(backup.courses['07'],value);assert.deepEqual(backup.courses['03'],{2:{notes:'original'}});
+ const restored=restoreBackupStorage({},backup);assert.deepEqual(JSON.parse(restored[key]),value);assert.deepEqual(JSON.parse(restored[old]),{2:{notes:'original'}});
+});
