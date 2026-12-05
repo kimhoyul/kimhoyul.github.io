@@ -1,4 +1,5 @@
 # v0.15.31 connector regression and student synchronization and privacy regression verification: verify author narration and session-scoped sync status with Windows and Unix line endings.
+# Re-run release CI after relocating the unrelated-scene test fixture outside the expanded CHW page.
 param(
     [string]$OutputDirectory = (Join-Path $PSScriptRoot '..\..\dist'),
     [string]$RuntimeVersion = 'v26.14.0'

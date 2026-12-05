@@ -707,13 +707,13 @@ test('STEP 07 legacy edited normalization narration, references, and visibility 
  const long='왜냐면, 신경망을 학습시킬 때는 입력값의 범위를 일정하게 맞춰 주는 것이 안정적인 학습에 도움이 되기 때문이에요.\n\n앞에서 신경망은 입력값에 Weight를 곱해서 연산하고, 학습 과정에서는 Gradient를 이용해 Weight를 수정한다고 했었죠? 그런데 입력값의 크기가 너무 크면 연산 결과뿐만 아니라 Gradient의 크기도 커질 수 있어요. 그러면 Weight가 한 번에 너무 많이 수정되면서 Loss가 안정적으로 감소하지 않을 수 있습니다.\n\n그래서 입력값의 범위를 적절하게 조절해 이러한 문제를 줄여 주는 거예요.\n\n먼저 픽셀 데이터의 자료형을 float32로 변환하고, 각각의 값을 최댓값인 255로 나누어 줄 겁니다.\n\n이렇게 하면 0은 0.0이 되고, 255는 1.0이 되겠죠? 그리고 중간 밝기에 해당하는 128은 약 0.502가 됩니다.\n\n이렇게 데이터가 나타내는 상대적인 밝기는 유지하면서 값의 범위를 일정하게 맞춰 주는 과정을 정규화라고 합니다.';
  const ref=(id,phase,txt,quote)=>({id,phase,start:txt.indexOf(quote),quote,title:id,image:''});
  const tail='custom last note',refs=[ref('g',1,long,'Gradient의 크기도 커질 수 있어요.'),ref('v',1,long,'128은 약 0.502가 됩니다.'),ref('last',2,tail,'last note')];
- const row={notes:'custom overall',title:'custom title',phaseNotes:['custom first',long,tail],phaseStudentVisible:[true,false,true],noteReferences:refs},other={phaseNotes:['other lesson'],phaseStudentVisible:[true]},disk={step07:{4:row,5:other}};
+ const row={notes:'custom overall',title:'custom title',phaseNotes:['custom first',long,tail],phaseStudentVisible:[true,false,true],noteReferences:refs},other={phaseNotes:['other lesson'],phaseStudentVisible:[true]},disk={step07:{4:row,6:other}};
  const h=editHarness(disk),m=h.readEdits('step07')[4];
  assert.equal(m.phaseLayout,'step07-normalize-v1');assert.equal(m.phaseNotes[0],'custom first');assert.equal(m.phaseNotes[7],tail);
  assert.equal(m.phaseNotes.slice(1,7).join(' ').replace(/\s+/g,' '),long.replace(/\s+/g,' '));assert.ok(m.phaseNotes.slice(1,7).every(v=>typeof v==='string'&&v.length));
  assert.deepEqual(m.phaseStudentVisible,[true,false,false,false,false,false,false,true]);
  assert.deepEqual(m.noteReferences.map(r=>r.phase),[2,5,7]);for(const r of m.noteReferences)assert.equal(m.phaseNotes[r.phase].slice(r.start,r.start+r.quote.length),r.quote);
- assert.equal(m.notes,row.notes);assert.equal(m.title,row.title);assert.deepEqual(h.readEdits('step07')[5],other);
+ assert.equal(m.notes,row.notes);assert.equal(m.title,row.title);assert.deepEqual(h.readEdits('step07')[6],other);
  assert.equal(h.persistEdits('step07',h.readEdits('step07')),true);
  const again=editHarness(disk),saved=again.readEdits('step07')[4];assert.deepEqual(saved,m);
  const backup=again.buildNotesBackupData().courses['07'][4];assert.equal(backup.phaseLayout,'step07-normalize-v1');assert.deepEqual(backup.phaseNotes,m.phaseNotes);
