@@ -22,7 +22,7 @@ using System.Windows.Shell;
 using System.Windows.Threading;
 
 [assembly: AssemblyTitle("Lecture Studio Portable")]
-[assembly: AssemblyVersion("0.15.24.0")]
+[assembly: AssemblyVersion("0.15.25.0")]
 
 internal static class Program {
     [STAThread] static void Main() {
@@ -219,7 +219,7 @@ internal sealed class Studio : StudioWindow {
     readonly Button open, copy, account;
     readonly DispatcherTimer timer = new DispatcherTimer();
 
-    public Studio(string isolatedData = null) : base("Lecture Studio Portable · v0.15.24", StudioTheme.View("LauncherView"), 780, 640, true) {
+    public Studio(string isolatedData = null) : base("Lecture Studio Portable · v0.15.25", StudioTheme.View("LauncherView"), 780, 640, true) {
         dataOverride = isolatedData;
         byte[] random = new byte[32]; using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(random);
         key = BitConverter.ToString(random).Replace("-", "").ToLowerInvariant();

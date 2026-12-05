@@ -642,6 +642,35 @@ try {
   }
   results.push('STEP 06 '+step06Layout.checked+' demo/base states checked; W / B 수정 stays on one line on instructor, popup and LAN screens');
 
+  // Every newly authored fixed phase must advance without any object/label picker.
+  const checks=await teacher.evaluate(()=>{
+    const pages=[3,4,14,15,16,17,19,20,21,22,23,24],report=[];
+    for(const page of pages){nav(page-1);let phase=1;
+      for(let i=0;i<20;i++){
+        const visual=document.querySelector('#current [data-step06-visual]');
+        const active=document.querySelector('#notes [aria-current="step"] .phase-text');
+        report.push({page,phase,visual:visual?.dataset.step06Visual||'',notes:active?.textContent.trim()||'',picker:!!document.querySelector('#d-object,#d-label,#d-same')});
+        const next=document.querySelector('#d-next');if(!next||next.disabled)break;next.click();phase++;
+      }
+    }return report;
+  });
+  assert.equal(checks.length,52);
+  assert.ok(checks.every(v=>v.visual===v.page+'-'+v.phase&&v.notes&&!v.picker),JSON.stringify(checks.filter(v=>v.visual!==v.page+'-'+v.phase||!v.notes||v.picker)));
+  await teacher.evaluate(()=>nav(2));
+  for(let phase=1;phase<=3;phase++){
+    for(const [receiver,selector] of [[teacher,'#current'],[popup,'#studentPreview'],[student,'#studentPreview']]){
+      const visual=receiver.locator(selector+' [data-step06-visual="3-'+phase+'"]');await visual.waitFor();
+      assert.equal(await visual.locator('.step06-label-card').count(),3);
+      assert.equal(await visual.locator('.step06-label-good').count(),phase===1?0:3);
+      assert.equal(await visual.locator('.step06-label-compare').count(),phase===3?1:0);
+      if(phase===3)assert.ok((await visual.textContent()).includes('큐브 이미지 → Cylinder'));
+    }
+    await shot(popup,'step06-03-0'+phase+'-labels');
+    if(phase<3)await teacher.locator('#d-next').click();
+  }
+  results.push('STEP 06 fixed phase visuals, active narration and label examples match on instructor/popup/LAN');
+
+
   await teacher.locator('#end').click();
   await until(teacher, () => !!document.querySelector('#start'));
   assert.equal(popup.isClosed(), true);

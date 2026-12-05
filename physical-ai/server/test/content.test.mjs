@@ -597,3 +597,16 @@ test('Student display follows default boundaries and per-phase saved overrides',
  test('Model-to-instance branching connector has no light diagram plate',async()=>{const css=await readFile(new URL('../../assets/studio.css',import.meta.url),'utf8');assert.match(lessonFn('model'),/class="model-instance-connector"/);assert.match(css,/\.stage svg\.model-instance-connector:not\(svg svg\)\s*\{\s*background:\s*transparent;\s*border-radius:\s*0/);});
 
  test('STEP05 removes duplicate page but retains stable source IDs and archived display settings',()=>{const raw=lessonData()[4],ids=new Function(lessonIds()+'\nreturn STEP05_SOURCE_IDS;')();const configure=new Function(lessonIds()+'\n'+page.split('\n').find(l=>l.startsWith('const STEP05_LESSON_UPDATES='))+'\n'+lessonFn('configureStep05')+'\nreturn configureStep05;')();const originalCode=raw.codeFiles.map(f=>f.text),practice=raw.slides[5];configure(raw);assert.deepEqual(ids,[0,1,8,11,17,15,16]);assert.equal(raw.slides.length,7);assert.deepEqual(raw.slides[4].phases,practice.phases);assert.deepEqual(raw.codeFiles.map(f=>f.text),originalCode);assert.match(raw.slides[1].notes,/RunSync/);assert.match(raw.slides[5].notes,/TestModel/);assert.match(raw.slides[6].notes,/Inference Test PASS/);const removed={notes:'custom deleted note',phaseStudentVisible:[false,true]},live={phaseNotes:['custom retained'],phaseStudentVisible:[false,true]};const h=editHarness({step05:{2:removed,8:live,17:{phaseStudentVisible:[true]}}});const rows=h.readEdits('step05');assert.deepEqual(rows.retiredLayout2,removed);assert.deepEqual(rows[2],live);assert.deepEqual(rows[4].phaseStudentVisible,[true]);assert.deepEqual(h.buildNotesBackupData().courses['05'][2],removed);assert.deepEqual(h.buildNotesBackupData().courses['05'][8],live);});
+
+test('STEP 06 pages 3–26 contain complete aligned narration without changing phase identity',()=>{
+ const match=page.match(/^const STEP06_LESSON = (\{.*\});$/m);
+ assert.ok(match);const lesson=JSON.parse(match[1]);
+ assert.deepEqual(Object.keys(lesson),Array.from({length:24},(_,i)=>'06-'+String(i+3).padStart(2,'0')));
+ assert.deepEqual(Object.values(lesson).map(v=>v.length),[3,4,1,5,1,3,3,9,11,1,5,4,4,4,3,8,5,6,5,4,5,5,4,8]);
+ assert.ok(Object.values(lesson).flat().every(v=>v.length===2&&v.every(t=>typeof t==='string'&&t.trim())));
+ assert.doesNotMatch(lesson['06-03'].flat().join(' '),/선택해 보세요|선택해 주세요|클릭/);
+ assert.match(lesson['06-03'][2][1],/Cylinder/);
+ assert.match(lesson['06-20'][3][1],/train_targets/);
+ assert.match(lesson['06-24'][4][1],/0\.001f/);
+ assert.ok(page.includes("STEP06_LESSON[key(s,n)].map"));
+});
