@@ -4,7 +4,7 @@ param(
     [string]$RuntimeVersion = 'v26.14.0'
 )
 $ErrorActionPreference = 'Stop'
-# Build v0.15.23: explicit framework references include the WPF XAML reader dependencies.
+# Build v0.15.23: explicit WPF XAML references; STEP 06 metric labels share the no-split layout rule.
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $outputRoot = [IO.Path]::GetFullPath($OutputDirectory)
 foreach ($asset in @('glass.js','glass.js.LEGAL.txt','studio-shell.js','studio.css','utilities.css','THIRD-PARTY-NOTICES.txt')) {
