@@ -599,6 +599,48 @@ try {
   await popup.waitForFunction(()=>!document.body.classList.contains('student-blackout'));
   assert.ok((await teacher.locator('#notes').textContent()).includes('Inference Test PASS'));
   results.push('68/68 scenes render; STEP 02 final Runtime verification, STEP 05 inference blackout and completed source');
+  // STEP 06: test every active scene, every demo phase and base mode without changing saved student visibility.
+  await teacher.evaluate(()=>{selectCourse('06');nav(0)});
+  const step06Pages=await teacher.evaluate(()=>slideCount);
+  assert.equal(step06Pages,26);
+  const step06Layout=await teacher.evaluate(()=>{
+    const failures=[];let checked=0;
+    const audit=(page,phase,mode)=>{
+      const stage=document.querySelector('#current .stage');
+      if(!stage||stage.dataset.step!=='06'){failures.push({page,phase,mode,error:'missing STEP 06 stage'});return;}
+      const labels=stage.querySelectorAll('.demo-node>strong,.demo-node>b,.demo-node>small,.tile>h3,.tile>.big,.tile>.caption,.metrics .tile>b,.demo-box h3,.demo-equation,.demo-mono,.demo-info>b,.metric>b');
+      for(const el of labels){
+        const cs=getComputedStyle(el);
+        if(cs.wordBreak!=='keep-all'||cs.overflowWrap!=='normal'||el.clientWidth>0&&el.scrollWidth>el.clientWidth+2)failures.push({page,phase,mode,label:el.textContent,wordBreak:cs.wordBreak,overflowWrap:cs.overflowWrap,width:el.clientWidth,scroll:el.scrollWidth});
+      }
+      checked++;
+    };
+    for(let page=0;page<slideCount;page++){
+      nav(page);audit(page+1,1,'demo');
+      let phase=1;
+      for(let count=0;count<100;count++){const next=document.querySelector('#d-next');if(!next||next.disabled)break;next.click();audit(page+1,++phase,'demo');}
+      const base=document.querySelector('#d-base');if(base){base.click();audit(page+1,1,'base');}
+    }
+    return {checked,failures};
+  });
+  assert.ok(step06Layout.checked>=26);
+  assert.deepEqual(step06Layout.failures,[],'STEP 06 text labels must keep words intact and fit their cards');
+  await teacher.evaluate(()=>{nav(1);document.querySelector('#d-demo')?.click();document.querySelector('#d-reset')?.click()});
+  for(let phase=0;phase<3;phase++){
+    for(const [receiver,selector] of [[teacher,'#current'],[popup,'#studentPreview'],[student,'#studentPreview']]){
+      await receiver.waitForFunction(({selector,phase})=>{const stage=document.querySelector(selector+' .stage[data-step="06"]');return stage?.querySelector('.step06-programming')&&stage.querySelectorAll('.demo-track i.done').length===phase;},{selector,phase},{timeout:15000});
+      const check=await receiver.locator(selector+' .step06-programming').evaluate(el=>{
+        const nodes=[...el.querySelectorAll('.demo-node>b')],label=nodes.find(n=>n.textContent==='W / B 수정'),r=document.createRange();
+        r.selectNodeContents(label);const lines=[...r.getClientRects()];
+        return {text:label.textContent,lines:lines.length,fits:label.scrollWidth<=label.clientWidth+1,columns:getComputedStyle(el).gridTemplateColumns.split(' ').length};
+      });
+      assert.deepEqual(check,{text:'W / B 수정',lines:1,fits:true,columns:1});
+    }
+    if(phase===0)await shot(popup,'step06-02-01-word-wrap-fixed');
+    if(phase<2)await teacher.locator('#d-next').click();
+  }
+  results.push('STEP 06 '+step06Layout.checked+' demo/base states checked; W / B 수정 stays on one line on instructor, popup and LAN screens');
+
   await teacher.locator('#end').click();
   await until(teacher, () => !!document.querySelector('#start'));
   assert.equal(popup.isClosed(), true);
