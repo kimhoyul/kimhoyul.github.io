@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process';
 // Export whitelisted instructor data only; never accounts, machine ports, DPAPI credentials or sessions.
 const SCENE_TEXT_FIELDS=['notes','title','sub','take'];
 const SCENE_ARRAY_FIELDS=['phaseNotes','legacyNneApiPhaseNotes','phaseStudentVisible','noteReferences'];
-const SCENE_FIELDS=[...SCENE_TEXT_FIELDS,...SCENE_ARRAY_FIELDS];
+const SCENE_FIELDS=[...SCENE_TEXT_FIELDS,...SCENE_ARRAY_FIELDS,'phaseLayout'];
 const VIEW_KEY='physicalai-narration-view-v1';
 const VIEW_MODES=['all','current','next'];
 const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
@@ -22,6 +22,7 @@ export function makeNotesBackup(storage) {
       for (const k of ['phaseNotes','legacyNneApiPhaseNotes']) if (Array.isArray(row[k])) next[k]=row[k].map(v=>typeof v==='string'?v:null);
       if (Array.isArray(row.phaseStudentVisible)&&row.phaseStudentVisible.length<=200&&row.phaseStudentVisible.some(v=>typeof v==='boolean')) next.phaseStudentVisible=row.phaseStudentVisible.map(v=>typeof v==='boolean'?v:null);
       if (Array.isArray(row.noteReferences)) next.noteReferences=row.noteReferences.map(r=>({id:r.id,phase:r.phase,start:r.start,quote:r.quote,title:r.title,image:r.image}));
+      if (id==='06'&&['8','11'].includes(key)&&row.phaseLayout==='step06-gradient-v1'&&Object.keys(next).length) next.phaseLayout=row.phaseLayout;
       if (Object.keys(next).length) rows[key]=next;
     }
     if (Object.keys(rows).length) courses[id]=rows;
@@ -60,6 +61,7 @@ export function restoreBackupStorage(storage,backup) {
         if(!Array.isArray(row.noteReferences)||row.noteReferences.some(r=>!object(r)||Object.keys(r).some(k=>!['id','phase','start','quote','title','image'].includes(k))))throw fail('백업 참고자료 형식 오류');
         target.noteReferences=row.noteReferences;
       }
+      if(Object.hasOwn(row,'phaseLayout')){if(id!=='06'||!['8','11'].includes(index)||row.phaseLayout!=='step06-gradient-v1')throw fail('백업 단계 레이아웃 오류');target.phaseLayout=row.phaseLayout;}
       if(Object.keys(target).length)rows[index]=target;
     }
     if(Object.keys(rows).length)next[key]=JSON.stringify(rows);else delete next[key];

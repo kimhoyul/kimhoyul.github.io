@@ -654,7 +654,7 @@ try {
       }
     }return report;
   });
-  assert.equal(checks.length,98);
+  assert.equal(checks.length,107);
   assert.ok(checks.every(v=>v.visual===v.page+'-'+v.phase&&v.notes&&!v.picker),JSON.stringify(checks.filter(v=>v.visual!==v.page+'-'+v.phase||!v.notes||v.picker)));
   await teacher.evaluate(()=>nav(2));
   for(let phase=1;phase<=3;phase++){
@@ -722,16 +722,53 @@ try {
     }
     if(p<3)await teacher.locator('#d-next').click();
   }
-  await teacher.evaluate(()=>nav(11));
-  for(const [i,epoch] of [0,1,50].entries()){
+  await teacher.evaluate(()=>nav(8));
+  for(let p=1;p<=8;p++){
     for(const [receiver,selector] of [[teacher,'#current'],[popup,'#studentPreview'],[student,'#studentPreview']]){
-      const state=receiver.locator(selector+' [data-step06-visual="12-'+(i+1)+'"] [data-step06-epoch="'+epoch+'"]');await state.waitFor();
-      const loss=+(await state.getAttribute('data-step06-loss'));
-      if(i===0)assert.ok(Math.abs(loss-34.75)<1e-8);
-      else if(i===1)assert.ok(Math.abs(loss-1.215)<1e-8);
-      else assert.ok(loss>0&&loss<1.215);
+      const visual=receiver.locator(selector+' [data-step06-visual="9-'+p+'"]');await visual.waitFor();
+      const content=await visual.textContent();
+      if(p===2)assert.ok(content.includes('7.84')&&content.includes('10.24'));
+      if(p===3)assert.ok(content.includes('-11.6')&&content.includes('12.4'));
+      if(p===4)assert.ok(content.includes('-11.996')&&content.includes('12.004'));
+      if(p===6)assert.ok(content.includes('−12')&&content.includes('+12'));
+      if(p===7)assert.ok(content.includes('−6')&&content.includes('+6'));
     }
-    if(i<2)await teacher.locator('#d-next').click();
+    if([2,3,4,6,8].includes(p))await shot(popup,'step06-09-'+p+'-gradient');
+    if(p<8)await teacher.locator('#d-next').click();
+  }
+  await teacher.evaluate(()=>nav(9));
+  for(let p=1;p<=9;p++){
+    for(const [receiver,selector] of [[teacher,'#current'],[popup,'#studentPreview'],[student,'#studentPreview']]){
+      const el=receiver.locator(selector+' [data-step06-visual="10-'+p+'"] [data-gradient-update="'+(p-1)+'"]');await el.waitFor();
+      const w=+(await el.getAttribute('data-gradient-weight')),loss=+(await el.getAttribute('data-gradient-loss'));
+      assert.ok(Math.abs(w-(2-1.5*Math.pow(.6,p-1)))<1e-8);
+      assert.ok(Math.abs(loss-9*Math.pow(.36,p-1))<1e-8);
+    }
+    if(p<9)await teacher.locator('#d-next').click();
+  }
+  await teacher.evaluate(()=>nav(10));
+  await teacher.locator('#d-next').click();
+  for(const [receiver,selector] of [[teacher,'#current'],[popup,'#studentPreview'],[student,'#studentPreview']]){
+    const visual=receiver.locator(selector+' [data-step06-visual="11-2"] [data-rate-epoch="1"]');await visual.waitFor();
+    const values=await visual.locator('[data-rate]').evaluateAll(nodes=>nodes.map(n=>[+n.dataset.rate,+n.dataset.rateLoss]));
+    assert.deepEqual(values.map(v=>v[0]),[.01,.05,.3]);assert.ok(Math.abs(values[1][1]-3.24)<1e-8);assert.ok(Math.abs(values[2][1]-17.64)<1e-8);
+  }
+  await teacher.evaluate(()=>nav(11));
+  for(let p=1;p<=7;p++){
+    for(const [receiver,selector] of [[teacher,'#current'],[popup,'#studentPreview'],[student,'#studentPreview']]){
+      const visual=receiver.locator(selector+' [data-step06-visual="12-'+p+'"]');await visual.waitFor();
+      if(p===4){const g=visual.locator('[data-batch-gw]');assert.equal(await g.getAttribute('data-batch-gw'),'-39');assert.equal(await g.getAttribute('data-batch-gb'),'-11');}
+      const epoch={1:0,5:1,6:2,7:50}[p];
+      if(epoch!==undefined){
+        const state=visual.locator('[data-step06-epoch="'+epoch+'"]');await state.waitFor();const loss=+(await state.getAttribute('data-step06-loss'));
+        if(epoch===0)assert.ok(Math.abs(loss-34.75)<1e-8);
+        else if(epoch===1)assert.ok(Math.abs(loss-1.215)<1e-8);
+        else if(epoch===2)assert.ok(Math.abs(loss-.0891)<1e-8);
+        else assert.ok(loss>0&&loss<.0891);
+      }
+    }
+    if([3,4,5,6].includes(p))await shot(popup,'step06-12-'+p+'-batch-gradient');
+    if(p<7)await teacher.locator('#d-next').click();
   }
   await teacher.locator('#d-base').click();
   await teacher.locator('#train1').waitFor();

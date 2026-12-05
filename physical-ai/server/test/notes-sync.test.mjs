@@ -82,3 +82,11 @@ test('restore is private, explicit, checksum verified, preserves local backup an
 test('Windows DPAPI protects tokens for the current account', {skip:process.platform!=='win32'}, async()=>{
   const ciphertext=await protectWindowsToken(PAT);assert.ok(ciphertext&&!ciphertext.includes(PAT));assert.equal(await protectWindowsToken(ciphertext,true),PAT);
 });
+
+test('expanded STEP06 phase layout marker is retained in private backup and recovery',()=>{
+ const row={phaseNotes:['first',null,null,null,null,'gradient',null,'direction'],phaseStudentVisible:[true,null,null,null,null,false,null,true],phaseLayout:'step06-gradient-v1'};
+ const key='physicalai-lecture-step06-v1',storage={[key]:JSON.stringify({8:row})};
+ const backup=makeNotesBackup(storage);assert.deepEqual(backup.courses['06'][8],row);
+ assert.deepEqual(JSON.parse(restoreBackupStorage({},backup)[key]),{8:row});
+ assert.throws(()=>restoreBackupStorage({},{format:'physicalai-lecture-notes',version:2,courses:{'06':{8:{phaseLayout:'invalid'}}}}));
+});

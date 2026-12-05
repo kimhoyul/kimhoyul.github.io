@@ -12,7 +12,7 @@ const lessonFn=name=>page.split('\n').find(line=>line.startsWith('function '+nam
 const lessonIds=()=>page.split('\n').filter(l=>l.startsWith('const STEP01_SOURCE_IDS')||l.startsWith('const STEP02_SOURCE_IDS')||l.startsWith('const STEP03_SOURCE_IDS')||l.startsWith('const STEP04_SOURCE_IDS')||l.startsWith('const STEP05_SOURCE_IDS')||l.startsWith('const sourceSceneIndex')).join('\n');
 const narration=name=>{const prefix=' '+name+':pairs(';const line=page.split(/\r?\n/).find(l=>l.startsWith(prefix)).trimEnd();return JSON.parse('['+line.slice(prefix.length,-2)+']')};
 const editHarness=(disk)=>{
-  const funcs=['validNoteReferenceImage','checkedNoteReferences','expandProjectSetupPhaseNotes','refreshProjectSetupPhaseNotes','expandCppPracticePhaseNotes','refreshCppPracticeEntry','retiredLayoutIds','splitPracticeSource','splitReferencePhase','refreshStep02NarrationEntry','refreshStep03NarrationEntry','expandStep04LinearNotes','refreshStep04NarrationEntry','refreshStep05NarrationEntry','splitLegacyPractice','upgradeSplitBackup','readEdits','persistEdits','backupNoteRow','buildNotesBackupData','backupRowFromValue'];
+  const funcs=['validNoteReferenceImage','checkedNoteReferences','expandProjectSetupPhaseNotes','refreshProjectSetupPhaseNotes','expandCppPracticePhaseNotes','refreshCppPracticeEntry','retiredLayoutIds','splitPracticeSource','splitReferencePhase','refreshStep02NarrationEntry','refreshStep03NarrationEntry','expandStep04LinearNotes','refreshStep04NarrationEntry','refreshStep05NarrationEntry','refreshStep06GradientEntry','splitLegacyPractice','upgradeSplitBackup','readEdits','persistEdits','backupNoteRow','buildNotesBackupData','backupRowFromValue'];
   return new Function('COURSES','disk','const isStudent=false,sessionEdits=new Map(),storageFor=step=>"step"+step,storeKey="step01";const localStorage={setItem:(key,v)=>{disk[key]=JSON.parse(v)}};const window={};const storedEditObject=key=>JSON.parse(JSON.stringify(disk[key]||{}));\n'+lessonIds()+'\nconst STEP04_ORIGINAL_SLIDES=COURSES[3].slides;\n'+page.split('\n').find(l=>l.startsWith('const STEP04_NEW_SLIDES='))+'\n'+lessonFn('configureStep04')+'\nconfigureStep04(COURSES[3]);\n'+page.split('\n').find(l=>l.startsWith('const STEP05_LESSON_UPDATES='))+'\n'+lessonFn('configureStep05')+'\nconfigureStep05(COURSES[4]);\n'+funcs.map(lessonFn).join('\n')+'\nreturn {readEdits,persistEdits,splitLegacyPractice,upgradeSplitBackup,buildNotesBackupData,backupRowFromValue};')(lessonData(),disk);
 };
 
@@ -602,7 +602,7 @@ test('STEP 06 pages 3–26 contain complete aligned narration without changing p
  const match=page.match(/^const STEP06_LESSON = (\{.*\});$/m);
  assert.ok(match);const lesson=JSON.parse(match[1]);
  assert.deepEqual(Object.keys(lesson),Array.from({length:24},(_,i)=>'06-'+String(i+3).padStart(2,'0')));
- assert.deepEqual(Object.values(lesson).map(v=>v.length),[3,4,4,5,3,3,3,9,11,3,5,4,4,4,3,8,5,6,5,4,5,5,4,8]);
+ assert.deepEqual(Object.values(lesson).map(v=>v.length),[3,4,4,5,3,3,8,9,11,7,5,4,4,4,3,8,5,6,5,4,5,5,4,8]);
  assert.ok(Object.values(lesson).flat().every(v=>v.length===2&&v.every(t=>typeof t==='string'&&t.trim())));
  assert.doesNotMatch(lesson['06-03'].flat().join(' '),/선택해 보세요|선택해 주세요|클릭/);
  assert.match(lesson['06-03'][2][1],/Cylinder/);
@@ -622,6 +622,34 @@ test('STEP 06 Weight/Bias, MSE and training phases have consistent deterministic
  assert.match(lesson['06-05'][2][1],/9/);
  assert.match(lesson['06-05'][3][1],/1\.5/);
  assert.match(lesson['06-07'][1][1],/34\.75/);
- assert.match(lesson['06-12'][1][1],/1\.215/);
- assert.ok(page.includes("case'guidedLine':return 4;case'guidedMSE':case'guidedTrain':return 3;"));
+ assert.match(lesson['06-12'][4][1],/1\.215/);
+ assert.ok(page.includes("case'guidedLine':return 4;case'guidedMSE':return 3;case'guidedTrain':return 7;"));
+});
+
+test('STEP 06 gradient expansion keeps saved notes, references and per-phase visibility at the corresponding new phase',()=>{
+ const disk={step06:{8:{phaseNotes:['old first','old gradient','old direction'],phaseStudentVisible:[true,false,true],noteReferences:[{id:'ref',phase:1,start:0,quote:'old gradient',title:'ref',image:''}]},11:{phaseNotes:['initial','first update','50th update'],phaseStudentVisible:[false,true,false]}}};
+ const h=editHarness(disk),rows=h.readEdits('step06');
+ assert.deepEqual(rows[8].phaseNotes,['old first',null,null,null,null,'old gradient',null,'old direction']);
+ assert.deepEqual(rows[8].phaseStudentVisible,[true,null,null,null,null,false,null,true]);
+ assert.equal(rows[8].noteReferences[0].phase,5);assert.equal(rows[8].noteReferences[0].quote,'old gradient');
+ assert.deepEqual(rows[11].phaseNotes,['initial',null,null,null,'first update',null,'50th update']);
+ assert.deepEqual(rows[11].phaseStudentVisible,[false,null,null,null,true,null,false]);
+ assert.ok(h.persistEdits('step06',rows));const restored=editHarness(disk);
+ assert.deepEqual(restored.readEdits('step06'),rows);
+ const backup=restored.buildNotesBackupData().courses['06'];
+ assert.equal(backup[8].phaseLayout,'step06-gradient-v1');assert.equal(backup[11].phaseLayout,'step06-gradient-v1');
+ assert.equal(restored.backupRowFromValue(backup[8],2,8).phaseLayout,'step06-gradient-v1');
+});
+test('STEP 06 Gradient, exact derivative, learning-rate comparison and batch averaging agree numerically',()=>{
+ const names=['step06SingleLoss','step06SingleGradient','step06SingleTrace','step06Changes','step06BatchRows'];
+ const api=new Function(names.map(lessonFn).join('\n')+'\nreturn {step06SingleLoss,step06SingleGradient,step06SingleTrace,step06Changes,step06BatchRows};')();
+ const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,String(a)+' != '+b);
+ near(api.step06Changes(.5,.1).after,7.84);near(api.step06Changes(3.5,.1).after,10.24);
+ near(api.step06Changes(.5,.001).rate,-11.996);near(api.step06Changes(3.5,.001).rate,12.004);
+ assert.deepEqual(api.step06SingleGradient(.5),{w:-12,b:-6});assert.deepEqual(api.step06SingleGradient(3.5),{w:12,b:6});
+ near(api.step06SingleTrace(.05,1).at(-1).w,1.1);near(api.step06SingleTrace(.05,1).at(-1).loss,3.24);
+ near(api.step06SingleTrace(.3,1).at(-1).w,4.1);near(api.step06SingleTrace(.3,1).at(-1).loss,17.64);
+ const rows=api.step06BatchRows();assert.equal(rows.reduce((a,r)=>a+r[4],0)/5,-39);assert.equal(rows.reduce((a,r)=>a+r[5],0)/5,-11);
+ const l=JSON.parse(page.match(/^const STEP06_LESSON = (\{.*\});$/m)[1]);
+ assert.match(l['06-09'][3][1],/-11\.996/);assert.match(l['06-09'][5][1],/-12/);assert.match(l['06-09'][6][1],/-6/);assert.match(l['06-12'][3][1],/-195/);
 });
