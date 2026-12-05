@@ -874,6 +874,25 @@ try {
     await shot(teacher,shotName);
   }
   results.push('STEP 07 CHW input convention and axis transformation; equal axis colors, exact channel values and index mapping on instructor/popup/LAN');
+
+  await teacher.evaluate(()=>nav(7));
+  const memoryOriginal=['R0','G0','B0','R1','G1','B1'],memoryCHW=['R0','R1','G0','G1','B0','B1'];
+  for(const [phase,kind,slots,expected] of [['8-2','logical',[0,3,1,4,2,5],'읽는 순서만 변경'],['8-3','packed',[0,1,2,3,4,5],'새 메모리에 CHW 순서로 복사']]){
+    await teacher.locator('#d-next').click();
+    const sel='[data-step07-visual="'+phase+'"]',view=teacher.locator('#current '+sel);await view.waitFor();
+    assert.ok((await view.textContent()).includes(expected),phase);
+    for(const root of [view,...await Promise.all([popup,student].map(async receiver=>{const preview=receiver.locator('#studentPreview '+sel);await preview.waitFor();return preview;}))]){
+      const rows=await root.locator('[data-memory-row]').evaluateAll(nodes=>nodes.map(el=>({kind:el.dataset.memoryRow,cells:[...el.querySelectorAll('.step07-memory-cell')].map(cell=>({value:cell.dataset.value,slot:Number(cell.dataset.slot),color:getComputedStyle(cell).borderTopColor}))})));
+      assert.deepEqual(rows.map(r=>r.kind),['original',kind]);
+      assert.deepEqual(rows[0].cells.map(c=>c.value),memoryOriginal);assert.deepEqual(rows[0].cells.map(c=>c.slot),[0,1,2,3,4,5]);
+      assert.deepEqual(rows[1].cells.map(c=>c.value),memoryCHW);assert.deepEqual(rows[1].cells.map(c=>c.slot),slots);
+      for(const cell of rows[1].cells)assert.equal(cell.color,rows[0].cells.find(c=>c.value===cell.value).color);
+      assert.equal(new Set(rows[0].cells.map(c=>c.color)).size,3);
+    }
+    await shot(teacher,'step07-'+phase+'-memory-'+kind);
+  }
+  results.push('STEP 07 memory layout: actual slots vs logical CHW read order and contiguous repack synchronized on teacher/popup/LAN');
+
   await teacher.evaluate(()=>nav(9));
   await teacher.locator('#current .practice-diff-view[data-step07-visual="10-1"]').waitFor();
   for(const receiver of [popup,student]){await receiver.locator('#studentPreview [data-step07-visual="10-1"]').waitFor();assert.equal(await receiver.locator('#studentPreview .practice-diff-view').count(),0);}

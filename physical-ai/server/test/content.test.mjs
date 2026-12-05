@@ -748,3 +748,19 @@ test('STEP 07 CHW layout expands safely without losing legacy edited notes, refe
  const defaults=editHarness({step07:{5:{phaseNotes:old}}}).readEdits('step07')[5];assert.deepEqual(defaults.phaseNotes,Array(7).fill(null));
  const custom=editHarness({step07:{5:{phaseNotes:['unknown text']}}}).readEdits('step07')[5];assert.equal(custom.phaseNotes[0],'unknown text');
 });
+
+test('STEP 07 page eight distinguishes CHW logical reads from contiguous storage with two pixels',()=>{
+ const sample=new Function(lessonFn('step07MemoryExample')+'\nreturn step07MemoryExample();')();
+ assert.deepEqual(sample.stored,['R0','G0','B0','R1','G1','B1']);
+ assert.deepEqual(sample.readSlots,[0,3,1,4,2,5]);
+ assert.deepEqual(sample.logical,['R0','R1','G0','G1','B0','B1']);
+ assert.deepEqual(sample.packed,sample.logical);assert.notEqual(sample.packed,sample.stored);
+ assert.deepEqual(sample.packedReadSlots,[0,1,2,3,4,5]);
+ for(let i=0;i<6;i++){assert.equal(sample.logical[i],sample.stored[sample.readSlots[i]]);assert.equal(sample.logical[i],sample.packed[sample.packedReadSlots[i]]);}
+ const render=new Function(['step07MemoryExample','step07MemoryRow','step07MemoryVisual'].map(lessonFn).join('\n')+'\nconst esc=s=>String(s);return step07MemoryVisual;')();
+ const before=render(1),after=render(2);
+ assert.match(before,/data-memory-phase="read"/);assert.match(before,/data-memory-row="original"/);assert.match(before,/data-memory-row="logical"/);assert.doesNotMatch(before,/data-memory-row="packed"/);
+ assert.match(after,/data-memory-phase="pack"/);assert.match(after,/data-memory-row="original"/);assert.match(after,/data-memory-row="packed"/);assert.match(after,/필요한 경우 실제 재배치/);
+ assert.match(page,/step07MemoryVisual\(1\),step07MemoryVisual\(2\)/);
+ const c=lessonData()[6],l=JSON.parse(page.match(/^const STEP07_LESSON = (\{.*\});$/m)[1]);assert.equal(l['07-08'].length,4);assert.equal(c.slides[7].notes,l['07-08'].map(v=>v[1]).join('\n\n'));
+});
