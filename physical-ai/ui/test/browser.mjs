@@ -472,7 +472,7 @@ try {
   await shot(popup,'step04-01-02-expected-output');
   results.push('STEP 04 test model introduction and expected-output arithmetic align with both narration phases on instructor/popup/LAN');
   const pythonPages=await teacher.evaluate(()=>COURSES.find(c=>c.step==='04').slides.map((s,i)=>({i,source:sourceSceneIndex('04',i),phases:s.pythonPhases?.map(p=>({diff:!!p.diff,end:p.end}))||null})));
-  assert.equal(pythonPages.length,13);
+  assert.equal(pythonPages.length,13);assert.equal(pythonPages[3].phases.length,7);
   for(const entry of pythonPages.slice(1)){
     await teacher.evaluate(n=>nav(n),entry.i);
     const total=entry.phases?.length||await teacher.evaluate(()=>Number(document.querySelector('.dctl-live').textContent.split('/')[1]));

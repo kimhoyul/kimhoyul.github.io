@@ -1,3 +1,7 @@
+Lecture Studio Portable **0.15.18 · Liquid Glass**
+
+STEP 04의 4-2 설명을 4-2~4-7의 여섯 시연 단계로 나눴습니다. 완전연결 구조, 로봇 센서 활용, Weight, Bias, 파라미터 학습, 테스트 모델의 직접 설정을 단계별 도식과 연결합니다. 기존 4-1, 5페이지와 전체 Python 코드, 69장면을 유지합니다. 기존 2단계 저장 대본과 참고자료를 새 단계로 이관합니다.
+
 Lecture Studio Portable **0.15.17 · Liquid Glass**
 
 STEP 04를 코드 작성 중심으로 재구성했습니다. Python 파일 생성, 클래스, Linear, Weight/Bias, forward 순으로 작성하고 개념 시연을 연결합니다. 강사 누적 코드 diff를 재사용하며 기존 완성 코드 및 이전 수정 대본을 보존합니다. 총 6차시 69장면입니다.
