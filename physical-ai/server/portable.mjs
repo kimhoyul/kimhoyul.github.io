@@ -10,14 +10,14 @@ const controlKey = process.env.LECTURE_CONTROL_KEY || '';
 if (!/^[a-f0-9]{64}$/.test(controlKey)) throw Error('Lecture Studio.exe에서 실행하세요.');
 let settings = { port: 8787 };
 try { settings = JSON.parse((await readFile(resolve(dataDir, 'settings.json'), 'utf8')).replace(/^\uFEFF/, '')); }
-catch (error) { if (error.code !== 'ENOENT') throw Error('data/settings.json 파일을 확인하세요.'); }
+catch (error) { if (error.code !== 'ENOENT') throw Error('공용 data/settings.json 파일을 확인하세요.'); }
 if (!Number.isInteger(settings.port) || settings.port < 1024 || settings.port > 65535) throw Error('포트는 1024~65535로 설정하세요.');
 const store = await createPortableStore(dataDir);
 let closing = false;
 const stop = async () => { if (closing) return; closing = true; await live.close(); process.exit(0); };
 const live = createLectureServer({ portable: { store, staticRoot: root, controlKey, interfaces: lanInterfaces, shutdown: stop } });
 live.server.on('error', error => {
-  console.error(error.code === 'EADDRINUSE' ? '8787 또는 설정한 포트가 사용 중입니다. 다른 실행 창을 종료하거나 data/settings.json의 port를 변경하세요.' : '서버를 시작할 수 없습니다: ' + error.code);
+  console.error(error.code === 'EADDRINUSE' ? '8787 또는 설정한 포트가 사용 중입니다. 다른 실행 창을 종료하거나 공용 data/settings.json의 port를 변경하세요.' : '서버를 시작할 수 없습니다: ' + error.code);
   process.exit(1);
 });
 live.server.listen(settings.port, '::', () => {

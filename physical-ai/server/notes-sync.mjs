@@ -3,7 +3,14 @@ import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 
-// Export only instructor note data; never accounts, settings, session data or student links.
+// Export whitelisted instructor data only; never accounts, machine ports, DPAPI credentials or sessions.
+const SCENE_TEXT_FIELDS=['notes','title','sub','take'];
+const SCENE_ARRAY_FIELDS=['phaseNotes','legacyNneApiPhaseNotes','phaseStudentVisible','noteReferences'];
+const SCENE_FIELDS=[...SCENE_TEXT_FIELDS,...SCENE_ARRAY_FIELDS];
+const VIEW_KEY='physicalai-narration-view-v1';
+const VIEW_MODES=['all','current','next'];
+const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+const rowId=v=>/^(0|[1-9]\d{0,3})$/.test(v);
 export function makeNotesBackup(storage) {
   const courses = {};
   for (let step=1; step<=6; step++) {
@@ -11,7 +18,7 @@ export function makeNotesBackup(storage) {
     for (const [key,row] of Object.entries(raw)) {
       if (!/^(0|[1-9]\d{0,3})$/.test(key) || !row || typeof row!=='object' || Array.isArray(row)) continue;
       const next={};
-      if (typeof row.notes==='string') next.notes=row.notes;
+      for (const k of SCENE_TEXT_FIELDS) if (typeof row[k]==='string') next[k]=row[k];
       for (const k of ['phaseNotes','legacyNneApiPhaseNotes']) if (Array.isArray(row[k])) next[k]=row[k].map(v=>typeof v==='string'?v:null);
       if (Array.isArray(row.phaseStudentVisible)&&row.phaseStudentVisible.length<=200&&row.phaseStudentVisible.some(v=>typeof v==='boolean')) next.phaseStudentVisible=row.phaseStudentVisible.map(v=>typeof v==='boolean'?v:null);
       if (Array.isArray(row.noteReferences)) next.noteReferences=row.noteReferences.map(r=>({id:r.id,phase:r.phase,start:r.start,quote:r.quote,title:r.title,image:r.image}));
@@ -19,7 +26,46 @@ export function makeNotesBackup(storage) {
     }
     if (Object.keys(rows).length) courses[id]=rows;
   }
-  return {format:'physicalai-lecture-notes',version:2,courses};
+  const narrationView=storage[VIEW_KEY];
+  return {format:'physicalai-lecture-notes',version:2,courses,...(VIEW_MODES.includes(narrationView)?{preferences:{narrationView}}:{})};
+}
+// Restore the documented snapshot fields; retain unrelated legacy row properties.
+export function restoreBackupStorage(storage,backup) {
+  if(!object(backup)||backup.format!=='physicalai-lecture-notes'||backup.version!==2||!object(backup.courses))throw fail('지원하지 않는 GitHub 백업 형식입니다.');
+  if(Object.keys(backup.courses).some(id=>!/^0[1-6]$/.test(id)))throw fail('백업 차시 ID 오류');
+  if(Object.hasOwn(backup,'preferences')&&(!object(backup.preferences)||Object.keys(backup.preferences).some(k=>k!=='narrationView')||!VIEW_MODES.includes(backup.preferences.narrationView)))throw fail('백업 보기 설정 오류');
+  const next={...storage};
+  for(let step=1;step<=6;step++){
+    const id='0'+step,key='physicalai-lecture-step'+id+'-v1',remote=backup.courses[id]??{};
+    if(!object(remote))throw fail('백업 차시 형식 오류');
+    const rows=JSON.parse(storage[key]||'{}');
+    for(const [index,row] of Object.entries(rows)){
+      if(!rowId(index)||!object(row))continue;
+      for(const k of SCENE_FIELDS)delete row[k];
+      if(!Object.keys(row).length)delete rows[index];
+    }
+    for(const [index,row] of Object.entries(remote)){
+      if(!rowId(index)||!object(row)||Object.keys(row).some(k=>!SCENE_FIELDS.includes(k)))throw fail('백업 장면 형식 오류');
+      const target=object(rows[index])?rows[index]:{};
+      for(const k of SCENE_TEXT_FIELDS)if(Object.hasOwn(row,k)){
+        if(typeof row[k]!=='string')throw fail('백업 텍스트 형식 오류');
+        target[k]=row[k];
+      }
+      for(const k of ['phaseNotes','legacyNneApiPhaseNotes','phaseStudentVisible'])if(Object.hasOwn(row,k)){
+        const valid=k==='phaseStudentVisible'?v=>v===null||typeof v==='boolean':v=>v===null||typeof v==='string';
+        if(!Array.isArray(row[k])||row[k].length>200||!row[k].every(valid))throw fail('백업 단계 형식 오류');
+        target[k]=row[k];
+      }
+      if(Object.hasOwn(row,'noteReferences')){
+        if(!Array.isArray(row.noteReferences)||row.noteReferences.some(r=>!object(r)||Object.keys(r).some(k=>!['id','phase','start','quote','title','image'].includes(k))))throw fail('백업 참고자료 형식 오류');
+        target.noteReferences=row.noteReferences;
+      }
+      if(Object.keys(target).length)rows[index]=target;
+    }
+    if(Object.keys(rows).length)next[key]=JSON.stringify(rows);else delete next[key];
+  }
+  if(backup.preferences)next[VIEW_KEY]=backup.preferences.narrationView;
+  return next;
 }
 const repoOK=v=>typeof v==='string'&&v.length<=200&&/^[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9_.-]+$/.test(v)&&!['.','..'].includes(v.split('/')[1]);
 const tokenOK=v=>typeof v==='string'&&/^github_pat_[A-Za-z0-9_]{20,250}$/.test(v);
@@ -41,7 +87,7 @@ export async function protectWindowsToken(value, decrypt=false) {
     child.stdin.end(value+'\n','utf8');
   });
 }
-export async function createNotesSync(dataDir,getStorage,{fetchImpl=globalThis.fetch,protect=protectWindowsToken,retryMs=60000}={}) {
+export async function createNotesSync(dataDir,getStorage,{fetchImpl=globalThis.fetch,protect=protectWindowsToken,retryMs=60000,applyRestore}={}) {
   const path=join(dataDir,'notes-sync.json');
   let cfg={enabled:false},phase='disabled',message='자동 동기화 꺼짐',closed=false,scheduled,serial=Promise.resolve();
   try {
@@ -53,7 +99,7 @@ export async function createNotesSync(dataDir,getStorage,{fetchImpl=globalThis.f
     }
   } catch(error) { if(error.code!=='ENOENT'){phase='error';message='동기화 설정을 읽을 수 없습니다. 다시 연결하세요.'} }
   const currentBlob=()=>blob(makeNotesBackup(getStorage()));
-  function status(){const pending=cfg.enabled&&currentBlob().sha!==cfg.sha;return {enabled:cfg.enabled,repo:cfg.repo||'',branch:cfg.branch||'',phase:pending&&phase==='synced'?'pending':phase,message:pending&&phase==='synced'?'새 수정 대본 동기화 대기':message,pending,lastSyncedAt:cfg.lastSyncedAt||null}}
+  function status(){const pending=cfg.enabled&&currentBlob().sha!==cfg.sha;return {enabled:cfg.enabled,repo:cfg.repo||'',branch:cfg.branch||'',phase:pending&&phase==='synced'?'pending':phase,message:pending&&phase==='synced'?'새 강의 데이터 동기화 대기':message,pending,lastSyncedAt:cfg.lastSyncedAt||null}}
   async function persist(next){const temp=path+'.tmp';await writeFile(temp,JSON.stringify(next,null,2),{mode:0o600});await rename(temp,path);cfg=next}
   function enqueue(fn){const task=serial.catch(()=>{}).then(fn);serial=task;return task}
   async function api(token,endpoint,method='GET',body,allowMissing=false){
@@ -75,7 +121,7 @@ export async function createNotesSync(dataDir,getStorage,{fetchImpl=globalThis.f
     if(closed||!cfg.enabled)return status();
     const local=currentBlob();
     if(!force&&local.sha===cfg.sha){phase='synced';message='GitHub 동기화 완료';return status()}
-    phase='syncing';message='GitHub에 수정 대본 저장 중';
+    phase='syncing';message='GitHub에 강의 데이터 저장 중';
     try{
       const token=await protect(cfg.secret,true);if(!tokenOK(token))throw fail('Windows 인증 정보가 유효하지 않습니다. 다시 연결하세요.',403);
       const repo=await privateRepo(token,cfg.repo);
@@ -85,7 +131,7 @@ export async function createNotesSync(dataDir,getStorage,{fetchImpl=globalThis.f
       if(remote!==null&&(!shaOK(remote.sha)||remote.type!=='file'))throw fail('GitHub 파일 형식을 확인하세요.',409);
       if(remote?.sha!==local.sha){
         if((remote?.sha??null)!==cfg.sha)throw fail('GitHub에 다른 수정 대본이 있습니다. 먼저 비교 또는 가져오기하세요. 덮어쓰지 않았습니다.',409);
-        const result=await api(token,endpoint,'PUT',{message:'Update Lecture Studio instructor notes',content:local.bytes.toString('base64'),branch:cfg.branch,...(remote?{sha:remote.sha}:{})});
+        const result=await api(token,endpoint,'PUT',{message:'Update Lecture Studio instructor data',content:local.bytes.toString('base64'),branch:cfg.branch,...(remote?{sha:remote.sha}:{})});
         if(result.content?.sha!==local.sha)throw fail('GitHub 저장 결과 확인 실패 · 다음 동기화에서 재확인합니다.',502);
       }
       await persist({...cfg,sha:local.sha,lastSyncedAt:new Date().toISOString()});
@@ -104,8 +150,36 @@ export async function createNotesSync(dataDir,getStorage,{fetchImpl=globalThis.f
     await persist({enabled:true,repo:info.full_name,branch:info.default_branch,secret,sha:same?cfg.sha:null,lastSyncedAt:same?cfg.lastSyncedAt:null});
     phase='pending';message='자동 동기화 연결됨 · 첫 저장 대기';schedule(true);return status();
   })}
+  // Explicit authenticated recovery; never silently replace a differing local snapshot.
+  async function restoreNow(authorized=()=>true){return enqueue(async()=>{
+    if(closed||!cfg.enabled||!applyRestore)throw fail('GitHub 연결을 먼저 설정하세요.');
+    clearTimeout(scheduled);scheduled=null;
+    const snapshot=getStorage();
+    phase='syncing';message='GitHub 백업 복원 중';
+    try{
+      const token=await protect(cfg.secret,true);if(!tokenOK(token))throw fail('Windows 인증 정보가 유효하지 않습니다. 다시 연결하세요.',403);
+      const repo=await privateRepo(token,cfg.repo);
+      if(repo.default_branch!==cfg.branch)throw fail('GitHub 기본 브랜치 변경 감지 · 연결을 확인하세요.',409);
+      const remote=await api(token,'/repos/'+cfg.repo+'/contents/PhysicalAI_Notes_Backup.json?ref='+encodeURIComponent(cfg.branch),'GET',undefined,true);
+      if(!remote||remote.type!=='file'||!shaOK(remote.sha))throw fail('복원할 GitHub 백업 파일이 없습니다.',404);
+      const data=await api(token,'/repos/'+cfg.repo+'/git/blobs/'+remote.sha);
+      if(data.sha!==remote.sha||data.encoding!=='base64'||typeof data.content!=='string'||data.content.length>8*1024*1024)throw fail('GitHub 백업 파일 형식 또는 용량 오류');
+      const bytes=Buffer.from(data.content,'base64');
+      if(bytes.length>4*1024*1024||createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex')!==remote.sha)throw fail('GitHub 백업 체크섬 오류');
+      let backup;try{backup=JSON.parse(bytes.toString('utf8'))}catch{throw fail('GitHub 백업 JSON 오류')}
+      const next=restoreBackupStorage(snapshot,backup);
+      if(!authorized())throw fail('다시 로그인하세요.',401);
+      await applyRestore(next,snapshot,authorized);
+      await persist({...cfg,sha:remote.sha,lastSyncedAt:new Date().toISOString()});
+      phase='synced';message='GitHub 백업 복원 완료 · 기존 로컬 사본 보존';
+      return status();
+    }catch(error){
+      phase=error.status===409?'conflict':'error';message=error.status?error.message:'백업 복원 실패 · 원본을 확인하세요.';
+      throw error.status?error:fail(message);
+    }
+  })}
   async function disable(){return enqueue(async()=>{clearTimeout(scheduled);await persist({enabled:false});phase='disabled';message='자동 동기화 꺼짐';return status()})}
   const retry=setInterval(()=>{if(cfg.enabled&&status().pending&&phase!=='syncing')schedule()},retryMs);retry.unref();
   if(cfg.enabled)schedule();
-  return {status,configure,disable,schedule,syncNow,close:()=>{closed=true;clearTimeout(scheduled);clearInterval(retry)}};
+  return {status,configure,disable,schedule,syncNow,restoreNow,close:()=>{closed=true;clearTimeout(scheduled);clearInterval(retry)}};
 }

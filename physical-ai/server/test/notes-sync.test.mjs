@@ -1,35 +1,36 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { createPortableStore } from '../portable-support.mjs';
-import { createNotesSync, makeNotesBackup, protectWindowsToken } from '../notes-sync.mjs';
+import { createNotesSync, makeNotesBackup, restoreBackupStorage, protectWindowsToken } from '../notes-sync.mjs';
 
 const PAT='github_pat_'+'x'.repeat(40), repo='example/lecture-notes';
 const hash=bytes=>createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
 const secret=async(v,decrypt)=>decrypt?Buffer.from(v.slice(4),'base64').toString('utf8'):'ENC:'+Buffer.from(v).toString('base64');
 const reference={id:'ref',phase:0,start:0,quote:'hello',title:'Private reference',image:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFElEQVR4nGM0mvifAQaYGJAAbg4AWBsBypcTCsAAAAAASUVORK5CYII='};
-const storage=value=>({'physicalai-lecture-step03-v1':JSON.stringify({3:{phaseNotes:[value,null,null,null],phaseStudentVisible:[true,null,false],noteReferences:[reference],title:'do not sync',links:[{url:'https://example.com'}]}}),'physicalai-narration-view-v1':'all'});
+const storage=value=>({'physicalai-lecture-step03-v1':JSON.stringify({3:{phaseNotes:[value,null,null,null],phaseStudentVisible:[true,null,false],noteReferences:[reference],title:'Custom scene',sub:'Custom subtitle',take:'Custom takeaway',links:[{url:'https://example.com'}]}}),'physicalai-narration-view-v1':'all'});
 function mockGitHub(){
-  let remote=null,visibility='private',offline=false,puts=0,content=null;
+  let remote=null,visibility='private',offline=false,puts=0,content=null,remoteBytes=null;
   const json=(obj,status=200)=>new Response(JSON.stringify(obj),{status,headers:{'Content-Type':'application/json'}});
   return {setVisibility:v=>visibility=v,setOffline:v=>offline=v,changeRemote:()=>{remote={sha:'a'.repeat(40),type:'file'}},get puts(){return puts},get content(){return content},
     fetch:async(url,options)=>{
       assert.ok(url.startsWith('https://api.github.com/repos/'+repo));assert.equal(options.redirect,'error');assert.equal(options.headers.Authorization,'Bearer '+PAT);
       if(offline)throw Error('offline');
       if(url==='https://api.github.com/repos/'+repo)return json({full_name:repo,private:visibility==='private',visibility,default_branch:'main'});
+      if(url.includes('/git/blobs/')){assert.equal(visibility,'private');assert.equal(url,'https://api.github.com/repos/'+repo+'/git/blobs/'+remote.sha);return json({sha:remote.sha,encoding:'base64',content:remoteBytes.toString('base64')});}
       assert.ok(url.includes('/contents/PhysicalAI_Notes_Backup.json'));
       if(options.method==='GET')return remote?json(remote):json({},404);
       assert.equal(visibility,'private');
       const body=JSON.parse(options.body);assert.equal(body.branch,'main');assert.equal(body.sha??null,remote?.sha??null);
-      const bytes=Buffer.from(body.content,'base64');content=JSON.parse(bytes.toString('utf8'));remote={type:'file',sha:hash(bytes)};puts++;return json({content:{sha:remote.sha}},201);
+      const bytes=Buffer.from(body.content,'base64');content=JSON.parse(bytes.toString('utf8'));remoteBytes=bytes;remote={type:'file',sha:hash(bytes)};puts++;return json({content:{sha:remote.sha}},201);
     }};
 }
-test('notes export only includes stable narration and references, not account or classroom settings',()=>{
+test('private data backup includes only supported scene edits and narration preference, never credentials or machine settings',()=>{
   const backup=makeNotesBackup({...storage('new text'),password:'never','account.json':'never'});
-  assert.deepEqual(backup,{format:'physicalai-lecture-notes',version:2,courses:{'03':{3:{phaseNotes:['new text',null,null,null],phaseStudentVisible:[true,null,false],noteReferences:[reference]}}}});
+  assert.deepEqual(backup,{format:'physicalai-lecture-notes',version:2,courses:{'03':{3:{title:'Custom scene',sub:'Custom subtitle',take:'Custom takeaway',phaseNotes:['new text',null,null,null],phaseStudentVisible:[true,null,false],noteReferences:[reference]}}},preferences:{narrationView:'all'}});
 });
 test('private-only notes sync commits, retries, detects conflict, persists without plaintext credential, and disconnects',async t=>{
   const dir=await mkdtemp(join(tmpdir(),'lecture-sync-'));let current=storage('first');
@@ -56,6 +57,27 @@ test('saved local notes trigger automatic private repository commits without UI 
   while(gh.puts<2&&Date.now()<deadline)await new Promise(r=>setTimeout(r,50));
   assert.equal(gh.puts,2);assert.equal(gh.content.courses['03'][3].phaseNotes[0],'edited');
   await store.notesSync.disable();
+});
+test('restore is private, explicit, checksum verified, preserves local backup and stable IDs',async t=>{
+  const dirs=await Promise.all([mkdtemp(join(tmpdir(),'lecture-restore-source-')),mkdtemp(join(tmpdir(),'lecture-restore-target-'))]);
+  const gh=mockGitHub(),opts={notesSync:{fetchImpl:gh.fetch,protect:secret,retryMs:600000}};
+  const source=await createPortableStore(dirs[0],opts),target=await createPortableStore(dirs[1],opts);
+  t.after(async()=>{source.notesSync.close();target.notesSync.close();await Promise.all(dirs.map(d=>rm(d,{recursive:true,force:true})))});
+  const original={...storage('remote draft'),'physicalai-narration-view-v1':'next'};
+  await source.saveStorage(original);await source.notesSync.configure(repo,PAT);await source.notesSync.syncNow();
+  const local=storage('local draft');await target.saveStorage(local);await target.notesSync.configure(repo,PAT);
+  assert.equal((await target.notesSync.syncNow()).phase,'conflict');
+  gh.setVisibility('public');await assert.rejects(target.notesSync.restoreNow(),/비공개/);assert.deepEqual(target.readStorage(),local);
+  gh.setVisibility('private');await assert.rejects(target.notesSync.restoreNow(()=>false),/로그인/);assert.deepEqual(target.readStorage(),local);
+  await target.notesSync.restoreNow();
+  const restored=target.readStorage();assert.deepEqual(makeNotesBackup(restored),makeNotesBackup(original));
+  const copies=(await readdir(dirs[1])).filter(n=>n.startsWith('teacher-data.before-github-restore-'));
+  assert.equal(copies.length,1);assert.deepEqual(JSON.parse(await readFile(join(dirs[1],copies[0]),'utf8')),local);
+  assert.equal(gh.puts,1);assert.equal((await target.notesSync.syncNow()).phase,'synced');assert.equal(gh.puts,1);
+  assert.throws(()=>restoreBackupStorage(local,{format:'physicalai-lecture-notes',version:2,courses:{'03':{3:{password:'x'}}}}));
+  const legacy=restoreBackupStorage(local,{format:'physicalai-lecture-notes',version:2,courses:{'03':{3:{notes:'legacy'}}}});
+  assert.equal(legacy['physicalai-narration-view-v1'],'all');
+  assert.equal(JSON.parse(legacy['physicalai-lecture-step03-v1'])[3].notes,'legacy');
 });
 test('Windows DPAPI protects tokens for the current account', {skip:process.platform!=='win32'}, async()=>{
   const ciphertext=await protectWindowsToken(PAT);assert.ok(ciphertext&&!ciphertext.includes(PAT));assert.equal(await protectWindowsToken(ciphertext,true),PAT);

@@ -56,10 +56,10 @@
   function collectStorage() {
     return Object.fromEntries(storageKeys.flatMap(key => { const value = localStorage.getItem(key); return value === null ? [] : [[key, value]]; }));
   }
-  async function restorePortableData() {
+  async function restorePortableData(force = false) {
     if (!config.portable) return;
     const data = await request('/teacher-data', undefined, teacherToken);
-    if (Object.keys(data.storage).length) {
+    if (force || Object.keys(data.storage).length) {
       for (const key of storageKeys) { if (key in data.storage) localStorage.setItem(key, data.storage[key]); else localStorage.removeItem(key); }
       sessionEdits.clear(); edits = readEdits();
       window.lectureRestoreNotesMode?.(localStorage.getItem('physicalai-narration-view-v1') || 'all');
@@ -234,16 +234,16 @@
     queuePublish();return true
   };
 
-  let syncDialog, syncState;
+  let syncDialog, syncState, syncBusy=false;
   function showSyncState(value) {
     syncState=value;
     const status=$('notesSyncStatus');
     if(status)status.textContent=value.message+(value.lastSyncedAt?' · '+new Date(value.lastSyncedAt).toLocaleString('ko-KR'):'');
     const btn=$('notesSyncButton');if(btn)btn.textContent='GitHub 동기화 · '+({disabled:'꺼짐',pending:'대기',syncing:'저장 중',synced:'완료',conflict:'충돌',error:'확인 필요'}[value.phase]||'설정');
-    if(syncDialog?.open){$('notesSyncNow').disabled=!value.enabled;$('notesSyncDisable').disabled=!value.enabled;}
+    if(syncDialog?.open){$('notesSyncNow').disabled=syncBusy||!value.enabled;$('notesSyncRestore').disabled=syncBusy||!value.enabled;$('notesSyncDisable').disabled=syncBusy||!value.enabled;}
   }
   async function refreshSyncStatus() {
-    if(!config.portable||!teacherToken||isStudent)return;
+    if(!config.portable||!teacherToken||isStudent||syncBusy)return;
     try{const token=teacherToken,value=await request('/teacher-notes-sync',undefined,token);if(token===teacherToken)showSyncState(value);}catch{}
   }
   function openNotesSync() {
@@ -251,19 +251,30 @@
     if(!syncDialog){
       syncDialog=document.createElement('dialog');syncDialog.id='notesSyncDialog';
       syncDialog.style.cssText='width:min(540px,92vw);max-height:85vh;overflow:auto;padding:24px;border:1px solid var(--ring);border-radius:14px;background:var(--surface);color:var(--foreground)';
-      syncDialog.innerHTML='<form id="notesSyncForm"><h2>GitHub 대본 동기화</h2><p>대본 저장 시 로컬 data에 먼저 저장하고 비공개 저장소에 자동 커밋합니다. 참고 이미지는 공개 저장소에 올리지 않습니다.</p><p><a href="https://github.com/new" target="_blank" rel="noopener noreferrer">비공개 저장소 만들기</a> (Private · README로 초기화) · <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Fine-grained 토큰 생성</a> (해당 저장소만 · Contents 읽기/쓰기)</p><label for="notesSyncRepo">비공개 저장소 (owner/repository)</label><input id="notesSyncRepo" type="text" autocomplete="off" placeholder="kimhoyul/lecture-studio-notes" required style="width:100%;margin:6px 0 14px"><label for="notesSyncToken">Fine-grained PAT (최초 연결/변경 시)</label><input id="notesSyncToken" type="password" autocomplete="off" required style="width:100%;margin:6px 0 14px"><p style="font-size:13px">토큰은 Windows 사용자 계정으로 암호화하여 data에 보관합니다. 다른 PC의 원격 수정은 자동 덮어쓰지 않습니다.</p><p id="notesSyncStatus" aria-live="polite" style="white-space:pre-wrap"></p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="primary" id="notesSyncConnect" type="submit">연결 및 자동 동기화</button><button id="notesSyncNow" type="button" disabled>지금 동기화</button><button id="notesSyncDisable" type="button" disabled>연결 해제</button><button id="notesSyncClose" type="button">닫기</button></div></form>';
+      syncDialog.innerHTML='<form id="notesSyncForm"><h2>GitHub 강의 데이터 동기화</h2><p>대본·제목·부제·핵심 내용·참고 이미지·단계별 수강생 화면 설정·대본 보기 모드를 비공개 저장소에 자동 저장합니다. 같은 PC의 새 버전은 공용 로컬 data를 사용합니다. 계정·토큰·포트는 GitHub에 저장하지 않습니다.</p><p><a href="https://github.com/new" target="_blank" rel="noopener noreferrer">비공개 저장소 만들기</a> (Private · README로 초기화) · <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Fine-grained 토큰 생성</a> (해당 저장소만 · Contents 읽기/쓰기)</p><label for="notesSyncRepo">비공개 저장소 (owner/repository)</label><input id="notesSyncRepo" type="text" autocomplete="off" placeholder="kimhoyul/lecture-studio-notes" required style="width:100%;margin:6px 0 14px"><label for="notesSyncToken">Fine-grained PAT (최초 연결/변경 시)</label><input id="notesSyncToken" type="password" autocomplete="off" required style="width:100%;margin:6px 0 14px"><p style="font-size:13px">토큰은 Windows 사용자 계정으로 암호화하여 data에 보관합니다. 다른 PC의 원격 수정은 자동 덮어쓰지 않습니다.</p><p id="notesSyncStatus" aria-live="polite" style="white-space:pre-wrap"></p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="primary" id="notesSyncConnect" type="submit">연결 및 자동 동기화</button><button id="notesSyncNow" type="button" disabled>지금 동기화</button><button id="notesSyncRestore" type="button" disabled>GitHub에서 복원</button><button id="notesSyncDisable" type="button" disabled>연결 해제</button><button id="notesSyncClose" type="button">닫기</button></div></form>';
       document.body.appendChild(syncDialog);
       syncDialog.addEventListener('close',()=>{$('notesSyncToken').value=''});
       syncDialog.addEventListener('keydown',e=>e.stopPropagation());
       $('notesSyncClose').onclick=()=>syncDialog.close();
       async function act(action,extra={}){
-        const msg=$('notesSyncStatus'),button=$('notesSyncConnect');button.disabled=true;
-        try{const token=teacherToken,value=await request('/teacher-notes-sync',{action,...extra},token);if(token===teacherToken)showSyncState(value)}
-        catch(error){msg.textContent=error.message}
-        finally{button.disabled=false;$('notesSyncToken').value=''}
+        if(syncBusy)return;
+        const msg=$('notesSyncStatus'),button=$('notesSyncConnect'),token=teacherToken;syncBusy=true;button.disabled=true;$('notesSyncNow').disabled=$('notesSyncRestore').disabled=$('notesSyncDisable').disabled=true;
+        try{
+          if(action==='restore'){
+            clearTimeout(saveTimer);await saveChain.catch(()=>{});
+            if(savePending){await request('/teacher-data',{storage:collectStorage()},token);savePending=false;}
+          }
+          const value=await request('/teacher-notes-sync',{action,...extra},token);
+          if(token===teacherToken){
+            if(action==='restore'){await restorePortableData(true);if(view==='teacher'){renderSlide();send()}else renderHome();}
+            showSyncState(value);
+          }
+        }catch(error){msg.textContent=error.message}
+        finally{syncBusy=false;button.disabled=false;$('notesSyncToken').value='';if(syncState){$('notesSyncNow').disabled=$('notesSyncRestore').disabled=$('notesSyncDisable').disabled=!syncState.enabled;}}
       }
       $('notesSyncForm').onsubmit=e=>{e.preventDefault();const token=$('notesSyncToken').value.trim(),repo=$('notesSyncRepo').value.trim();$('notesSyncToken').value='';void act('configure',{repo,token})};
       $('notesSyncNow').onclick=()=>void act('sync');
+      $('notesSyncRestore').onclick=()=>{if(confirm('GitHub 백업의 강의 데이터로 복원할까요? 기존 로컬 데이터는 별도 파일로 보존하고, 백업에 없는 수정 대본·화면 설정은 기본값으로 돌아갑니다. 계정·토큰·포트는 변경되지 않습니다.'))void act('restore')};
       $('notesSyncDisable').onclick=()=>{if(confirm('GitHub 자동 동기화를 끄고 저장된 인증 정보를 제거할까요? 로컬 및 GitHub 대본은 유지됩니다.'))void act('disable')};
     }
     $('notesSyncRepo').value=syncState?.repo||'kimhoyul/lecture-studio-notes';
@@ -293,7 +304,7 @@
     tools.append(status,button);
     if (!config.portable) {
       const download = document.createElement('a'); download.textContent = 'Windows 휴대형 다운로드';
-      download.href = 'https://github.com/kimhoyul/kimhoyul.github.io/releases/tag/physical-ai-v0.15.23';
+      download.href = 'https://github.com/kimhoyul/kimhoyul.github.io/releases/tag/physical-ai-v0.15.24';
       download.target = '_blank'; download.rel = 'noopener noreferrer'; tools.append(download);
     }
     if (config.portable && teacherToken) {

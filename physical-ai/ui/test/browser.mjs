@@ -295,6 +295,7 @@ try {
   assert.equal(await teacher.locator('#notesSyncToken').getAttribute('type'),'password');
   await teacher.waitForFunction(()=>document.querySelector('#notesSyncStatus')?.textContent.includes('꺼짐'));
   assert.equal(await teacher.locator('#notesSyncNow').isDisabled(),true);
+  assert.equal(await teacher.locator('#notesSyncRestore').isDisabled(),true);
   await shot(teacher,'github-notes-sync-settings');
   await teacher.locator('#notesSyncClose').click();
   assert.equal(await teacher.locator('#notesSyncDialog[open]').count(),0);

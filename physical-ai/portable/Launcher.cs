@@ -22,7 +22,7 @@ using System.Windows.Shell;
 using System.Windows.Threading;
 
 [assembly: AssemblyTitle("Lecture Studio Portable")]
-[assembly: AssemblyVersion("0.15.23.0")]
+[assembly: AssemblyVersion("0.15.24.0")]
 
 internal static class Program {
     [STAThread] static void Main() {
@@ -136,8 +136,75 @@ internal class StudioWindow : Window {
     }
 }
 
+internal static class PortableDataDirectory {
+    internal static readonly string[] Files = { "account.json", "teacher-data.json", "notes-sync.json", "settings.json" };
+    internal static bool HasLegacy(string path) {
+        return File.Exists(Path.Combine(path,"account.json")) || File.Exists(Path.Combine(path,"teacher-data.json")) || File.Exists(Path.Combine(path,"notes-sync.json"));
+    }
+    internal static void Restrict(string data) {
+        if (new DriveInfo(Path.GetPathRoot(data)).DriveFormat != "NTFS") return;
+        var acl = new DirectorySecurity(); acl.SetAccessRuleProtection(true, false);
+        foreach (var sid in new [] { WindowsIdentity.GetCurrent().User, new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null), new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null) })
+            acl.AddAccessRule(new FileSystemAccessRule(sid, FileSystemRights.FullControl, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
+        Directory.SetAccessControl(data, acl);
+    }
+    internal static string FindLegacy(string root) {
+        string own = Path.Combine(root,"data");
+        if (HasLegacy(own)) return own;
+        var parent = Directory.GetParent(root.TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar));
+        if (parent == null) return null;
+        string best = null; DateTime latest = DateTime.MinValue;
+        foreach (var folder in parent.GetDirectories("Lecture-Studio-Portable-*")) {
+            string data=Path.Combine(folder.FullName,"data");
+            if (!HasLegacy(data)) continue;
+            string notes=Path.Combine(data,"teacher-data.json");
+            DateTime stamp=File.Exists(notes)?File.GetLastWriteTimeUtc(notes):DateTime.MinValue.AddTicks(1);
+            if (best==null||stamp>latest) { best=data; latest=stamp; }
+        }
+        return best;
+    }
+    internal static void Initialize(string destination,string legacy) {
+        if (Directory.Exists(destination)) return;
+        Directory.CreateDirectory(Path.GetDirectoryName(destination));
+        string staging=destination+".migration-"+Guid.NewGuid().ToString("N");
+        try {
+            Directory.CreateDirectory(staging); Restrict(staging);
+            if (!String.IsNullOrEmpty(legacy)) {
+                if(!HasLegacy(legacy)) throw new IOException("기존 Lecture Studio 데이터 폴더가 아닙니다.");
+                foreach (string name in Files) {
+                    string from=Path.Combine(legacy,name),to=Path.Combine(staging,name);
+                    if (!File.Exists(from)) continue;
+                    using (var source=new FileStream(from,FileMode.Open,FileAccess.Read,FileShare.Read))
+                    using (var target=new FileStream(to,FileMode.CreateNew,FileAccess.Write,FileShare.None)) source.CopyTo(target);
+                }
+            }
+            if (!File.Exists(Path.Combine(staging,"settings.json"))) File.WriteAllText(Path.Combine(staging,"settings.json"),"{\"port\":8787}",new UTF8Encoding(false));
+            Directory.Move(staging,destination);
+        } finally { if(Directory.Exists(staging)) Directory.Delete(staging,true); }
+    }
+    internal static string ChooseLegacy(Window owner,string root) {
+        string candidate=FindLegacy(root);
+        if(candidate!=null) {
+            var answer=MessageBox.Show(owner,"기존 데이터 폴더를 발견했습니다.\n\n"+candidate+"\n\n기존 버전을 종료한 상태에서 이 데이터를 가져올까요? 원본은 그대로 남습니다.\n예: 가져오기 / 아니요: 다른 기존 폴더 선택 / 취소: 실행 중단","Lecture Studio · 최초 데이터 이전",MessageBoxButton.YesNoCancel,MessageBoxImage.Question);
+            if(answer==MessageBoxResult.Yes)return candidate;
+            if(answer==MessageBoxResult.Cancel)throw new OperationCanceledException("데이터 이전을 취소했습니다. 다시 실행해 주세요.");
+        } else {
+            var answer=MessageBox.Show(owner,"기존 버전의 data 폴더를 사용하던 중인가요?\n예: 기존 data에서 파일 하나 선택 / 아니요: 새 계정으로 시작","Lecture Studio · 최초 실행",MessageBoxButton.YesNoCancel,MessageBoxImage.Question);
+            if(answer==MessageBoxResult.No)return null;
+            if(answer!=MessageBoxResult.Yes)throw new OperationCanceledException("실행을 취소했습니다.");
+        }
+        var picker=new Microsoft.Win32.OpenFileDialog { Title="기존 data 폴더의 teacher-data.json 또는 account.json 선택", Filter="Lecture Studio 데이터|teacher-data.json;account.json;notes-sync.json", CheckFileExists=true, Multiselect=false };
+        if(picker.ShowDialog(owner)!=true)throw new OperationCanceledException("데이터 이전을 취소했습니다.");
+        string chosen=Path.GetDirectoryName(picker.FileName);
+        if(!HasLegacy(chosen))throw new IOException("기존 Lecture Studio data 폴더를 선택하세요.");
+        return chosen;
+    }
+}
+
 internal sealed class Studio : StudioWindow {
     readonly string root = AppDomain.CurrentDomain.BaseDirectory;
+    readonly string dataOverride;
+    FileStream instanceLock;
     readonly JavaScriptSerializer json = new JavaScriptSerializer();
     readonly string key;
     string serverError = "";
@@ -152,7 +219,8 @@ internal sealed class Studio : StudioWindow {
     readonly Button open, copy, account;
     readonly DispatcherTimer timer = new DispatcherTimer();
 
-    public Studio() : base("Lecture Studio Portable · v0.15.23", StudioTheme.View("LauncherView"), 780, 640, true) {
+    public Studio(string isolatedData = null) : base("Lecture Studio Portable · v0.15.24", StudioTheme.View("LauncherView"), 780, 640, true) {
+        dataOverride = isolatedData;
         byte[] random = new byte[32]; using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(random);
         key = BitConverter.ToString(random).Replace("-", "").ToLowerInvariant();
         status = Find<TextBlock>("Status"); statusDetail = Find<TextBlock>("StatusDetail"); statusDot = Find<Ellipse>("StatusDot");
@@ -191,15 +259,18 @@ internal sealed class Studio : StudioWindow {
     }
     void StartServer() {
         try {
-            var data = Path.Combine(root, "data"); Directory.CreateDirectory(data);
-            // Preserve the existing NTFS access restriction. FAT/exFAT cannot enforce ACLs.
-            if (new DriveInfo(Path.GetPathRoot(data)).DriveFormat == "NTFS") {
-                var acl = new DirectorySecurity(); acl.SetAccessRuleProtection(true, false);
-                foreach (var sid in new [] { WindowsIdentity.GetCurrent().User,
-                    new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null), new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null) })
-                    acl.AddAccessRule(new FileSystemAccessRule(sid, FileSystemRights.FullControl, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
-                Directory.SetAccessControl(data, acl);
-            }
+            string data=dataOverride;
+            if(data==null) {
+                string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                if(String.IsNullOrEmpty(local))throw new IOException("Windows 사용자 데이터 경로를 확인할 수 없습니다.");
+                string shared=Path.Combine(local,"LectureStudioPortable");
+                Directory.CreateDirectory(shared);
+                try { instanceLock=new FileStream(Path.Combine(shared,"instance.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None); }
+                catch(IOException) { throw new IOException("Lecture Studio가 이미 실행 중입니다. 기존 창을 종료해 주세요."); }
+                data=Path.Combine(shared,"data");
+                if(!Directory.Exists(data))PortableDataDirectory.Initialize(data,PortableDataDirectory.ChooseLegacy(this,root));
+            } else Directory.CreateDirectory(data);
+            PortableDataDirectory.Restrict(data);
             var psi = new ProcessStartInfo(Path.Combine(root, "runtime", "node.exe"), "\"" + Path.Combine(root, "app", "server", "portable.mjs") + "\"") {
                 WorkingDirectory = root, UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true,
                 RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8
@@ -314,6 +385,7 @@ internal sealed class Studio : StudioWindow {
             }
         } catch { }
         if (child != null) child.Dispose();
+        if (instanceLock != null) { instanceLock.Dispose(); instanceLock=null; }
     }
     sealed class Address {
         public string Name, Url;

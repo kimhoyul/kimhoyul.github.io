@@ -30,8 +30,23 @@ internal static class LauncherVerification {
         string output = Path.GetFullPath(args[0]); Directory.CreateDirectory(output);
         var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
         StudioTheme.Install(app);
-        var studio = new Studio();
+        string migration=Path.Combine(Path.GetTempPath(),"lecture-migration-"+Guid.NewGuid().ToString("N"));
+        try {
+            string legacy=Path.Combine(migration,"old","data"),shared=Path.Combine(migration,"shared","data");
+            Directory.CreateDirectory(legacy);
+            foreach(string name in PortableDataDirectory.Files)File.WriteAllText(Path.Combine(legacy,name),"fixture-"+name);
+            File.WriteAllText(Path.Combine(legacy,"unapproved.txt"),"not copied");
+            PortableDataDirectory.Initialize(shared,legacy);
+            foreach(string name in PortableDataDirectory.Files)Require(File.ReadAllText(Path.Combine(shared,name))=="fixture-"+name,"Migration lost "+name);
+            Require(!File.Exists(Path.Combine(shared,"unapproved.txt")),"Migration copied unrelated file");
+            File.WriteAllText(Path.Combine(legacy,"teacher-data.json"),"newer legacy value");
+            PortableDataDirectory.Initialize(shared,legacy);
+            Require(File.ReadAllText(Path.Combine(shared,"teacher-data.json"))=="fixture-teacher-data.json","Existing shared data overwritten");
+            Require(File.ReadAllText(Path.Combine(legacy,"teacher-data.json"))=="newer legacy value","Legacy source modified");
+        } finally { if(Directory.Exists(migration))Directory.Delete(migration,true); }
+        var studio = new Studio(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"data"));
         var log = new List<string>();
+        log.Add("Shared-data migration copies only known files, preserves source and never overwrites established data");
         Exception failure = null;
         int phase = 0, serverPort = 0;
         DateTime deadline = DateTime.UtcNow.AddSeconds(65);

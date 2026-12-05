@@ -5,7 +5,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { hashPassword, validHash } from './password.mjs';
 import { createNotesSync } from './notes-sync.mjs';
 
-export const VERSION = '0.15.6';
+export const VERSION = '0.15.24';
 export const isLoopback = ip => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip);
 const ipv4 = ip => ip?.replace(/^::ffff:/, '');
 const number = ip => ip.split('.').reduce((n, part) => (n * 256 + Number(part)) >>> 0, 0);
@@ -78,7 +78,18 @@ export async function createPortableStore(dataDir, options = {}) {
     await writeFile(temp, JSON.stringify(value, null, 2), { mode: 0o600 });
     await rename(temp, file);
   }
-  const notesSync = await createNotesSync(dataDir, () => storage, options.notesSync);
+  async function applyRestore(value,snapshot,authorized) {
+    const next=validateStorage(value);
+    const task=writes.catch(()=>{}).then(async()=>{
+      if(!authorized())throw Object.assign(Error('다시 로그인하세요.'),{status:401});
+      if(JSON.stringify(storage)!==JSON.stringify(snapshot))throw Object.assign(Error('복원 중 로컬 데이터가 변경되었습니다. 다시 시도하세요.'),{status:409});
+      const stamp=new Date().toISOString().replace(/[:.]/g,'-');
+      await writeFile(join(dataDir,'teacher-data.before-github-restore-'+stamp+'.json'),JSON.stringify(storage,null,2),{flag:'wx',mode:0o600});
+      await atomic('teacher-data.json',next);storage=next;
+    });
+    writes=task;await task;
+  }
+  const notesSync = await createNotesSync(dataDir, () => storage, {...options.notesSync,applyRestore});
   const store = {
     credentials, notesSync,
     async setup(id, password) {

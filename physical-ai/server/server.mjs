@@ -198,6 +198,7 @@ export function createLectureServer(config = {}) {
           if(body?.action==='configure'){reply(200,await sync.configure(body.repo,body.token));return;}
           if(body?.action==='disable'){reply(200,await sync.disable());return;}
           if(body?.action==='sync'){sync.schedule(true);reply(200,sync.status());return;}
+          if(body?.action==='restore'){reply(200,await sync.restoreNow(()=>sessions.has(session.token)&&sessions.get(session.token).expiresAt>now()));return;}
           reply(400,{error:'동기화 설정 요청을 확인하세요.'});return;
         }
         if (route === '/students' && request.method === 'GET') { reply(200, { students: roster() }); return; }
