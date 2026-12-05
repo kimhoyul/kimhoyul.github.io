@@ -482,12 +482,26 @@ try {
         assert.equal(await diff.locator('.practice-diff-row').count(),entry.phases[p].end);
         assert.ok(await diff.locator('.practice-diff-row.add').count()>0);
       }else await teacher.locator('#current .stage [data-step04-visual]').waitFor();
-      for(const receiver of [popup,student]){await receiver.locator('#studentPreview .stage [data-step04-visual="'+(entry.source+1)+'-'+(p+1)+'"]').waitFor();}
+      const hidden=[12,13].includes(entry.source)||entry.source===14&&p===0;
+      for(const receiver of [popup,student]){if(hidden){await until(receiver,()=>document.body.classList.contains('student-blackout'));assert.equal(await receiver.locator('#studentPreview .stage').count(),0);}else await receiver.locator('#studentPreview .stage [data-step04-visual="'+(entry.source+1)+'-'+(p+1)+'"]').waitFor();}
+      if(hidden){const packet=await teacher.evaluate(()=>studentPayload());assert.equal(packet.blackout,true);assert.deepEqual(packet.state,{});assert.ok(!packet.slide.code&&!packet.slide.pythonPhases);}
       if(p===0)await shot(popup,'step04-'+String(entry.i+1).padStart(2,'0')+'-01');
       if(p<total-1)await teacher.locator('#d-next').click();
     }
   }
-  results.push('STEP 04 code-first pages and cumulative diff, synchronized student visuals');
+  await teacher.evaluate(()=>nav(1));
+  await teacher.locator('#studentScreenToggle').click();
+  for(const receiver of [popup,student])await receiver.locator('#studentPreview .stage [data-step04-visual="13-1"]').waitFor();
+  await teacher.locator('#studentScreenToggle').click();
+  for(const receiver of [popup,student])await until(receiver,()=>document.body.classList.contains('student-blackout'));
+  await teacher.evaluate(()=>{selectCourse('03');nav(3);});
+  for(const receiver of [popup,student])await until(receiver,()=>document.body.classList.contains('student-blackout'));
+  await teacher.locator('#studentScreenToggle').click();
+  for(const receiver of [popup,student])await until(receiver,()=>!document.body.classList.contains('student-blackout')&&!!document.querySelector('#studentPreview .stage'));
+  await teacher.locator('#studentScreenAuto').click();
+  await teacher.evaluate(()=>{selectCourse('02');nav(2);});
+  for(const receiver of [popup,student])await until(receiver,()=>document.body.classList.contains('student-blackout'));
+  results.push('STEP 04 default code blackout and all-course manual visibility controls synchronize local popup and LAN');
 
   // Render every scene with existing lesson logic. This catches missing UI IDs and fitting failures.
   const sceneReport = await teacher.evaluate(() => {

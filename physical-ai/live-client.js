@@ -215,7 +215,7 @@
       sendTimer=null; publishBusy=true; publishAgain=false;
       enqueue(async () => {
         if (!teacherToken || !onlineActive || view !== 'teacher') return;
-        const packet = { ...currentStudentPacket(), links: getSlide(idx).links || [] };
+        const packet = currentStudentPacket(); packet.links = packet.blackout ? [] : (getSlide(idx).links || []);
         const scene = studentInkScene(packet,packet.blackout);
         if (liveInk?.epoch !== packet.inkEpoch || liveInk?.scene !== scene) liveInk=null;
         packet.ink=liveInk || {epoch:packet.inkEpoch,scene,strokes:[]};
@@ -293,7 +293,7 @@
     tools.append(status,button);
     if (!config.portable) {
       const download = document.createElement('a'); download.textContent = 'Windows 휴대형 다운로드';
-      download.href = 'https://github.com/kimhoyul/kimhoyul.github.io/releases/tag/physical-ai-v0.15.18';
+      download.href = 'https://github.com/kimhoyul/kimhoyul.github.io/releases/tag/physical-ai-v0.15.19';
       download.target = '_blank'; download.rel = 'noopener noreferrer'; tools.append(download);
     }
     if (config.portable && teacherToken) {
