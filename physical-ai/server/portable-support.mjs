@@ -59,7 +59,7 @@ export function validateStorage(storage) {
   if (entries.some(([key, value]) => !allowedStorageKey(key) || typeof value !== 'string' || value.length > 400000)) throw Error('저장 범위 오류');
   for (const [key, value] of entries) {
     if (key === 'physicalai-narration-view-v1') { if (!['all', 'current', 'next'].includes(value)) throw Error('설정 오류'); }
-    else { const data = JSON.parse(value); if (!data || typeof data !== 'object' || Array.isArray(data)) throw Error('편집 데이터 오류'); for(const row of Object.values(data)){if(row&&typeof row==='object'&&Object.hasOwn(row,'noteReferences'))validateStoredReferences(row.noteReferences)} }
+    else { const data = JSON.parse(value); if (!data || typeof data !== 'object' || Array.isArray(data)) throw Error('편집 데이터 오류'); for(const row of Object.values(data)){if(row&&typeof row==='object'){if(Object.hasOwn(row,'noteReferences'))validateStoredReferences(row.noteReferences);if(Object.hasOwn(row,'phaseStudentVisible')&&(!Array.isArray(row.phaseStudentVisible)||row.phaseStudentVisible.length>200||!row.phaseStudentVisible.every(v=>v===null||typeof v==='boolean')))throw Error('수강생 화면 설정 형식 오류')}} }
   }
   if (Buffer.byteLength(JSON.stringify({ storage })) > 4 * 1024 * 1024) throw Error('대본 및 참고자료 저장 용량 초과');
   return Object.fromEntries(entries);

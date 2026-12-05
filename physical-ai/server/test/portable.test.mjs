@@ -147,3 +147,5 @@ test('GitHub sync settings are localhost teacher-only and disabled by default',a
  assert.equal((await req('/teacher-notes-sync',{token:control,body:{action:'configure',repo:'bad',token:'bad'}})).status,400);
  assert.equal((await req('/data/notes-sync.json')).status,401);
 });
+
+ test('Student visibility is accepted as private teacher data only in boolean or null phase arrays',()=>{const key='physicalai-lecture-step04-v1',valid={[key]:JSON.stringify({13:{phaseStudentVisible:[true,false,null]}})};assert.deepEqual(validateStorage(valid),valid);assert.throws(()=>validateStorage({[key]:JSON.stringify({13:{phaseStudentVisible:['true']}})}));});

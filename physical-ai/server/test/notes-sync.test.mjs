@@ -11,7 +11,7 @@ const PAT='github_pat_'+'x'.repeat(40), repo='example/lecture-notes';
 const hash=bytes=>createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
 const secret=async(v,decrypt)=>decrypt?Buffer.from(v.slice(4),'base64').toString('utf8'):'ENC:'+Buffer.from(v).toString('base64');
 const reference={id:'ref',phase:0,start:0,quote:'hello',title:'Private reference',image:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFElEQVR4nGM0mvifAQaYGJAAbg4AWBsBypcTCsAAAAAASUVORK5CYII='};
-const storage=value=>({'physicalai-lecture-step03-v1':JSON.stringify({3:{phaseNotes:[value,null,null,null],noteReferences:[reference],title:'do not sync',links:[{url:'https://example.com'}]}}),'physicalai-narration-view-v1':'all'});
+const storage=value=>({'physicalai-lecture-step03-v1':JSON.stringify({3:{phaseNotes:[value,null,null,null],phaseStudentVisible:[true,null,false],noteReferences:[reference],title:'do not sync',links:[{url:'https://example.com'}]}}),'physicalai-narration-view-v1':'all'});
 function mockGitHub(){
   let remote=null,visibility='private',offline=false,puts=0,content=null;
   const json=(obj,status=200)=>new Response(JSON.stringify(obj),{status,headers:{'Content-Type':'application/json'}});
@@ -29,7 +29,7 @@ function mockGitHub(){
 }
 test('notes export only includes stable narration and references, not account or classroom settings',()=>{
   const backup=makeNotesBackup({...storage('new text'),password:'never','account.json':'never'});
-  assert.deepEqual(backup,{format:'physicalai-lecture-notes',version:2,courses:{'03':{3:{phaseNotes:['new text',null,null,null],noteReferences:[reference]}}}});
+  assert.deepEqual(backup,{format:'physicalai-lecture-notes',version:2,courses:{'03':{3:{phaseNotes:['new text',null,null,null],phaseStudentVisible:[true,null,false],noteReferences:[reference]}}}});
 });
 test('private-only notes sync commits, retries, detects conflict, persists without plaintext credential, and disconnects',async t=>{
   const dir=await mkdtemp(join(tmpdir(),'lecture-sync-'));let current=storage('first');

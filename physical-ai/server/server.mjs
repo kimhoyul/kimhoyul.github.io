@@ -8,7 +8,7 @@ const MAX_BODY = 256 * 1024;
 const TEACHER_TTL = 8 * 60 * 60 * 1000, STUDENT_TTL = 12 * 60 * 60 * 1000;
 const SLIDE_KEYS = new Set(['section','title','sub','kind','main','caption','take','img','code','step','count',
   'cards','heads','rows','phases','pythonPhases','label','points','formula','left','right','leftLabel','rightLabel']);
-const PRIVATE_KEYS = new Set(['notes','phaseNotes','legacyNneApiPhaseNotes','noteReferences','password','token','__proto__','constructor','prototype']);
+const PRIVATE_KEYS = new Set(['notes','phaseNotes','legacyNneApiPhaseNotes','noteReferences','phaseStudentVisible','password','token','__proto__','constructor','prototype']);
 
 function clean(value, depth = 0, budget = { remaining: 16000 }) {
   if (--budget.remaining < 0 || depth > 12) throw new Error('장면 데이터가 너무 큽니다.');

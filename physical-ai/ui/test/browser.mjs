@@ -489,19 +489,31 @@ try {
       if(p<total-1)await teacher.locator('#d-next').click();
     }
   }
-  await teacher.evaluate(()=>nav(1));
-  await teacher.locator('#studentScreenToggle').click();
-  for(const receiver of [popup,student])await receiver.locator('#studentPreview .stage [data-step04-visual="13-1"]').waitFor();
-  await teacher.locator('#studentScreenToggle').click();
+  await teacher.evaluate(()=>nav(2));
+  const screenSwitch=teacher.locator('#studentScreenToggle');
+  assert.equal(await screenSwitch.getAttribute('aria-checked'),'false');
+  await screenSwitch.click();
+  for(const receiver of [popup,student])await receiver.locator('#studentPreview .stage [data-step04-visual="14-1"]').waitFor();
+  assert.equal(await screenSwitch.getAttribute('aria-checked'),'true');
+  await teacher.locator('#d-next').click();
   for(const receiver of [popup,student])await until(receiver,()=>document.body.classList.contains('student-blackout'));
+  assert.equal(await screenSwitch.getAttribute('aria-checked'),'false');
+  await teacher.locator('#d-prev').click();
+  for(const receiver of [popup,student])await receiver.locator('#studentPreview .stage [data-step04-visual="14-1"]').waitFor();
+  assert.equal(await screenSwitch.getAttribute('aria-checked'),'true');
+  assert.deepEqual(await teacher.evaluate(()=>JSON.parse(localStorage.getItem(storageFor('04')))[13].phaseStudentVisible),[true]);
   await teacher.evaluate(()=>{selectCourse('03');nav(3);});
-  for(const receiver of [popup,student])await until(receiver,()=>document.body.classList.contains('student-blackout'));
-  await teacher.locator('#studentScreenToggle').click();
   for(const receiver of [popup,student])await until(receiver,()=>!document.body.classList.contains('student-blackout')&&!!document.querySelector('#studentPreview .stage'));
-  await teacher.locator('#studentScreenAuto').click();
+  await screenSwitch.click();
+  for(const receiver of [popup,student])await until(receiver,()=>document.body.classList.contains('student-blackout'));
+  await teacher.evaluate(()=>{selectCourse('04');nav(2);});
+  for(const receiver of [popup,student])await receiver.locator('#studentPreview .stage [data-step04-visual="14-1"]').waitFor();
+  await teacher.evaluate(()=>{selectCourse('03');sessionEdits.clear();selectCourse('04');nav(2);});
+  assert.equal(await screenSwitch.getAttribute('aria-checked'),'true');
+  assert.deepEqual(await teacher.evaluate(()=>buildNotesBackupData().courses['04'][13].phaseStudentVisible),[true]);
   await teacher.evaluate(()=>{selectCourse('02');nav(2);});
   for(const receiver of [popup,student])await until(receiver,()=>document.body.classList.contains('student-blackout'));
-  results.push('STEP 04 default code blackout and all-course manual visibility controls synchronize local popup and LAN');
+  results.push('Per-phase student visibility persists independently across phases, course changes, storage restoration and backups');
 
   // Render every scene with existing lesson logic. This catches missing UI IDs and fitting failures.
   const sceneReport = await teacher.evaluate(() => {
