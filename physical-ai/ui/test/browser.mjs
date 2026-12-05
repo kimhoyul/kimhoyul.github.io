@@ -841,13 +841,15 @@ try {
     let prior=0;
     for(let n=0;n<c.slides.length;n++){nav(n);const phases=STEP07_LESSON['07-'+String(n+1).padStart(2,'0')];for(let p=0;p<phases.length;p++){
       const diff=document.querySelector('#current .practice-diff-view'),visual=document.querySelector('#current [data-step07-visual]'),end=STEP07_CODE_ENDS[n+1]?.[p]??null;
-      const row={page:n+1,phase:p+1,expected:end,actual:!!diff,visual:visual?.dataset.step07Visual,privatePacket:JSON.stringify(studentPayload()).includes('practice-diff')};
+      const row={page:n+1,phase:p+1,expected:end,actual:!!diff,visual:visual?.dataset.step07Visual,privatePacket:JSON.stringify(studentPayload()).includes('practice-diff')};if(n>=10){const active=document.querySelector('#notes [aria-current="step"] .phase-text'),norm=s=>s.replace(/\s+/g,' ').trim();row.narrationMatches=!!active&&norm(active.textContent)===norm(phases[p][1]);row.titleMatches=!diff||diff.querySelector('.practice-diff-title').textContent.endsWith(phases[p][0]);}
       if(diff){const get=cls=>[...diff.querySelectorAll('.practice-diff-row'+cls+' code')].map(e=>e.textContent===' '?'':e.textContent);row.exact=JSON.stringify(get(''))===JSON.stringify(source.slice(0,end));row.added=get('.add').length;row.expectedAdds=end-prior;prior=end;}
       report.push(row);if(p+1<phases.length)document.querySelector('#d-next').click();
     }}return report;
   });
   assert.equal(imageReport.length,57);assert.equal(imageReport.filter(v=>v.actual).length,14);
   for(const v of imageReport){assert.equal(v.actual,v.expected!==null,JSON.stringify(v));assert.equal(v.visual,v.page+'-'+v.phase);assert.equal(v.privatePacket,false);if(v.expected!==null){assert.equal(v.exact,true,JSON.stringify(v));assert.equal(v.added,v.expectedAdds);}}
+  for(const v of imageReport.filter(v=>v.page>=11)){assert.equal(v.narrationMatches,true,JSON.stringify(v));assert.equal(v.titleMatches,true,JSON.stringify(v));}
+
   await teacher.evaluate(()=>nav(2));
   await shot(teacher,'step07-03-rgb');
 
@@ -918,6 +920,28 @@ try {
   await teacher.locator('#current [data-step07-visual="12-5"]').waitFor();
   assert.ok((await teacher.locator('#current').textContent()).includes('Image Tensor Test PASS'));
   await shot(teacher,'step07-12-expected-result');
+
+  await teacher.evaluate(()=>nav(10));
+  const practiceChecks=[
+    ['11-1',['HWC Shape','HWC dtype','RGB at (x=16, y=48)','RGB at (x=48, y=48)','RGB at (x=80, y=48)']],
+    ['11-2',['torch.from_numpy(image_array)','torch.uint8']],
+    ['11-3',['to(torch.float32) / 255.0','[1.0, 0.0, 0.0]']],
+    ['11-4',['permute(2, 0, 1)','CHW Shape','[3, 96, 96]']],
+    ['11-5',['unsqueeze(0)','NCHW Shape','Before Contiguous','False']],
+    ['11-6',['contiguous()','[1, 3, 96, 96]']],
+    ['12-1',['Tensor dtype','Is Contiguous','Elements','Tensor Bytes','110592']],
+    ['12-2',['image_array','image_tensor','np.uint8','is_contiguous()','110592']],
+    ['12-3',['[0, :, 48, 16]','[0, :, 48, 48]','[0, :, 48, 80]','Image Tensor Test PASS']],
+    ['12-4',['ImageTensorTest.py','TestImage.png']],
+    ['12-5',['예상 출력','Before Contiguous: False','Tensor Bytes: 110592','Image Tensor Test PASS']]
+  ];
+  for(let i=0;i<practiceChecks.length;i++){const [phase,terms]=practiceChecks[i];if(i===6)await teacher.evaluate(()=>nav(11));else if(i)await teacher.locator('#d-next').click();
+    const selector='#studentPreview [data-step07-visual="'+phase+'"]';
+    for(const receiver of [popup,student]){const visual=receiver.locator(selector);await visual.waitFor();const text=await visual.textContent();for(const term of terms)assert.ok(text.includes(term),phase+' missing '+term);}
+    if(['11-1','11-5','12-1','12-2','12-3'].includes(phase))await shot(popup,'step07-'+phase+'-matched-practice');
+  }
+  results.push('STEP 07 page 11–13 active narration matches phase titles; page 11–12 student visuals match the newly added code and expected output');
+
   results.push('STEP 07 all phases, 14 cumulative code stages, student visibility, and expected output');
 
 
