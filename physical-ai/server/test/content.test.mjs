@@ -12,7 +12,7 @@ const lessonFn=name=>page.split('\n').find(line=>line.startsWith('function '+nam
 const lessonIds=()=>page.split('\n').filter(l=>l.startsWith('const STEP01_SOURCE_IDS')||l.startsWith('const STEP02_SOURCE_IDS')||l.startsWith('const STEP03_SOURCE_IDS')||l.startsWith('const STEP04_SOURCE_IDS')||l.startsWith('const STEP05_SOURCE_IDS')||l.startsWith('const sourceSceneIndex')).join('\n');
 const narration=name=>{const prefix=' '+name+':pairs(';const line=page.split(/\r?\n/).find(l=>l.startsWith(prefix)).trimEnd();return JSON.parse('['+line.slice(prefix.length,-2)+']')};
 const editHarness=(disk)=>{
-  const funcs=['validNoteReferenceImage','checkedNoteReferences','expandProjectSetupPhaseNotes','refreshProjectSetupPhaseNotes','expandCppPracticePhaseNotes','refreshCppPracticeEntry','retiredLayoutIds','splitPracticeSource','splitReferencePhase','refreshStep02NarrationEntry','refreshStep03NarrationEntry','expandStep04LinearNotes','refreshStep04NarrationEntry','refreshStep05NarrationEntry','refreshStep06GradientEntry','splitStep07NormalizeNote','refreshStep07NormalizeEntry','splitLegacyPractice','upgradeSplitBackup','readEdits','persistEdits','backupNoteRow','buildNotesBackupData','backupRowFromValue'];
+  const funcs=['validNoteReferenceImage','checkedNoteReferences','expandProjectSetupPhaseNotes','refreshProjectSetupPhaseNotes','expandCppPracticePhaseNotes','refreshCppPracticeEntry','retiredLayoutIds','splitPracticeSource','splitReferencePhase','refreshStep02NarrationEntry','refreshStep03NarrationEntry','expandStep04LinearNotes','refreshStep04NarrationEntry','refreshStep05NarrationEntry','refreshStep06GradientEntry','splitStep07NormalizeNote','refreshStep07NormalizeEntry','refreshStep07ChwEntry','splitLegacyPractice','upgradeSplitBackup','readEdits','persistEdits','backupNoteRow','buildNotesBackupData','backupRowFromValue'];
   return new Function('COURSES','disk','const isStudent=false,sessionEdits=new Map(),storageFor=step=>"step"+step,storeKey="step01";const localStorage={setItem:(key,v)=>{disk[key]=JSON.parse(v)}};const window={};const storedEditObject=key=>JSON.parse(JSON.stringify(disk[key]||{}));\n'+lessonIds()+'\nconst STEP04_ORIGINAL_SLIDES=COURSES[3].slides;\n'+page.split('\n').find(l=>l.startsWith('const STEP04_NEW_SLIDES='))+'\n'+lessonFn('configureStep04')+'\nconfigureStep04(COURSES[3]);\n'+page.split('\n').find(l=>l.startsWith('const STEP05_LESSON_UPDATES='))+'\n'+lessonFn('configureStep05')+'\nconfigureStep05(COURSES[4]);\n'+funcs.map(lessonFn).join('\n')+'\nreturn {readEdits,persistEdits,splitLegacyPractice,upgradeSplitBackup,buildNotesBackupData,backupRowFromValue};')(lessonData(),disk);
 };
 
@@ -697,7 +697,7 @@ test('STEP 07 aligned narration and cumulative Python source; previous course sn
 test('STEP 07 normalization splits the explanation into eight aligned phases and calculates exact example values',()=>{
  const c=lessonData()[6],l=JSON.parse(page.match(/^const STEP07_LESSON = (\{.*\});$/m)[1]),phases=l['07-05'];
  assert.equal(phases.length,8);assert.equal(c.slides[4].notes,phases.map(v=>v[1]).join('\n\n'));assert.equal(c.slides[4].cards.length,8);
- assert.equal(Object.values(l).reduce((n,p)=>n+p.length,0),55);
+ assert.equal(Object.values(l).reduce((n,p)=>n+p.length,0),58);
  const values=new Function(lessonFn('step07NormalizationExample')+'\nreturn step07NormalizationExample();')();
  assert.deepEqual(values.map(v=>[v.x,v.pred,v.loss,v.gradient,v.change,v.next]),[[255,255,65025,130050,13005,-13004],[1,1,1,2,.2,.8]]);
  assert.match(phases[2][1],/130,050/);assert.match(phases[3][1],/-13,004/);assert.match(phases[5][1],/0\.502/);
@@ -720,4 +720,31 @@ test('STEP 07 legacy edited normalization narration, references, and visibility 
  assert.deepEqual(again.backupRowFromValue(backup,2,8).noteReferences,m.noteReferences);
  const unknown='custom note with unknown structure, kept verbatim';const fallback=editHarness({step07:{4:{phaseNotes:[null,unknown,null]}}}).readEdits('step07')[4];assert.equal(fallback.phaseNotes[1],unknown);assert.equal(fallback.phaseNotes.length,8);
  const crossing='소개. 그런데 입력값의 크기가 너무 크면 문제가 생깁니다.';const cross=ref('cross',1,crossing,'소개. 그런데 입력값의 크기가');const safe=editHarness({step07:{4:{phaseNotes:[null,crossing,null],noteReferences:[cross]}}}).readEdits('step07')[4];assert.equal(safe.phaseNotes[1],crossing);assert.equal(safe.noteReferences[0].phase,1);
+});
+
+test('STEP 07 CHW demonstrates model input convention, axis identity, data and index equivalence across seven phases',()=>{
+ const c=lessonData()[6],l=JSON.parse(page.match(/^const STEP07_LESSON = (\{.*\});$/m)[1]),phases=l['07-06'];
+ assert.equal(phases.length,7);assert.equal(c.slides[5].notes,phases.map(v=>v[1]).join('\n\n'));assert.equal(c.slides[5].cards.length,7);
+ assert.match(phases[1][1],/Conv2d/);assert.match(phases[1][1],/NCHW/);assert.match(phases[1][1],/HWC가 잘못된 구조인 것은 아니/);
+ assert.match(phases[3][1],/permute\(2, 0, 1\)/);assert.match(phases[6][1],/Batch/);
+ const convert=new Function(lessonFn('step07ChwData')+'\nreturn step07ChwData;')(),data=convert([[255,0,0],[0,255,0],[0,0,255],[0,255,255],[255,0,255],[255,255,0]]);
+ assert.deepEqual(data.hwc,[[[1,0,0],[0,1,0],[0,0,1]],[[0,1,1],[1,0,1],[1,1,0]]]);
+ assert.deepEqual(data.chw,[[[1,0,0],[0,1,1]],[[0,1,0],[1,0,1]],[[0,0,1],[1,1,0]]]);
+ for(let y=0;y<2;y++)for(let x=0;x<3;x++)for(let c=0;c<3;c++)assert.equal(data.hwc[y][x][c],data.chw[c][y][x]);
+ assert.equal(data.hwc[1][0][2],1);assert.equal(data.chw[2][1][0],1);
+ assert.match(page,/case 6:html=step07ChwVisual\(p\);break;/);assert.doesNotMatch(lessonFn('step07AxisRow'),/demo-node|class="on"|class="done"/);
+});
+test('STEP 07 CHW layout expands safely without losing legacy edited notes, references, or screen settings',()=>{
+ const first="자 이번에도 96짜리로 하면 계산이 어려워지니까 좀 작은 이미지로 예시를 들어볼게요. 이 작은 이미지의 Shape는 [2, 3, 3]입니다. 각 픽셀에 RGB 값이 묶여 있는 순서였죠?";
+ const row={notes:'whole',title:'title',phaseNotes:[first,'custom axis','custom permute','custom apply'],phaseStudentVisible:[true,false,true,false],noteReferences:[{id:'axis',phase:1,start:7,quote:'axis',title:'ref',image:''}]},disk={step07:{5:row,6:{phaseNotes:['next']}}};
+ const h=editHarness(disk),m=h.readEdits('step07')[5];assert.equal(m.phaseLayout,'step07-chw-v1');assert.equal(m.phaseNotes.length,7);
+ assert.ok(m.phaseNotes[0].startsWith(first));assert.match(m.phaseNotes[0],/정규화/);
+ assert.deepEqual(m.phaseNotes.slice(1),[null,'custom axis','custom permute',null,null,'custom apply']);
+ assert.deepEqual(m.phaseStudentVisible,[true,true,false,true,true,true,false]);assert.equal(m.noteReferences[0].phase,2);assert.equal(m.noteReferences[0].start,7);assert.equal(m.phaseNotes[2].slice(7,11),'axis');
+ assert.equal(m.notes,'whole');assert.equal(m.title,'title');assert.deepEqual(h.readEdits('step07')[6],{phaseNotes:['next']});
+ assert.equal(h.persistEdits('step07',h.readEdits('step07')),true);const again=editHarness(disk);assert.deepEqual(again.readEdits('step07')[5],m);
+ const backup=again.buildNotesBackupData().courses['07'][5];assert.equal(backup.phaseLayout,'step07-chw-v1');assert.deepEqual(again.backupRowFromValue(backup,2,7).phaseNotes,m.phaseNotes);
+ const old=["앞에서 본 작은 이미지의 Shape는 [2, 3, 3]입니다. 각 픽셀에 RGB 값이 묶여 있는 순서였죠?","HWC에서 0번 축이 높이, 1번 축이 너비, 2번 축이 채널입니다. 채널을 맨 앞으로 옮기려면 기존 2번, 0번, 1번 축 순서로 배치하면 됩니다.","PyTorch의 permute(2, 0, 1)은 축의 순서를 바꿉니다. [2, 3, 3]이 [3, 2, 3]으로 바뀌고, 채널별로 전체 픽셀 값을 볼 수 있게 되죠. RGB 값 자체가 바뀌는 것은 아닙니다.","실습 이미지에서는 [96, 96, 3]이 [3, 96, 96]으로 바뀝니다. 이제 첫 번째 인덱스 0은 Red, 1은 Green, 2는 Blue 채널을 의미합니다."];
+ const defaults=editHarness({step07:{5:{phaseNotes:old}}}).readEdits('step07')[5];assert.deepEqual(defaults.phaseNotes,Array(7).fill(null));
+ const custom=editHarness({step07:{5:{phaseNotes:['unknown text']}}}).readEdits('step07')[5];assert.equal(custom.phaseNotes[0],'unknown text');
 });

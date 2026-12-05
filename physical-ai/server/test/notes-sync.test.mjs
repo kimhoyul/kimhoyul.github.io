@@ -107,3 +107,11 @@ test('STEP 07 normalization phase layout is preserved in private backup and limi
  assert.throws(()=>restoreBackupStorage({},{format:'physicalai-lecture-notes',version:2,courses:{'07':{5:row}}}));
  assert.throws(()=>restoreBackupStorage({},{format:'physicalai-lecture-notes',version:2,courses:{'06':{8:row}}}));
 });
+
+test('STEP 07 CHW layout marker is limited to page six and round trips in private backup',()=>{
+ const key='physicalai-lecture-step07-v1',row={phaseLayout:'step07-chw-v1',phaseNotes:['first',null,'axis','permute',null,null,'apply'],phaseStudentVisible:[true,true,false,true,true,true,false]};
+ const stored={[key]:JSON.stringify({5:row})},backup=makeNotesBackup(stored);
+ assert.deepEqual(backup.courses['07'][5],row);assert.deepEqual(JSON.parse(restoreBackupStorage({},backup)[key])[5],row);
+ assert.throws(()=>restoreBackupStorage({},{format:'physicalai-lecture-notes',version:2,courses:{'07':{4:row}}}));
+ assert.throws(()=>restoreBackupStorage({},{format:'physicalai-lecture-notes',version:2,courses:{'06':{8:row}}}));
+});

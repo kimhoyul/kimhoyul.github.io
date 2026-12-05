@@ -846,7 +846,7 @@ try {
       report.push(row);if(p+1<phases.length)document.querySelector('#d-next').click();
     }}return report;
   });
-  assert.equal(imageReport.length,55);assert.equal(imageReport.filter(v=>v.actual).length,14);
+  assert.equal(imageReport.length,58);assert.equal(imageReport.filter(v=>v.actual).length,14);
   for(const v of imageReport){assert.equal(v.actual,v.expected!==null,JSON.stringify(v));assert.equal(v.visual,v.page+'-'+v.phase);assert.equal(v.privatePacket,false);if(v.expected!==null){assert.equal(v.exact,true,JSON.stringify(v));assert.equal(v.added,v.expectedAdds);}}
   await teacher.evaluate(()=>nav(2));
   await shot(teacher,'step07-03-rgb');
@@ -861,8 +861,19 @@ try {
   }
   results.push('STEP 07 normalization phases show prediction, gradient, Weight update, dtype, division, brightness, and consistent preprocessing on instructor/popup/LAN');
 
-  await teacher.evaluate(()=>{nav(5);document.querySelector('#d-next').click();document.querySelector('#d-next').click()});
-  await shot(teacher,'step07-06-chw');
+  await teacher.evaluate(()=>nav(5));
+  const chwChecks=[['6-1','HWC · [2, 3, 3]','step07-06-1-hwc'],['6-2','PyTorch Conv2d','step07-06-2-why-chw'],['6-3','0번 축','step07-06-3-axis'],['6-4','permute(2, 0, 1)','step07-06-4-permute'],['6-5','18개','step07-06-5-data'],['6-6','CHW[2, 1, 0]','step07-06-6-index'],['6-7','[3, 96, 96]','step07-06-7-96x96']];
+  for(let i=0;i<chwChecks.length;i++){
+    const [phase,expected,shotName]=chwChecks[i];if(i)await teacher.locator('#d-next').click();
+    const sel='[data-step07-visual="'+phase+'"]',view=teacher.locator('#current '+sel);await view.waitFor();
+    assert.ok((await view.textContent()).includes(expected),phase+' teacher mismatch');
+    for(const receiver of [popup,student]){const preview=receiver.locator('#studentPreview '+sel);await preview.waitFor();assert.ok((await preview.textContent()).includes(expected),phase+' student mismatch');}
+    if(i===2||i===3){const axes=await view.locator('.step07-axis').evaluateAll(nodes=>nodes.map(el=>({axis:el.dataset.axis,bg:getComputedStyle(el).backgroundColor,border:getComputedStyle(el).borderColor})));assert.deepEqual(axes.map(v=>v.axis),i===2?['H','W','C']:['H','W','C','C','H','W']);assert.equal(new Set(axes.map(v=>v.bg)).size,1);assert.equal(new Set(axes.map(v=>v.border)).size,1);}
+    if(i===4){assert.equal(await view.locator('.step07-chw-pixel').count(),6);assert.equal(await view.locator('.step07-chw-plane-grid span').count(),18);}
+    if(i===5){const highlighted=await view.locator('.selected-value').allTextContents();assert.deepEqual(highlighted.map(s=>s.trim()),['B1','1']);}
+    await shot(teacher,shotName);
+  }
+  results.push('STEP 07 CHW input convention and axis transformation; equal axis colors, exact channel values and index mapping on instructor/popup/LAN');
   await teacher.evaluate(()=>nav(9));
   await teacher.locator('#current .practice-diff-view[data-step07-visual="10-1"]').waitFor();
   for(const receiver of [popup,student]){await receiver.locator('#studentPreview [data-step07-visual="10-1"]').waitFor();assert.equal(await receiver.locator('#studentPreview .practice-diff-view').count(),0);}
