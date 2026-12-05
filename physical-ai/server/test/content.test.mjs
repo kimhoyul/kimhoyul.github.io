@@ -602,11 +602,26 @@ test('STEP 06 pages 3–26 contain complete aligned narration without changing p
  const match=page.match(/^const STEP06_LESSON = (\{.*\});$/m);
  assert.ok(match);const lesson=JSON.parse(match[1]);
  assert.deepEqual(Object.keys(lesson),Array.from({length:24},(_,i)=>'06-'+String(i+3).padStart(2,'0')));
- assert.deepEqual(Object.values(lesson).map(v=>v.length),[3,4,1,5,1,3,3,9,11,1,5,4,4,4,3,8,5,6,5,4,5,5,4,8]);
+ assert.deepEqual(Object.values(lesson).map(v=>v.length),[3,4,4,5,3,3,3,9,11,3,5,4,4,4,3,8,5,6,5,4,5,5,4,8]);
  assert.ok(Object.values(lesson).flat().every(v=>v.length===2&&v.every(t=>typeof t==='string'&&t.trim())));
  assert.doesNotMatch(lesson['06-03'].flat().join(' '),/선택해 보세요|선택해 주세요|클릭/);
  assert.match(lesson['06-03'][2][1],/Cylinder/);
  assert.match(lesson['06-20'][3][1],/train_targets/);
  assert.match(lesson['06-24'][4][1],/0\.001f/);
  assert.ok(page.includes("STEP06_LESSON[key(s,n)].map"));
+});
+
+test('STEP 06 Weight/Bias, MSE and training phases have consistent deterministic examples',()=>{
+ const m=page.match(/^const STEP06_LINE_PHASES=Object\.freeze\((\[\[.*\]\])\);$/m);
+ assert.ok(m);
+ const pairs=new Function('return '+m[1])();
+ assert.deepEqual(pairs,[[2,1],[.5,1],[2,3],[.5,0]]);
+ assert.deepEqual(pairs.map(([w,b])=>3*w+b),[7,2.5,9,1.5]);
+ const lesson=JSON.parse(page.match(/^const STEP06_LESSON = (\{.*\});$/m)[1]);
+ assert.match(lesson['06-05'][1][1],/2\.5/);
+ assert.match(lesson['06-05'][2][1],/9/);
+ assert.match(lesson['06-05'][3][1],/1\.5/);
+ assert.match(lesson['06-07'][1][1],/34\.75/);
+ assert.match(lesson['06-12'][1][1],/1\.215/);
+ assert.ok(page.includes("case'guidedLine':return 4;case'guidedMSE':case'guidedTrain':return 3;"));
 });

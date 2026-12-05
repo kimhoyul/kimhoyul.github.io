@@ -644,7 +644,7 @@ try {
 
   // Every newly authored fixed phase must advance without any object/label picker.
   const checks=await teacher.evaluate(()=>{
-    const pages=[3,4,14,15,16,17,19,20,21,22,23,24],report=[];
+    const pages=[3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,19,20,21,22,23,24],report=[];
     for(const page of pages){nav(page-1);let phase=1;
       for(let i=0;i<20;i++){
         const visual=document.querySelector('#current [data-step06-visual]');
@@ -654,7 +654,7 @@ try {
       }
     }return report;
   });
-  assert.equal(checks.length,52);
+  assert.equal(checks.length,98);
   assert.ok(checks.every(v=>v.visual===v.page+'-'+v.phase&&v.notes&&!v.picker),JSON.stringify(checks.filter(v=>v.visual!==v.page+'-'+v.phase||!v.notes||v.picker)));
   await teacher.evaluate(()=>nav(2));
   for(let phase=1;phase<=3;phase++){
@@ -669,6 +669,75 @@ try {
     if(phase<3)await teacher.locator('#d-next').click();
   }
   results.push('STEP 06 fixed phase visuals, active narration and label examples match on instructor/popup/LAN');
+
+  // Guided numeric phases automatically change the actual plotted function, not just its narration.
+  await teacher.evaluate(()=>nav(4));
+  const lineExamples=[[2,1,7],[.5,1,2.5],[2,3,9],[.5,0,1.5]];
+  let linePaths=[];
+  for(let i=0;i<lineExamples.length;i++){
+    const [w,b,pred]=lineExamples[i],phase=i+1;
+    const active=teacher.locator('#notes [aria-current="step"] .phase-text');
+    await active.waitFor();
+    assert.ok((await active.textContent()).includes(String(pred)), 'Weight/Bias narration must reference the plotted prediction');
+    for(const [receiver,selector] of [[teacher,'#current'],[popup,'#studentPreview'],[student,'#studentPreview']]){
+      const graph=receiver.locator(selector+' [data-step06-visual="5-'+phase+'"] [data-step06-graph]');
+      await graph.waitFor();
+      const actual=await graph.evaluate(el=>({w:+el.dataset.weight,b:+el.dataset.bias,pred:+el.dataset.prediction,input:+el.dataset.input,target:+el.dataset.target,path:el.querySelector('[data-series="prediction"]').getAttribute('d'),targetPath:el.querySelector('[data-series="target"]').getAttribute('d'),view:el.getAttribute('viewBox')}));
+      assert.deepEqual([actual.w,actual.b,actual.pred,actual.input,actual.target],[w,b,pred,3,7]);
+      assert.equal(actual.view,'0 0 720 342');
+      assert.equal(actual.path===actual.targetPath,i===0);
+      if(receiver===teacher)linePaths.push(actual.path);
+    }
+    await shot(popup,'step06-05-0'+phase+'-weight-bias');
+    if(phase<4)await teacher.locator('#d-next').click();
+  }
+  assert.equal(new Set(linePaths).size,4);
+  await teacher.locator('#d-prev').click();
+  await teacher.locator('#current [data-step06-visual="5-3"]').waitFor();
+  await teacher.locator('#d-base').click();
+  await teacher.locator('#range-w').waitFor();
+  await teacher.locator('#range-b').waitFor();
+  assert.ok((await teacher.locator('#notes').textContent()).includes('자유 조작 모드'));
+  await teacher.locator('#d-demo').click();
+  await teacher.locator('#current [data-step06-visual="5-3"]').waitFor();
+  await teacher.locator('#d-reset').click();
+  await teacher.locator('#current [data-step06-visual="5-1"]').waitFor();
+  await teacher.evaluate(()=>nav(5));
+  for(let x=1;x<=5;x++){
+    for(const [receiver,selector] of [[teacher,'#current'],[popup,'#studentPreview'],[student,'#studentPreview']]){
+      const graph=receiver.locator(selector+' [data-step06-visual="6-'+x+'"] [data-step06-graph]');
+      await graph.waitFor();
+      assert.equal(await graph.getAttribute('data-input'),String(x));
+      assert.equal(await graph.locator('[data-error-sample="'+x+'"]').count(),1);
+    }
+    if(x<5)await teacher.locator('#d-next').click();
+  }
+  await teacher.evaluate(()=>nav(6));
+  for(let p=1;p<=3;p++){
+    for(const [receiver,selector] of [[teacher,'#current'],[popup,'#studentPreview'],[student,'#studentPreview']]){
+      const visual=receiver.locator(selector+' [data-step06-visual="7-'+p+'"]');await visual.waitFor();
+      const content=await visual.textContent();
+      if(p===2)assert.ok(content.includes('173.75')&&content.includes('34.75'));
+      if(p===3)assert.ok(content.includes('MSE 0'));
+    }
+    if(p<3)await teacher.locator('#d-next').click();
+  }
+  await teacher.evaluate(()=>nav(11));
+  for(const [i,epoch] of [0,1,50].entries()){
+    for(const [receiver,selector] of [[teacher,'#current'],[popup,'#studentPreview'],[student,'#studentPreview']]){
+      const state=receiver.locator(selector+' [data-step06-visual="12-'+(i+1)+'"] [data-step06-epoch="'+epoch+'"]');await state.waitFor();
+      const loss=+(await state.getAttribute('data-step06-loss'));
+      if(i===0)assert.ok(Math.abs(loss-34.75)<1e-8);
+      else if(i===1)assert.ok(Math.abs(loss-1.215)<1e-8);
+      else assert.ok(loss>0&&loss<1.215);
+    }
+    if(i<2)await teacher.locator('#d-next').click();
+  }
+  await teacher.locator('#d-base').click();
+  await teacher.locator('#train1').waitFor();
+  await teacher.locator('#train50').waitFor();
+  results.push('STEP 06 guided Weight/Bias, error, MSE and training graphs match phase narration on instructor/popup/LAN; free controls preserved');
+
 
 
   await teacher.locator('#end').click();
