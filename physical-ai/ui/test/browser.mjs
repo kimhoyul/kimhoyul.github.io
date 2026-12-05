@@ -578,10 +578,7 @@ try {
   await teacher.evaluate(()=>{selectCourse('05');nav(1)});
   for(let phase=0;phase<4;phase++){
     for(const [receiver,selector] of [[teacher,'#current'],[popup,'#studentPreview'],[student,'#studentPreview']]){
-      const arrow=receiver.locator(selector+' svg.model-instance-connector');
-      await arrow.waitFor();
-      assert.equal(await arrow.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
-      assert.equal(await arrow.locator('path').count(),2);
+      await receiver.waitForFunction(({selector,phase})=>{const stage=document.querySelector(selector+' .stage'),arrow=stage?.querySelector('svg.model-instance-connector');return !!(arrow?.isConnected&&stage.querySelectorAll('.demo-track i.done').length===phase&&getComputedStyle(arrow).backgroundColor==='rgba(0, 0, 0, 0)'&&arrow.querySelectorAll('path').length===2);},{selector,phase},{timeout:15000});
     }
     if(phase<3)await teacher.locator('#d-next').click();
   }
