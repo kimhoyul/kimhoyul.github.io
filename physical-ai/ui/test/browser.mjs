@@ -846,10 +846,21 @@ try {
       report.push(row);if(p+1<phases.length)document.querySelector('#d-next').click();
     }}return report;
   });
-  assert.equal(imageReport.length,50);assert.equal(imageReport.filter(v=>v.actual).length,14);
+  assert.equal(imageReport.length,55);assert.equal(imageReport.filter(v=>v.actual).length,14);
   for(const v of imageReport){assert.equal(v.actual,v.expected!==null,JSON.stringify(v));assert.equal(v.visual,v.page+'-'+v.phase);assert.equal(v.privatePacket,false);if(v.expected!==null){assert.equal(v.exact,true,JSON.stringify(v));assert.equal(v.added,v.expectedAdds);}}
   await teacher.evaluate(()=>nav(2));
   await shot(teacher,'step07-03-rgb');
+
+  await teacher.evaluate(()=>nav(4));
+  const normalChecks=[['5-2','255 × 1 = 255','step07-05-2-prediction'],['5-3','130,050','step07-05-3-gradient'],['5-4','1 → -13,004','step07-05-4-weight'],['5-5','float32',null],['5-6','0.502','step07-05-6-values'],['5-7','상대적인 관계',null],['5-8','[96, 96, 3]','step07-05-8-rules']];
+  for(const [phase,expected,shotName] of normalChecks){
+    await teacher.locator('#d-next').click();const sel='[data-step07-visual="'+phase+'"]';
+    const view=teacher.locator('#current '+sel);await view.waitFor();assert.ok((await view.textContent()).includes(expected),phase+' missing '+expected);
+    for(const receiver of [popup,student]){const preview=receiver.locator('#studentPreview '+sel);await preview.waitFor();assert.ok((await preview.textContent()).includes(expected),phase+' student mismatch');}
+    if(shotName)await shot(teacher,shotName);
+  }
+  results.push('STEP 07 normalization phases show prediction, gradient, Weight update, dtype, division, brightness, and consistent preprocessing on instructor/popup/LAN');
+
   await teacher.evaluate(()=>{nav(5);document.querySelector('#d-next').click();document.querySelector('#d-next').click()});
   await shot(teacher,'step07-06-chw');
   await teacher.evaluate(()=>nav(9));

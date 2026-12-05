@@ -99,3 +99,11 @@ test('STEP 07 notes and phase visibility round trip; original course entries rem
  assert.deepEqual(backup.courses['07'],value);assert.deepEqual(backup.courses['03'],{2:{notes:'original'}});
  const restored=restoreBackupStorage({},backup);assert.deepEqual(JSON.parse(restored[key]),value);assert.deepEqual(JSON.parse(restored[old]),{2:{notes:'original'}});
 });
+
+test('STEP 07 normalization phase layout is preserved in private backup and limited to page five',()=>{
+ const key='physicalai-lecture-step07-v1',row={phaseLayout:'step07-normalize-v1',phaseNotes:['first','reason','gradient','update','convert','divide','normalize','last'],phaseStudentVisible:[true,false,false,false,false,false,false,true]};
+ const stored={[key]:JSON.stringify({4:row})},backup=makeNotesBackup(stored);assert.deepEqual(backup.courses['07'][4],row);
+ assert.deepEqual(JSON.parse(restoreBackupStorage({},backup)[key])[4],row);
+ assert.throws(()=>restoreBackupStorage({},{format:'physicalai-lecture-notes',version:2,courses:{'07':{5:row}}}));
+ assert.throws(()=>restoreBackupStorage({},{format:'physicalai-lecture-notes',version:2,courses:{'06':{8:row}}}));
+});
