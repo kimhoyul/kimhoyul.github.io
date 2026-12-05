@@ -607,7 +607,8 @@ try {
   const step06Layout=await teacher.evaluate(()=>{
     const failures=[];let checked=0;
     const audit=(page,phase,mode)=>{
-      const stage=document.querySelector('#current .stage');
+      const stage=document.querySelector('#current .stage'),diff=document.querySelector('#current .practice-diff-view[data-step06-visual]');
+      if(diff&&mode==='demo'){if(diff.dataset.step06Visual!==page+'-'+phase||!diff.querySelector('.practice-diff-row.add'))failures.push({page,phase,mode,error:'incorrect STEP 06 cumulative code phase'});checked++;return;}
       if(!stage||stage.dataset.step!=='06'){failures.push({page,phase,mode,error:'missing STEP 06 stage'});return;}
       const labels=stage.querySelectorAll('.demo-node>strong,.demo-node>b,.demo-node>small,.tile>h3,.tile>.big,.tile>.caption,.metrics .tile>b,.demo-box h3,.demo-equation,.demo-mono,.demo-info>b,.metric>b');
       for(const el of labels){
@@ -774,6 +775,67 @@ try {
   await teacher.locator('#train1').waitFor();
   await teacher.locator('#train50').waitFor();
   results.push('STEP 06 guided Weight/Bias, error, MSE and training graphs match phase narration on instructor/popup/LAN; free controls preserved');
+
+  // STEP 06 uses the same instructor-only cumulative diff window as STEP 04.
+  // No narration, student display override or source scene ID is changed.
+  const codeReport=await teacher.evaluate(()=>{
+    const report=[],ends={19:[null,null,1,4,8],20:[13,14,17,40,49,53],21:[59,60,61,62,65],22:[72,77,83,85],23:[88,89,93,96,100],24:[null,null,null,null,'cpp']};
+    const original=COURSES.find(c=>c.step==='06').codeFiles[0].text.split('\n');
+    let prior=0;
+    for(const [k,ranges] of Object.entries(ends)){
+      const page=Number(k);nav(page-1);
+      for(let p=0;p<ranges.length;p++){
+        const end=ranges[p],diff=document.querySelector('#current .practice-diff-view'),visual=document.querySelector('#current [data-step06-visual]');
+        const row={page,phase:p+1,expect:end,actual:!!diff,visual:visual?.dataset.step06Visual,packet:JSON.stringify(studentPayload()).includes('practice-diff')};
+        if(diff){
+          const get=cls=>[...diff.querySelectorAll('.practice-diff-row'+cls+' code')].map(n=>n.textContent===' '?'':n.textContent);
+          if(end==='cpp'){row.cpp=diff.querySelector('.practice-diff-meta strong').textContent;row.removed=get('.remove').length;row.tolerances=get('.add').filter(l=>l.includes('0.001f')).length;}
+          else{row.file=diff.querySelector('.practice-diff-meta strong').textContent;row.correct=JSON.stringify(get(''))===JSON.stringify(original.slice(0,end));row.added=get('.add').length;row.expectedAdds=end-prior;prior=end;}
+        }
+        report.push(row);
+        if(p<ranges.length-1)document.querySelector('#d-next').click();
+      }
+    }
+    return report;
+  });
+  assert.equal(codeReport.length,30);
+  assert.equal(codeReport.filter(v=>v.actual).length,24);
+  for(const v of codeReport){
+    assert.equal(v.actual,v.expect!==null,JSON.stringify(v));
+    assert.equal(v.visual,v.page+'-'+v.phase);
+    assert.equal(v.packet,false);
+    if(v.expect==='cpp'){assert.equal(v.cpp,'NNERuntimeTest.cpp');assert.equal(v.removed,1);assert.equal(v.tolerances,3);}
+    else if(v.expect!==null){assert.equal(v.file,'TrainTestModel.py');assert.equal(v.correct,true,JSON.stringify(v));assert.equal(v.added,v.expectedAdds);}
+  }
+  await teacher.evaluate(()=>nav(18));
+  await teacher.locator('#d-next').click();await teacher.locator('#d-next').click();
+  await teacher.locator('#current .practice-diff-view[data-step06-visual="19-3"]').waitFor();
+  assert.equal(await teacher.locator('#current .practice-diff-row.add code').textContent(),'from pathlib import Path');
+  for(const receiver of [popup,student]){await receiver.locator('#studentPreview [data-step06-visual="19-3"]').waitFor();assert.equal(await receiver.locator('#studentPreview .practice-diff-view').count(),0);}
+  const savedVisibility=await teacher.evaluate(()=>JSON.stringify(edits[idx]?.phaseStudentVisible??null));
+  await teacher.locator('#studentScreenToggle').click();
+  for(const receiver of [popup,student])await until(receiver,()=>document.body.classList.contains('student-blackout'));
+  const hiddenPacket=await teacher.evaluate(()=>studentPayload());assert.equal(hiddenPacket.blackout,true);assert.deepEqual(hiddenPacket.state,{});assert.ok(!hiddenPacket.slide.code&&!hiddenPacket.slide.pythonPhases);
+  await teacher.locator('#studentScreenToggle').click();
+  for(const receiver of [popup,student])await receiver.locator('#studentPreview [data-step06-visual="19-3"]').waitFor();
+  await teacher.evaluate(saved=>{const row={...(edits[idx]||{})};if(saved==='null')delete row.phaseStudentVisible;else row.phaseStudentVisible=JSON.parse(saved);if(Object.keys(row).length)edits[idx]=row;else delete edits[idx];save();updateStudentScreenControls();send();},savedVisibility);
+  await shot(teacher,'step06-19-3-code-window');
+  await teacher.evaluate(()=>{nav(19);for(let p=0;p<3;p++)document.querySelector('#d-next').click()});
+  const datasetCode=teacher.locator('#current .practice-diff-view[data-step06-visual="20-4"]');await datasetCode.waitFor();
+  assert.equal(await datasetCode.locator('.practice-diff-row').count(),40);
+  assert.ok((await datasetCode.textContent()).includes('train_targets = torch.tensor(['));
+  assert.ok(await datasetCode.locator('.practice-diff-scroll').evaluate(e=>e.scrollHeight>e.clientHeight));
+  await shot(teacher,'step06-20-4-code-window');
+  await teacher.evaluate(()=>{nav(22);for(let p=0;p<4;p++)document.querySelector('#d-next').click()});
+  const fullCode=teacher.locator('#current .practice-diff-view[data-step06-visual="23-5"]');await fullCode.waitFor();
+  assert.equal(await fullCode.locator('.practice-diff-row').count(),100);
+  assert.ok(await fullCode.locator('.practice-diff-scroll').evaluate(e=>e.scrollTop>0));
+  await shot(teacher,'step06-23-5-code-window');
+  await teacher.evaluate(()=>{nav(23);for(let p=0;p<4;p++)document.querySelector('#d-next').click()});
+  await teacher.locator('#current .practice-diff-view[data-step06-visual="24-5"]').waitFor();
+  await shot(teacher,'step06-24-5-tolerance-diff');
+  results.push('STEP 06: 23 cumulative Python phases reconstruct exact 100 lines, C++ tolerance diff, non-code stages and student ON/OFF preserved');
+
 
 
 

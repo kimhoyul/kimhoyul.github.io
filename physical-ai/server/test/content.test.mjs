@@ -653,3 +653,31 @@ test('STEP 06 Gradient, exact derivative, learning-rate comparison and batch ave
  const l=JSON.parse(page.match(/^const STEP06_LESSON = (\{.*\});$/m)[1]);
  assert.match(l['06-09'][3][1],/-11\.996/);assert.match(l['06-09'][5][1],/-12/);assert.match(l['06-09'][6][1],/-6/);assert.match(l['06-12'][3][1],/-195/);
 });
+
+test('STEP 06 Python code-writing phases reconstruct the exact full source, and only the final Unreal tolerance phase changes C++',()=>{
+ const courses=lessonData(),lesson=JSON.parse(page.match(/^const STEP06_LESSON = (\{.*\});$/m)[1]);
+ const def=page.split('\n').find(l=>l.startsWith('const STEP06_CODE_ENDS = '));
+ const phases=new Function(def+'\n'+lessonFn('step06PracticePhases')+'\nreturn step06PracticePhases;')();
+ const original=courses[5].codeFiles.find(f=>f.name==='TrainTestModel.py').text.split('\n');
+ let prior=[],count=0;
+ for(let p=19;p<=23;p++){
+  const rows=phases(p,courses,lesson);assert.equal(rows.length,lesson['06-'+p].length);
+  for(let i=0;i<rows.length;i++){
+   const phase=rows[i];
+   if(p===19&&i<2){assert.equal(phase.diff,null);continue}
+   const diff=phase.diff;assert.equal(diff.file,'TrainTestModel.py');assert.ok(diff.rows.some(r=>r[0]==='+'));
+   assert.deepEqual(diff.rows.filter(r=>r[0]===' ').map(r=>r[1]),prior);
+   assert.equal(phase.begin,prior.length);prior=diff.rows.map(r=>r[1]);
+   assert.deepEqual(prior,original.slice(0,phase.end));count++;
+  }
+ }
+ assert.equal(count,23);assert.deepEqual(prior,original);assert.equal(prior.length,100);
+ const cpp=phases(24,courses,lesson);assert.equal(cpp.length,5);assert.ok(cpp.slice(0,4).every(p=>p.diff===null));
+ const rows=cpp[4].diff.rows,old=courses[4].codeFiles.find(f=>f.name==='NNERuntimeTest.cpp').text;
+ assert.equal(cpp[4].diff.file,'NNERuntimeTest.cpp');
+ assert.equal(rows.filter(r=>r[0]!=='+' ).map(r=>r[1]).join('\n'),old);
+ assert.equal(rows.filter(r=>r[0]==='-').length,1);
+ assert.equal(rows.filter(r=>r[0]==='+'&&r[1].includes('0.001f')).length,3);
+ assert.ok(rows.filter(r=>r[0]!=='-').map(r=>r[1]).join('\n').includes('[NNE] Inference Test PASS'));
+ assert.equal(phases(18,courses,lesson),null);assert.equal(phases(25,courses,lesson),null);
+});
