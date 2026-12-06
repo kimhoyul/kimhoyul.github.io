@@ -846,7 +846,7 @@ try {
       report.push(row);if(p+1<phases.length)document.querySelector('#d-next').click();
     }}return report;
   });
-  assert.equal(imageReport.length,58);assert.equal(imageReport.filter(v=>v.actual).length,14);
+  assert.equal(imageReport.length,59);assert.equal(imageReport.filter(v=>v.actual).length,14);
   for(const v of imageReport){assert.equal(v.actual,v.expected!==null,JSON.stringify(v));assert.equal(v.visual,v.page+'-'+v.phase);assert.equal(v.privatePacket,false);if(v.expected!==null){assert.equal(v.exact,true,JSON.stringify(v));assert.equal(v.added,v.expectedAdds);assert.equal(v.removed,v.expectedRemoves);}}
   for(const v of imageReport.filter(v=>v.page>=11)){assert.equal(v.narrationMatches,true,JSON.stringify(v));assert.equal(v.titleMatches,true,JSON.stringify(v));}
 
@@ -930,23 +930,25 @@ try {
     ['11-5',['permute(2, 0, 1)','CHW Shape','[3, 96, 96]']],
     ['11-6',['unsqueeze(0)','NCHW Shape','Before Contiguous','False']],
     ['11-7',['contiguous()','[1, 3, 96, 96]']],
+    ['11-8',['ImageTensorTest.py','CHW Shape: [3, 96, 96]','NCHW Shape: [1, 3, 96, 96]','Before Contiguous: False','호출 전의 출력값','예상 출력']],
     ['12-1',['Tensor dtype','Is Contiguous','Elements','Tensor Bytes','110592']],
     ['12-2',['image_array','image_tensor','np.uint8','is_contiguous()','110592']],
     ['12-3',['[0, :, 48, 16]','[0, :, 48, 48]','[0, :, 48, 80]','Image Tensor Test PASS']],
     ['12-4',['ImageTensorTest.py','TestImage.png']],
     ['12-5',['예상 출력','Before Contiguous: False','Tensor Bytes: 110592','Image Tensor Test PASS']]
   ];
-  for(let i=0;i<practiceChecks.length;i++){const [phase,terms]=practiceChecks[i];if(i===7)await teacher.evaluate(()=>nav(11));else if(i)await teacher.locator('#d-next').click();
+  for(let i=0;i<practiceChecks.length;i++){const [phase,terms]=practiceChecks[i];if(i===8)await teacher.evaluate(()=>nav(11));else if(i)await teacher.locator('#d-next').click();
     const selector='#studentPreview [data-step07-visual="'+phase+'"]';
     for(const receiver of [popup,student]){const visual=receiver.locator(selector);await visual.waitFor();const text=await visual.textContent();for(const term of terms)assert.ok(text.includes(term),phase+' missing '+term);}
     if(phase==='11-2'){const current=teacher.locator('#current [data-step07-visual="11-2"]');await current.waitFor();assert.equal(await current.locator('.practice-diff-view').count(),0);assert.match(await current.textContent(),/ImageTensorTest\.py/);assert.match(await current.textContent(),/HWC Shape/);await shot(teacher,'step07-11-2-intermediate-run');}
     if(phase==='11-3'){const diff=teacher.locator('#current .practice-diff-view[data-step07-visual="11-3"]');await diff.waitFor();assert.equal(await diff.locator('.practice-diff-row.remove').count(),5);assert.equal(await diff.locator('.practice-diff-row.add').count(),1);assert.match(await diff.locator('.practice-diff-row.add code').textContent(),/torch\.from_numpy/);await shot(teacher,'step07-11-3-remove-prints');}
+    if(phase==='11-8'){const current=teacher.locator('#current [data-step07-visual="11-8"]');await current.waitFor();assert.equal(await teacher.locator('#current .practice-diff-view').count(),0);assert.equal(await teacher.locator('#d-next').isDisabled(),true);for(const receiver of [teacher,popup,student]){const root=receiver===teacher?'#current':'#studentPreview',output=receiver.locator(root+' [data-step07-visual="11-8"] .codebox pre').last();assert.equal((await output.textContent()).trim(),'CHW Shape: [3, 96, 96]\nNCHW Shape: [1, 3, 96, 96]\nBefore Contiguous: False');}await shot(teacher,'step07-11-8-tensor-intermediate-run');}
     if(phase==='12-5'){for(const receiver of [teacher,popup,student]){const root=receiver===teacher?'#current':'#studentPreview',s=await receiver.locator(root+' [data-step07-visual="12-5"]').textContent();assert.doesNotMatch(s,/HWC Shape|HWC dtype|RGB at/);}}
-    if(['11-1','11-2','11-3','11-6','12-1','12-2','12-3'].includes(phase))await shot(popup,'step07-'+phase+'-matched-practice');
+    if(['11-1','11-2','11-3','11-6','11-8','12-1','12-2','12-3'].includes(phase))await shot(popup,'step07-'+phase+'-matched-practice');
   }
   results.push('STEP 07 page 11–13 active narration matches phase titles; page 11–12 student visuals match the newly added code and expected output');
 
-  results.push('STEP 07 all 58 phases, 14 cumulative code stages, intermediate run and removal diff, student visibility, and final output');
+  results.push('STEP 07 all 59 phases, 14 cumulative code stages, two intermediate runs, removal diff, student visibility, and final output');
 
 
 
