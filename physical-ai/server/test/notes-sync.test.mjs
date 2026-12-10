@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { createPortableStore } from '../portable-support.mjs';
+import { createLectureServer } from '../server.mjs';
 import { createNotesSync, makeNotesBackup, restoreBackupStorage, protectWindowsToken } from '../notes-sync.mjs';
 
 const PAT='github_pat_'+'x'.repeat(40), repo='example/lecture-notes';
@@ -126,4 +127,31 @@ test('STEP 07 intermediate execution layout marker round trips only on pages 11 
  const key='physicalai-lecture-step07-v1',active={phaseNotes:['write','run','convert',null,null,null,null],phaseStudentVisible:[true,null,false,true,null,null,true],phaseLayout:'step07-checkpoint-v1',noteReferences:[{id:'convert',phase:2,start:0,quote:'convert',title:'reference',image:''}]},end={phaseNotes:[null,null,null,null,'final output'],phaseLayout:'step07-checkpoint-v1'},rows={10:active,11:end};
  const backup=makeNotesBackup({[key]:JSON.stringify(rows)});assert.deepEqual(backup.courses['07'],rows);assert.deepEqual(JSON.parse(restoreBackupStorage({},backup)[key]),rows);
  assert.throws(()=>restoreBackupStorage({},{format:'physicalai-lecture-notes',version:2,courses:{'07':{9:active}}}));
+});
+
+test('account-free local test session has full private GitHub sync and restore capabilities', async t => {
+  const dirs = await Promise.all([mkdtemp(join(tmpdir(),'lecture-test-sync-source-')),mkdtemp(join(tmpdir(),'lecture-test-sync-target-'))]);
+  const gh = mockGitHub(), opts = { notesSync: { fetchImpl: gh.fetch, protect: secret, retryMs: 600000 } };
+  const source = await createPortableStore(dirs[0],opts), target = await createPortableStore(dirs[1],opts);
+  const app = createLectureServer({ portable: { store: target, staticRoot: dirs[1], controlKey: 'a'.repeat(64), interfaces: () => [], testLogin: true } });
+  t.after(async()=>{await app.close();source.notesSync.close();await Promise.all(dirs.map(d=>rm(d,{recursive:true,force:true})))});
+  await new Promise(resolve=>app.server.listen(0,'127.0.0.1',resolve));
+  const base='http://127.0.0.1:'+app.server.address().port;
+  let token='';
+  const req=async(path,body)=>{const r=await fetch(base+path,{method:body===undefined?'GET':'POST',headers:{Origin:base,...(token?{Authorization:'Bearer '+token}:{}),...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body)});return {status:r.status,data:await r.json()}};
+  const login=await req('/teacher-test-sessions',{});assert.equal(login.status,201);assert.equal(login.data.test,true);token=login.data.token;
+  assert.equal(target.credentials,null);
+  const original=storage('remote test backup'),draft=storage('local test draft');
+  await source.saveStorage(original);await source.notesSync.configure(repo,PAT);await source.notesSync.syncNow();source.notesSync.close();
+  assert.equal((await req('/teacher-data',{storage:draft})).status,200);
+  gh.setVisibility('public');assert.equal((await req('/teacher-notes-sync',{action:'configure',repo,token:PAT})).status,403);
+  gh.setVisibility('private');
+  const configured=await req('/teacher-notes-sync',{action:'configure',repo,token:PAT});assert.equal(configured.status,200);assert.equal(configured.data.enabled,true);assert.ok(!JSON.stringify(configured.data).includes(PAT));
+  const restored=await req('/teacher-notes-sync',{action:'restore'});assert.equal(restored.status,200);assert.deepEqual(makeNotesBackup(target.readStorage()),makeNotesBackup(original));
+  assert.equal((await req('/teacher-notes-sync',{action:'sync'})).status,200);
+  assert.equal((await req('/teacher-data',{storage:storage('saved in test mode')})).status,200);
+  const deadline=Date.now()+5000;while(gh.puts<2&&Date.now()<deadline)await new Promise(r=>setTimeout(r,50));
+  assert.equal(gh.puts,2);assert.equal(gh.content.courses['03'][3].phaseNotes[0],'saved in test mode');
+  assert.equal((await req('/teacher-notes-sync',{action:'disable'})).data.enabled,false);
+  assert.equal(target.credentials,null);
 });

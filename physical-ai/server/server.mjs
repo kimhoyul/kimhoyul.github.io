@@ -201,7 +201,6 @@ export function createLectureServer(config = {}) {
       if (portable && session.role === 'teacher' && !access.teacherLocal) { reply(403, { error: '강사 제어는 localhost에서만 가능합니다.' }); return; }
       if (portable && ['/teacher-data', '/students', '/teacher-notes-sync'].includes(route)) {
         if (session.role !== 'teacher') { reply(403, { error: '강사만 확인할 수 있습니다.' }); return; }
-        if (route === '/teacher-notes-sync' && session.test) { reply(403, { error: 'GitHub 동기화 설정은 정식 계정으로 로그인하세요.' }); return; }
         if (route === '/teacher-notes-sync' && request.method === 'GET') { reply(200, portable.store.notesSync.status()); return; }
         if (route === '/teacher-notes-sync' && request.method === 'POST') {
           const body=await readJson(request,8192);

@@ -89,7 +89,7 @@
       <p>학생은 이름을 입력해 강의에 참여하고, 강사가 보여 주는 현재 장면과 공유 링크를 볼 수 있습니다.</p>
       <p class="live-message" id="liveEntryMessage" role="status"></p><div class="live-forms">
       <form id="liveStudentForm"><h2>학생 접속</h2><label for="liveStudentName">학생 이름</label><input id="liveStudentName" autocomplete="name" maxlength="40" required><button class="primary" type="submit">강의 참여</button><p class="live-info">이름은 서버 메모리에 최대 12시간 보관되며, 나가기를 누르면 삭제됩니다.</p></form>
-      ${isRemoteStudent ? '' : '<form id="liveTeacherForm"><h2>강사 접속</h2><label for="liveTeacherId">강사 아이디</label><input id="liveTeacherId" autocomplete="username" maxlength="100" required><label for="liveTeacherPassword">비밀번호</label><input id="liveTeacherPassword" type="password" autocomplete="current-password" maxlength="256" required><button class="primary" type="submit">강사 로그인</button>' + (testLoginAvailable ? '<button id="liveTestLogin" type="button">테스트 로그인 (계정 없이)</button><p class="live-info">테스트 기간에는 계정 입력 없이 강사 화면을 사용합니다. 이 PC의 기존 대본과 설정을 사용하며 GitHub 동기화 설정 변경은 정식 로그인에서만 가능합니다.</p>' : '<p class="live-info">계정은 강의 서버에서 확인합니다. 휴대형 버전은 실행 프로그램에서 최초 계정을 생성하세요.</p>') + '</form>'}
+      ${isRemoteStudent ? '' : '<form id="liveTeacherForm"><h2>강사 접속</h2><label for="liveTeacherId">강사 아이디</label><input id="liveTeacherId" autocomplete="username" maxlength="100" required><label for="liveTeacherPassword">비밀번호</label><input id="liveTeacherPassword" type="password" autocomplete="current-password" maxlength="256" required><button class="primary" type="submit">강사 로그인</button>' + (testLoginAvailable ? '<button id="liveTestLogin" type="button">테스트 로그인 (계정 없이)</button><p class="live-info">테스트 기간에는 계정 입력 없이 강사 화면을 사용합니다. 이 PC의 기존 대본과 설정을 사용하며 GitHub 동기화와 백업 복원도 사용할 수 있습니다.</p>' : '<p class="live-info">계정은 강의 서버에서 확인합니다. 휴대형 버전은 실행 프로그램에서 최초 계정을 생성하세요.</p>') + '</form>'}
       </div>${!apiBase && !isRemoteStudent ? '<p><button id="liveBackLocal">로컬 강의로 돌아가기</button></p>' : ''}</div>`;
     if (isRemoteStudent) entry.querySelector('.live-forms').style.gridTemplateColumns = '1fr';
     $('liveEntryMessage').textContent = message || (apiBase ? '접속할 유형을 선택해 주세요.' : configError || '온라인 서버 미설정 · 서버와 강사 계정을 설정한 후 참여할 수 있습니다.');
@@ -248,11 +248,11 @@
     if(syncDialog?.open){$('notesSyncNow').disabled=syncBusy||!value.enabled;$('notesSyncRestore').disabled=syncBusy||!value.enabled;$('notesSyncDisable').disabled=syncBusy||!value.enabled;}
   }
   async function refreshSyncStatus() {
-    if(!config.portable||!teacherToken||testTeacher||isStudent||syncBusy)return;
+    if(!config.portable||!teacherToken||isStudent||syncBusy)return;
     try{const token=teacherToken,value=await request('/teacher-notes-sync',undefined,token);if(token===teacherToken)showSyncState(value);}catch{}
   }
   function openNotesSync() {
-    if(!config.portable||!teacherToken||testTeacher||isStudent)return;
+    if(!config.portable||!teacherToken||isStudent)return;
     if(!syncDialog){
       syncDialog=document.createElement('dialog');syncDialog.id='notesSyncDialog';
       syncDialog.style.cssText='width:min(540px,92vw);max-height:85vh;overflow:auto;padding:24px;border:1px solid var(--ring);border-radius:14px;background:var(--surface);color:var(--foreground)';
@@ -309,7 +309,7 @@
     tools.append(status,button);
     if (!config.portable) {
       const download = document.createElement('a'); download.textContent = 'Windows 휴대형 다운로드';
-      download.href = 'https://github.com/kimhoyul/kimhoyul.github.io/releases/tag/physical-ai-v0.15.38';
+      download.href = 'https://github.com/kimhoyul/kimhoyul.github.io/releases/tag/physical-ai-v0.15.39';
       download.target = '_blank'; download.rel = 'noopener noreferrer'; tools.append(download);
     }
     if (config.portable && teacherToken) {
@@ -319,7 +319,7 @@
       roster.onclick = async () => { try { const data = await request('/students', undefined, teacherToken); window.lectureShowRoster ? window.lectureShowRoster(data.students) : alert('접속 학생 ' + data.students.length + '명\n' + data.students.map(row => row.name).join('\n')); } catch (error) { notify(error.message); } };
       tools.append(roster);
       if (testTeacher) { const badge = document.createElement('span'); badge.id = 'testTeacherMode'; badge.className = 'live-status'; badge.textContent = '테스트 모드'; tools.append(badge); }
-      else { const sync=document.createElement('button');sync.id='notesSyncButton';sync.textContent='GitHub 동기화';sync.onclick=openNotesSync;tools.append(sync);if(syncState)showSyncState(syncState); }
+      const sync=document.createElement('button');sync.id='notesSyncButton';sync.textContent='GitHub 동기화';sync.onclick=openNotesSync;tools.append(sync);if(syncState)showSyncState(syncState);
     } actions.appendChild(tools);
   }
   if (!isStudent) {

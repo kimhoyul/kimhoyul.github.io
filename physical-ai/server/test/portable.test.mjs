@@ -150,7 +150,7 @@ test('GitHub sync settings are localhost teacher-only and disabled by default',a
 
  test('Student visibility is accepted as private teacher data only in boolean or null phase arrays',()=>{const key='physicalai-lecture-step04-v1',valid={[key]:JSON.stringify({13:{phaseStudentVisible:[true,false,null]}})};assert.deepEqual(validateStorage(valid),valid);assert.throws(()=>validateStorage({[key]:JSON.stringify({13:{phaseStudentVisible:['true']}})}));});
 
-test('local test login without account, normal teacher capabilities, protected sync, and LAN denial', async t => {
+test('local test login without account, normal teacher capabilities including sync, and LAN denial', async t => {
   const { req, admin, student, teacher, base, port, dir, store } = await setup(t, false, true);
   assert.equal((await admin('/portable/status')).data.ready, false);
   assert.equal((await admin('/portable/status')).data.testLogin, true);
@@ -172,8 +172,13 @@ test('local test login without account, normal teacher capabilities, protected s
   assert.deepEqual((await req('/teacher-data', { token })).data.storage, storage);
   assert.equal((await req('/state', { token, body: sample })).status, 200);
   assert.equal((await req('/students', { token })).status, 200);
-  assert.equal((await req('/teacher-notes-sync', { token })).status, 403);
-  for (const action of ['configure', 'restore', 'disable', 'sync']) assert.equal((await req('/teacher-notes-sync', { token, body: { action } })).status, 403);
+  const syncStatus = await req('/teacher-notes-sync', { token }); assert.equal(syncStatus.status, 200); assert.equal(syncStatus.data.enabled, false);
+  assert.equal((await req('/teacher-notes-sync', { token, body: { action: 'configure', repo: 'bad', token: 'bad' } })).status, 400);
+  assert.equal((await req('/teacher-notes-sync', { token, body: { action: 'restore' } })).status, 400);
+  assert.equal((await req('/teacher-notes-sync', { token, body: { action: 'sync' } })).status, 200);
+  assert.equal((await req('/teacher-notes-sync', { token, body: { action: 'disable' } })).status, 200);
+  assert.equal((await req('/teacher-notes-sync', { token, lan: true })).status, 403);
+  for (const action of ['configure', 'restore', 'disable', 'sync']) assert.equal((await req('/teacher-notes-sync', { token, lan: true, body: { action } })).status, 403);
   assert.equal((await req('/portable/setup', { token, body: { id: 'fake', password } })).status, 403);
   assert.equal((await req('/teacher-data', { token, lan: true })).status, 403);
   assert.equal((await req('/state', { token, lan: true, body: sample })).status, 403);

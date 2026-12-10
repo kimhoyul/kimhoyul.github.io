@@ -63,7 +63,13 @@ try {
   await teacher.locator('#liveTestLogin').click();
   await teacher.locator('#start').waitFor({ state: 'visible' });
   assert.equal(await teacher.locator('#testTeacherMode').innerText(), '테스트 모드');
-  assert.equal(await teacher.locator('#notesSyncButton').count(), 0);
+  assert.equal(await teacher.locator('#notesSyncButton').count(), 1);
+  await teacher.locator('#notesSyncButton').click();
+  await teacher.locator('#notesSyncDialog[open]').waitFor();
+  await teacher.waitForFunction(()=>document.querySelector('#notesSyncStatus')?.textContent.includes('꺼짐'));
+  assert.equal(await teacher.locator('#notesSyncConnect').isEnabled(),true);
+  assert.equal(await teacher.locator('#notesSyncToken').getAttribute('type'),'password');
+  await teacher.locator('#notesSyncClose').click();
   assert.equal(store.credentials, null);
   await shot(teacher, '01-test-login');
   await teacher.getByRole('button', { name: '온라인 로그아웃', exact: true }).click();
@@ -72,7 +78,7 @@ try {
   await login(teacher);
   assert.equal(await teacher.locator('#testTeacherMode').count(), 0);
   assert.equal(await teacher.locator('#notesSyncButton').count(), 1);
-  results.push('Passwordless local test login before account creation, restricted GitHub settings, logout, and normal login verified');
+  results.push('Passwordless local test login before account creation, GitHub sync settings, logout, and normal login verified');
   await teacher.locator('#glassQuality select').waitFor();
   const nativeWebGL = await teacher.locator('#glassQuality option[value=full]').isEnabled();
   if (nativeWebGL) {
