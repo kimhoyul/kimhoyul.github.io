@@ -1,5 +1,5 @@
 # v0.15.50 connector regression and student synchronization and privacy regression verification: verify author narration and session-scoped sync status with Windows and Unix line endings.
-# Package the beginner-first rebuilt M01 course and reconciled 900-hour curriculum.
+# Package the beginner-first rebuilt M01 course, preserving legacy storage IDs independently of page rendering.
 param(
     [string]$OutputDirectory = (Join-Path $PSScriptRoot '..\..\dist'),
     [string]$RuntimeVersion = 'v26.14.0'

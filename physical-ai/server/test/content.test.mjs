@@ -907,3 +907,10 @@ test('M01 sequence introduces prerequisites and retains real practical checkpoin
  const a=JSON.stringify(l);for(const x of ['F10','git diff --cached','feature/review-owner','Files changed','cl /EHsc','git rev-parse HEAD:smoke.cpp','Ctrl+O','chmod u-x','Permission denied','CLONE_FAILED','g++ smoke.cpp -o smoke && ./smoke','M01_FINAL'])assert.ok(a.includes(x),x);
  assert.ok(d.includes('828분')&&d.includes('9시간')&&d.includes('설치 대기'));for(const ps of Object.values(l))for(const p of ps)assert.ok(d.includes(p[5]));
 });
+
+
+test('M01 content keys remain sequential while saved scene IDs are isolated from the previous curriculum',()=>{
+ const l=JSON.parse(page.match(/^const M01_LESSON = (\{.*\});$/m)[1]);const keyLine=page.split('\n').find(line=>line.startsWith('const key=(s,n)=>'));
+ const f=new Function(lessonIds()+'\n'+keyLine+'\nreturn {key,sourceSceneIndex};')();for(let i=0;i<26;i++){assert.equal(f.sourceSceneIndex('M01',i),100+i);assert.ok(l[f.key({step:'M01'},i)]);}
+ assert.ok(page.includes("if(s.step==='M01'&&n===0)return oldLayoutNotesText('M01');"));
+});
