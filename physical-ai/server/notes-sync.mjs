@@ -5,7 +5,9 @@ import { spawn } from 'node:child_process';
 
 // Export whitelisted instructor data only; never accounts, machine ports, DPAPI credentials or sessions.
 const SCENE_TEXT_FIELDS=['notes','title','sub','take'];
-const SCENE_ARRAY_FIELDS=['phaseNotes','legacyNneApiPhaseNotes','phaseStudentVisible','noteReferences'];
+const SCENE_ARRAY_FIELDS=['phaseNotes','legacyNneApiPhaseNotes','phaseStudentVisible','noteReferences','hiddenVisuals'];
+export function checkedHiddenVisuals(value){if(!Array.isArray(value)||value.length>512||!value.every(v=>typeof v==='string'&&/^v1-[a-f0-9]{8}-[a-z]+-[a-f0-9]{8}-[0-9]{1,3}$/.test(v))||new Set(value).size!==value.length)throw Error('시연 요소 설정 형식 오류');return value.slice()}
+
 const SCENE_FIELDS=[...SCENE_TEXT_FIELDS,...SCENE_ARRAY_FIELDS,'phaseLayout'];
 const VIEW_KEY='physicalai-narration-view-v1';
 const VIEW_MODES=['all','current','next'];
@@ -21,6 +23,7 @@ export function makeNotesBackup(storage) {
       for (const k of SCENE_TEXT_FIELDS) if (typeof row[k]==='string') next[k]=row[k];
       for (const k of ['phaseNotes','legacyNneApiPhaseNotes']) if (Array.isArray(row[k])) next[k]=row[k].map(v=>typeof v==='string'?v:null);
       if (Array.isArray(row.phaseStudentVisible)&&row.phaseStudentVisible.length<=200&&row.phaseStudentVisible.some(v=>typeof v==='boolean')) next.phaseStudentVisible=row.phaseStudentVisible.map(v=>typeof v==='boolean'?v:null);
+      if (Array.isArray(row.hiddenVisuals)&&row.hiddenVisuals.length) next.hiddenVisuals=checkedHiddenVisuals(row.hiddenVisuals);
       if (Array.isArray(row.noteReferences)) next.noteReferences=row.noteReferences.map(r=>({id:r.id,phase:r.phase,start:r.start,quote:r.quote,title:r.title,image:r.image}));
       if (((id==='06'&&['8','11'].includes(key)&&row.phaseLayout==='step06-gradient-v1')||(id==='07'&&key==='4'&&row.phaseLayout==='step07-normalize-v1')||(id==='07'&&key==='5'&&row.phaseLayout==='step07-chw-v1')||(id==='07'&&key==='8'&&row.phaseLayout==='step07-setup-v1')||(id==='07'&&['10','11'].includes(key)&&row.phaseLayout==='step07-checkpoint-v1')||(id==='07'&&key==='10'&&row.phaseLayout==='step07-before-contiguous-v1'))&&Object.keys(next).length) next.phaseLayout=row.phaseLayout;
       if (Object.keys(next).length) rows[key]=next;
@@ -57,6 +60,7 @@ export function restoreBackupStorage(storage,backup) {
         if(!Array.isArray(row[k])||row[k].length>200||!row[k].every(valid))throw fail('백업 단계 형식 오류');
         target[k]=row[k];
       }
+      if(Object.hasOwn(row,'hiddenVisuals'))target.hiddenVisuals=checkedHiddenVisuals(row.hiddenVisuals);
       if(Object.hasOwn(row,'noteReferences')){
         if(!Array.isArray(row.noteReferences)||row.noteReferences.some(r=>!object(r)||Object.keys(r).some(k=>!['id','phase','start','quote','title','image'].includes(k))))throw fail('백업 참고자료 형식 오류');
         target.noteReferences=row.noteReferences;

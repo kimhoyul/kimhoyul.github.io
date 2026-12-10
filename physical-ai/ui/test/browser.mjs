@@ -951,7 +951,7 @@ try {
     ['11-4',['to(torch.float32) / 255.0','[1.0, 0.0, 0.0]']],
     ['11-5',['permute(2, 0, 1)','CHW Shape','[3, 96, 96]']],
     ['11-6',['unsqueeze(0)','NCHW Shape','Before Contiguous','False']],
-    ['11-7',['ImageTensorTest.py','contiguous() 작성 전','PowerShell']],
+    ['11-7',['ImageTensorTest.py','PowerShell']],
     ['11-8',['CHW Shape: [3, 96, 96]','NCHW Shape: [1, 3, 96, 96]','Before Contiguous: False','아직 contiguous()를 호출하지 않은 상태','예상 출력']],
     ['11-9',['실제 저장 순서와 CHW Tensor의 읽는 순서','False','건너뛰']],
     ['11-10',['contiguous()','[1, 3, 96, 96]','True (예상)']],
@@ -966,13 +966,58 @@ try {
     for(const receiver of [popup,student]){const visual=receiver.locator(selector);await visual.waitFor();const text=await visual.textContent();for(const term of terms)assert.ok(text.includes(term),phase+' missing '+term);}
     if(phase==='11-2'){const current=teacher.locator('#current [data-step07-visual="11-2"]');await current.waitFor();assert.equal(await current.locator('.practice-diff-view').count(),0);assert.match(await current.textContent(),/ImageTensorTest\.py/);assert.match(await current.textContent(),/HWC Shape/);await shot(teacher,'step07-11-2-intermediate-run');}
     if(phase==='11-3'){const diff=teacher.locator('#current .practice-diff-view[data-step07-visual="11-3"]');await diff.waitFor();assert.equal(await diff.locator('.practice-diff-row.remove').count(),5);assert.equal(await diff.locator('.practice-diff-row.add').count(),1);assert.match(await diff.locator('.practice-diff-row.add code').textContent(),/torch\.from_numpy/);await shot(teacher,'step07-11-3-remove-prints');}
-    if(phase==='11-7'){const current=teacher.locator('#current [data-step07-visual="11-7"]');await current.waitFor();assert.equal(await teacher.locator('#current .practice-diff-view').count(),0);assert.equal(await current.locator('.codebox pre').count(),1);assert.match(await current.textContent(),/contiguous\(\) 작성 전/);await shot(teacher,'step07-11-7-run-before-contiguous');}
+    if(phase==='11-7'){const current=teacher.locator('#current [data-step07-visual="11-7"]');await current.waitFor();assert.equal(await teacher.locator('#current .practice-diff-view').count(),0);for(const receiver of [teacher,popup,student]){const root=receiver===teacher?'#current':'#studentPreview',stage=receiver.locator(root+' [data-step07-visual="11-7"]');assert.equal(await stage.locator('.codebox pre').count(),1);assert.equal(await stage.locator('.demo-box,.demo-note').count(),0);assert.doesNotMatch(await stage.textContent(),/현재 작성한 코드|11-6까지|contiguous\(\) 작성 전|실행한 다음 실제 터미널/);}await shot(teacher,'step07-11-7-command-only');}
     if(phase==='11-8'){const current=teacher.locator('#current [data-step07-visual="11-8"]');await current.waitFor();assert.equal(await teacher.locator('#current .practice-diff-view').count(),0);assert.equal(await teacher.locator('#d-next').isDisabled(),false);for(const receiver of [teacher,popup,student]){const root=receiver===teacher?'#current':'#studentPreview',output=receiver.locator(root+' [data-step07-visual="11-8"] .codebox pre');assert.equal((await output.textContent()).trim(),'CHW Shape: [3, 96, 96]\nNCHW Shape: [1, 3, 96, 96]\nBefore Contiguous: False');}await shot(teacher,'step07-11-8-check-false');}
     if(phase==='11-9'||phase==='11-10'){const packed=phase==='11-10';for(const receiver of packed?[popup,student]:[teacher,popup,student]){const root=receiver===teacher?'#current':'#studentPreview',diagram=receiver.locator(root+' [data-step07-visual="'+phase+'"] [data-checkpoint-memory="true"]');await diagram.waitFor();const data=await diagram.evaluate(el=>Array.from(el.querySelectorAll('[data-checkpoint-row]'),g=>[g.dataset.checkpointRow,Array.from(g.querySelectorAll('[data-value]'),v=>v.dataset.value)]));const hwc=['R0','G0','B0','R1','G1','B1','R2','G2','B2'],chw=['R0','R1','R2','G0','G1','G2','B0','B1','B2'];assert.deepEqual(data,[['hwc',hwc],['physical',hwc],['logical',chw],...(packed?[['packed',chw]]:[])]);}
       if(packed){const diff=teacher.locator('#current .practice-diff-view[data-step07-visual="11-10"]');await diff.waitFor();assert.equal(await teacher.locator('#d-next').isDisabled(),true);assert.deepEqual((await diff.locator('.practice-diff-row.add code').allTextContents()).filter(s=>s.trim()),['image_tensor = image_tensor.contiguous()']);}else assert.equal(await teacher.locator('#current .practice-diff-view').count(),0);await shot(teacher,'step07-'+phase+(packed?'-write-contiguous':'-explain-false'));}
     if(phase==='12-5'){for(const receiver of [teacher,popup,student]){const root=receiver===teacher?'#current':'#studentPreview',s=await receiver.locator(root+' [data-step07-visual="12-5"]').textContent();assert.doesNotMatch(s,/HWC Shape|HWC dtype|RGB at/);}}
     if(['11-1','11-2','11-3','11-6','11-7','11-8','11-9','11-10','12-1','12-2','12-3'].includes(phase))await shot(popup,'step07-'+phase+'-matched-practice');
   }
+
+  // Exercise the actual editor, not direct mutation of persisted data.
+  await teacher.evaluate(()=>{nav(10);for(let p=0;p<7;p++)document.querySelector('#d-next').click()});
+  const noteSelector='[data-step07-visual="11-8"] .demo-note';
+  for(const receiver of [teacher,popup,student]){const root=receiver===teacher?'#current':'#studentPreview';await receiver.locator(root+' '+noteSelector).waitFor({state:'visible'});}
+  await teacher.locator('#visualEdit').click();
+  await teacher.locator('#visualEditDialog[open]').waitFor();
+  const previewNote=teacher.locator('#visualEditPreview '+noteSelector);
+  await previewNote.waitFor({state:'visible'});
+  const hiddenId=await previewNote.getAttribute('data-visual-component');assert.ok(/^v1-[a-f0-9]{8}-text-/.test(hiddenId));
+  await previewNote.click();
+  assert.equal(await teacher.locator('#visualEditItems input[data-visual-edit-id="'+hiddenId+'"]').isChecked(),false);
+  await teacher.locator('#visualEditApply').click();
+  for(const receiver of [teacher,popup,student]){const root=receiver===teacher?'#current':'#studentPreview',note=receiver.locator(root+' '+noteSelector);await note.waitFor({state:'hidden'});assert.equal(await note.getAttribute('data-visual-suppressed'),'1');assert.equal(await receiver.locator(root+' [data-step07-visual="11-8"] .codebox pre').isVisible(),true);}
+  assert.equal(await popup.locator('#visualEdit').count(),0);assert.equal(await student.locator('#visualEdit').count(),0);
+  assert.deepEqual(await teacher.evaluate(()=>JSON.parse(localStorage.getItem(storageFor('07')))[10].hiddenVisuals),[hiddenId]);
+  assert.deepEqual(await teacher.evaluate(()=>buildNotesBackupData().courses['07'][10].hiddenVisuals),[hiddenId]);
+  assert.deepEqual(await teacher.evaluate(()=>studentPayload().slide.hiddenVisuals),[hiddenId]);
+  await teacher.locator('#d-next').click();
+  await teacher.locator('#current [data-step07-visual="11-9"] .demo-note').waitFor({state:'visible'});
+  await teacher.locator('#d-prev').click();
+  await teacher.locator('#current '+noteSelector).waitFor({state:'hidden'});
+  await teacher.locator('#visualEdit').click();
+  assert.equal(await teacher.locator('#visualEditItems input[data-visual-edit-id="'+hiddenId+'"]').isChecked(),false);
+  await teacher.locator('#visualEditReset').click();
+  await teacher.locator('#visualEditPreview '+noteSelector).waitFor({state:'visible'});
+  await teacher.locator('#visualEditCancel').click();
+  await teacher.locator('#current '+noteSelector).waitFor({state:'hidden'});
+  await teacher.locator('#visualEdit').click();
+  await teacher.locator('#visualEditReset').click();
+  await teacher.locator('#visualEditApply').click();
+  for(const receiver of [teacher,popup,student]){const root=receiver===teacher?'#current':'#studentPreview';await receiver.locator(root+' '+noteSelector).waitFor({state:'visible'});}
+  assert.equal(await teacher.evaluate(()=>Object.hasOwn(JSON.parse(localStorage.getItem(storageFor('07')))[10]||{},'hiddenVisuals')),false);
+  await teacher.locator('#d-next').click();
+  await teacher.locator('#visualEdit').click();
+  const card=teacher.locator('#visualEditPreview [data-step07-visual="11-9"] .demo-box').first();
+  const cardId=await card.getAttribute('data-visual-component');
+  await teacher.locator('#visualEditItems input[data-visual-edit-id="'+cardId+'"]').uncheck();
+  await card.waitFor({state:'hidden'});
+  await teacher.locator('#visualEditReset').click();await card.waitFor({state:'visible'});
+  await shot(teacher,'visual-element-editor');
+  await teacher.locator('#visualEditCancel').click();
+  await teacher.evaluate(()=>{nav(11);for(let p=0;p<4;p++)document.querySelector('#d-next').click()});
+  results.push('Teacher visual element editor: direct selection, checkbox, phase isolation, local/JSON persistence, popup and LAN sync, cancel and restore; 11-7 command only');
+
   results.push('STEP 07 page 11–13 active narration matches phase titles; page 11–12 student visuals match the newly added code and expected output');
 
   results.push('STEP 07 all 61 phases, 14 cumulative code stages, second intermediate run before contiguous, separate output and memory explanation, student visibility, and final output');

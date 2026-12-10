@@ -202,3 +202,5 @@ test('test login feature disabled by default and normal authentication unchanged
   assert.equal((await req('/teacher-test-sessions', { body: {}, headers: { Origin: base } })).status, 403);
   assert.ok(await teacher());
 });
+
+test('valid visual element settings accepted, malformed or duplicate selectors rejected',()=>{const key='physicalai-lecture-step07-v1',id='v1-12345678-card-12345678-0',valid={[key]:JSON.stringify({10:{hiddenVisuals:[id]}})};assert.deepEqual(validateStorage(valid),valid);for(const hiddenVisuals of [['.stage'],[id,id],null,[123]])assert.throws(()=>validateStorage({[key]:JSON.stringify({10:{hiddenVisuals}})}),/시연 요소/);});

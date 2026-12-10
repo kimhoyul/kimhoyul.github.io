@@ -152,3 +152,5 @@ test('public live server never issues passwordless test teacher sessions', async
   assert.equal((await req('/teacher-test-sessions', {})).status, 403);
   assert.ok(await teacher());
 });
+
+test('student packet preserves validated visual hidden IDs without allowing selectors or private notes',()=>{const id='v1-12345678-text-87654321-0';const packet=normalizePacket({...sample,slide:{...sample.slide,hiddenVisuals:[id]}});assert.deepEqual(packet.slide.hiddenVisuals,[id]);assert.ok(!('notes' in packet.slide));assert.throws(()=>normalizePacket({...sample,slide:{...sample.slide,hiddenVisuals:['.stage']}}),/시연 요소/);});
