@@ -115,8 +115,8 @@
 
 - 브랜치의 역할 (설명 15분): 팀으로 작업할 때 모두가 main을 직접 수정하면 서로 다른 변경이 뒤섞이기 쉬워요. 브랜치는 커밋을 가리키는 이름이고, 새로운 작업을 별도의 브랜치에서 진행한 뒤 변경을 합칠 수 있습니다. 브랜치를 만들었다고 프로젝트 파일이 통째로 복제되는 것은 아니에요. 같은 저장소에서 다른 커밋 상태로 이동할 수 있는 겁니다.
 - 새 브랜치에서 파일 작성 (시연 20분): main에서 feature/readme 브랜치를 만들고 이동합니다. README.md를 새로 만든 뒤 커밋해 주세요. main으로 돌아오면 README.md가 없을 수 있죠? 우리가 다른 브랜치의 커밋 상태를 보고 있기 때문입니다. git branch와 git log --oneline으로 현재 위치를 확인하겠습니다.
-- 병합하고 이력 확인 (실습 35분): main에서 git merge --no-ff feature/readme를 실행해 보세요. 이번에는 브랜치가 합쳐진 기록을 눈으로 확인하기 위해 --no-ff를 사용합니다. README.md가 main에도 생겼는지 확인하고 git log --graph --oneline --all로 커밋 흐름을 살펴보세요. 이어서 feature/smoke 브랜치를 만들고 다음 화면의 smoke.cpp를 작성한 뒤 커밋합니다.
-- 소스 파일 추가 및 두 번째 병합 (실습 10분): feature/smoke에 smoke.cpp를 만들고 화면의 C++ 코드를 저장합니다. git add smoke.cpp, git commit -m "Add portable smoke test"를 실행하고 main으로 이동한 뒤 git merge --no-ff feature/smoke를 실행합니다. 이 코드는 DAY 03에서 Windows와 Linux의 컴파일 도구 차이를 확인할 때 사용하겠습니다.
+- 병합하고 이력 확인 (실습 35분): main에서 git merge --no-ff -m "Merge README" feature/readme를 실행해 보세요. 이번에는 브랜치가 합쳐진 기록을 눈으로 확인하기 위해 --no-ff를 사용합니다. README.md가 main에도 생겼는지 확인하고 git log --graph --oneline --all로 커밋 흐름을 살펴보세요. 이어서 feature/smoke 브랜치를 만들고 다음 화면의 smoke.cpp를 작성한 뒤 커밋합니다.
+- 소스 파일 추가 및 두 번째 병합 (실습 10분): feature/smoke에 smoke.cpp를 만들고 화면의 C++ 코드를 저장합니다. git add smoke.cpp, git commit -m "Add portable smoke test"를 실행하고 main으로 이동한 뒤 git merge --no-ff -m "Merge smoke" feature/smoke를 실행합니다. 이 코드는 DAY 03에서 Windows와 Linux의 컴파일 도구 차이를 확인할 때 사용하겠습니다.
 - 브랜치 병합 검증 (검증 10분): main 브랜치 확인 / README.md와 smoke.cpp 확인 / git status · git log --graph 확인
 
 #### 11 · 병합 충돌 해결하기
@@ -131,8 +131,8 @@
 
 - 원격 저장소와 협업 절차 (설명 15분): 지금까지는 우리 PC 안에서만 Git을 사용했습니다. 이제 GitHub의 실습 전용 비공개 저장소를 사용해서 서로 변경 내용을 공유해 볼게요. 원격에 저장하는 것이 push, 원격 변경을 받아오는 것이 pull입니다. Pull Request는 브랜치의 변경을 다른 사람이 검토하고 병합할 수 있게 요청하는 절차예요. 계정 비밀번호나 토큰을 코드에 작성하거나 화면에 보여 주지 않습니다.
 - 실습 전용 원격 연결 (시연 15분): 2인 조별로 GitHub에서 강사 지침에 따라 비공개 저장소 하나를 생성하고 팀원 접근을 허용합니다. 기존 로컬 커밋을 올릴 것이므로 새 저장소는 README 없이 비어 있는 상태로 만들어요. 팀 대표의 GitLab 폴더에서 origin을 추가하고 main을 push합니다. 로그인 창이 뜨면 승인된 Git Credential Manager의 브라우저 인증을 사용합니다.
-- 동료의 변경과 PR (실습 35분): 다른 팀원은 M01Lab 아래 별도의 TeamClone 폴더에 저장소를 clone합니다. feature/review 브랜치를 만들고 README.md에 자신이 확인한 내용을 추가합니다. git diff로 변경을 확인한 다음 커밋하고 원격에 push해 주세요. GitHub 화면에서 main으로 Pull Request를 생성하고 팀 대표가 변경 파일을 검토한 뒤 합칩니다. 각자의 GitHub 인증과 권한을 사용해야 합니다.
-- 동기화 및 Linux용 번들 생성 (실습 15분): 병합한 뒤 팀 대표는 GitLab에서 main의 원격 변경을 pull하여 README.md를 확인합니다. 다음 시간에 별도의 인증 없이 Linux에서 같은 이력을 복제할 수 있도록 git bundle을 만들겠습니다. 번들은 실습 Git 이력을 파일로 보관하는 방법이며 일반 압축과 다릅니다. 학교 네트워크에서 GitHub 연결이 불가능하면 로컬 협업 저장소로 실습하고 이 번들을 사용합니다.
+- 동료의 변경과 PR (실습 35분): 다른 팀원은 M01Lab 아래 별도의 TeamClone 폴더에 저장소를 clone합니다. clone 직후 자신의 승인된 커밋 이름과 이메일을 저장소에 설정합니다. feature/review 브랜치를 만들고 README.md에 자신이 확인한 내용을 추가합니다. git diff로 변경을 확인한 다음 커밋하고 원격에 push해 주세요. GitHub 화면에서 main으로 Pull Request를 생성하고 팀 대표가 변경 파일을 검토한 뒤 합칩니다. 각자의 GitHub 인증과 권한을 사용해야 합니다.
+- 동기화 및 Linux용 번들 생성 (실습 15분): 병합한 뒤 팀 대표는 GitLab, 팀원은 TeamClone에서 main으로 돌아와 원격 변경을 pull하고 README.md를 확인합니다. 각자 자신의 PC에 번들을 만듭니다. 다음 시간에 별도의 인증 없이 Linux에서 같은 이력을 복제할 수 있도록 git bundle을 만들겠습니다. 번들은 실습 Git 이력을 파일로 보관하는 방법이며 일반 압축과 다릅니다. 학교 네트워크에서 GitHub 연결이 불가능하면 로컬 협업 저장소로 실습하고 이 번들을 사용합니다.
 - DAY 02 협업 확인 (검증 10분): PR 변경 내용 검토·병합 확인 / 로컬 main 동기화 확인 / m01-lab.bundle 검증 / 개별 실제 소요 시간 기록
 
 ### DAY 03 · Linux·Shell (8시간)
@@ -178,8 +178,8 @@
 #### 17 · Linux에서 Git 저장소 복제하고 빌드
 
 - 같은 소스를 다른 환경에서 실행 (설명 10분): 어제 Windows에서 Git에 저장했던 smoke.cpp를 Linux에서 받아서 실행해 볼 겁니다. C++ 소스는 동일하게 사용하지만 Windows에서 만든 실행 파일을 그대로 Linux에서 실행하는 것이 아니라 Linux 컴파일러로 새로 빌드해야 합니다. Git은 코드를 공유하는 도구이지 실행 파일의 운영체제 호환성을 보장하지는 않아요.
-- Git 번들 위치 확인 및 복제 (시연 20분): DAY 02에서 만든 m01-lab.bundle 파일을 Linux에서 읽을 수 있는 위치로 준비합니다. WSL에서는 Windows 파일의 실제 /mnt/c/... 경로를 확인하고, VM에서는 강사가 승인한 공유 폴더로 복사합니다. 화면의 read 명령에 그 파일의 실제 Linux 경로를 입력하세요. from-git은 새로 만들어지는 실습용 폴더입니다. 이미 존재하면 다른 새 폴더 이름으로 진행합니다.
-- g++ 빌드와 파일 확인 (실습 35분): git log와 README.md, smoke.cpp를 확인해 주세요. 이제 g++에 소스 파일과 출력 파일 이름을 전달해서 실행 파일을 만들겠습니다. g++ smoke.cpp -o smoke는 smoke.cpp를 컴파일하고 링크하여 smoke라는 실행 파일을 생성하는 명령이에요. ./smoke를 실행해서 M01_READY를 확인합니다. 실습 중 생성한 실행 파일을 커밋할 필요는 없습니다.
+- Git 번들 위치 확인 및 복제 (시연 20분): DAY 02에서 만든 m01-lab.bundle 파일을 Linux에서 읽을 수 있는 위치로 준비합니다. WSL에서는 Windows 파일의 실제 /mnt/c/... 경로를 확인하고, VM에서는 강사가 승인한 공유 폴더로 복사합니다. 화면의 read 명령에 그 파일의 실제 Linux 경로를 입력하세요. from-git은 새로 만들어지는 실습용 폴더입니다. 이미 존재하면 다른 새 폴더 이름으로 진행합니다. 복제 후 Git의 작성자 설정은 원본 저장소에서 자동 복제되지 않으므로 Linux 실습 저장소에 다시 설정합니다.
+- g++ 빌드와 파일 확인 (실습 35분): git log와 README.md, smoke.cpp를 확인해 주세요. 이 Linux 저장소에서 사용할 실습용 작성자 이름과 이메일을 설정합니다. 이제 g++에 소스 파일과 출력 파일 이름을 전달해서 실행 파일을 만들겠습니다. g++ smoke.cpp -o smoke는 smoke.cpp를 컴파일하고 링크하여 smoke라는 실행 파일을 생성하는 명령이에요. ./smoke를 실행해서 M01_READY를 확인합니다. 실습 중 생성한 실행 파일을 커밋할 필요는 없습니다.
 - 동일 코드의 출력 확인 (검증 15분): Linux에서도 M01_READY가 출력됐는지 확인합니다. Windows에서 실행했던 소스와 Git에서 복제한 코드가 같은지 확인해 주세요. 만약 g++가 설치되지 않았다는 오류가 발생하면 패키지 확인 단계로 돌아가고, 파일을 찾지 못하면 현재 경로와 파일 목록부터 확인합니다.
 
 #### 18 · M01 종합 실습 및 실제 소요 시간 평가
@@ -188,6 +188,43 @@
 - 개별 독립 과제 (실습 40분): 새 브랜치 생성 / smoke.cpp 출력 M01_FINAL로 수정 / git diff → g++ 빌드 → ./smoke / 생성 파일 제외 후 소스·ignore 커밋
 - 검증 및 동료 설명 (검증 20분): 출력 M01_FINAL 확인 / 현재 브랜치와 커밋 확인 / 생성 파일이 추적되지 않음을 확인 / 동료에게 실행 절차 설명
 - 24시간 배정 타당성 평가 (검증 10분): 이제 M01에서 계획한 24시간과 실제 사용한 시간을 비교해 보겠습니다. 환경이 미리 설치돼 있으면 설치와 문제 해결에 드는 시간이 크게 줄어요. Git 협업과 Linux의 독립 실습을 제대로 진행했다면 단순 설명보다 더 많은 시간이 필요했을 수 있습니다. 각 수강생의 완료 시간과 어려웠던 항목을 기록하고, 다음 기수에서 M01을 유지할지 압축할지 결정하겠습니다.
+
+## GitHub 접속 불가 시 대체 실습
+
+실습 전용 로컬 bare 저장소에서 두 작업 폴더의 push·fetch·diff·merge를 재현한다. GitHub PR 자체는 네트워크 복구 후 실제로 확인해야 한다. 아래는 조별 대체 절차다.
+
+```powershell
+# DAY 02 대체 실습 (GitHub 접속 불가 시, 각 조의 실습 PC)
+# 새 실습용 로컬 bare 저장소 및 별도 작업 폴더로 원격 협업 흐름 재현.
+# 팀 대표 GitLab에서 시작. origin이 이미 있으면 기존 연결을 변경하지 말고 lab-remote 사용.
+$shared = Join-Path $HOME "M01Lab\Shared.git"
+git init --bare -b main $shared
+git remote add lab-remote $shared
+git push -u lab-remote main
+
+# 별도 터미널
+Set-Location (Join-Path $HOME "M01Lab")
+git clone $shared TeamOffline
+Set-Location TeamOffline
+git config --local user.name "Lab Reviewer"
+git config --local user.email "reviewer@example.com"
+git switch -c feature/offline-review
+Add-Content README.md "Offline review completed"
+git add README.md
+git commit -m "Review offline lab"
+git push -u origin feature/offline-review
+
+# 팀 대표의 GitLab 터미널에서 검토와 병합
+git switch main
+git fetch lab-remote
+git diff main..lab-remote/feature/offline-review
+git merge --no-ff -m "Merge offline review" lab-remote/feature/offline-review
+git push lab-remote main
+git bundle create "$HOME\M01Lab\m01-lab.bundle" --all
+git bundle verify "$HOME\M01Lab\m01-lab.bundle"
+# 별도 작업 폴더에도 git switch main; git pull --ff-only 후 bundle 생성.
+# 실제 GitHub Pull Request 생성은 네트워크가 복구된 후 별도 확인.
+```
 
 ## 실제 소요 시간 기록표
 
