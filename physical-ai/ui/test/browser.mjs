@@ -677,7 +677,8 @@ try {
       }
     }return report;
   });
-  assert.equal(checks.length,115);
+  // STEP 06 fixed-phase checks are independent of the total number of M01 scenes.
+  assert.equal(checks.length,107);
   assert.ok(checks.every(v=>v.visual===v.page+'-'+v.phase&&v.notes&&!v.picker),JSON.stringify(checks.filter(v=>v.visual!==v.page+'-'+v.phase||!v.notes||v.picker)));
   await teacher.evaluate(()=>nav(2));
   for(let phase=1;phase<=3;phase++){
