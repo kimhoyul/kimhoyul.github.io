@@ -349,3 +349,13 @@ input::placeholder, textarea::placeholder { color: var(--muted-foreground); }
 
 /* STEP 07 memory checkpoint labels use the dark-theme foreground, not a light illustration plate. */
 .stage svg[data-checkpoint-memory="true"]:not(svg svg) { background: transparent; border-radius: 0; color: var(--foreground); }
+
+/* STEP 08: compact, dark-theme conceptual diagrams. */
+.stage[data-step="08"] .step08-visual{display:flex;flex-direction:column;gap:12px;min-width:0}
+.stage[data-step="08"] .step08-value{font-size:clamp(19px,3vw,32px);font-weight:700;line-height:1.3;text-align:center;padding:14px 5px;word-break:keep-all;overflow-wrap:anywhere}
+.stage[data-step="08"] .step08-caption{font-size:16px;line-height:1.4;color:var(--muted-foreground);text-align:center;word-break:keep-all}
+.stage[data-step="08"] .step08-matrix{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:4px;width:min(100%,220px);margin:8px auto}
+.stage[data-step="08"] .step08-cell{display:flex;align-items:center;justify-content:center;aspect-ratio:1;border-radius:3px;border:1px solid var(--border-strong);font-size:18px;font-weight:650;font-variant-numeric:tabular-nums}
+.stage[data-step="08"] .step08-cell.selected{border:2px solid #3291ff}
+.stage[data-step="08"] .demo-node,.stage[data-step="08"] .demo-box h3{word-break:keep-all;overflow-wrap:normal}
+.stage[data-step="08"] .codebox pre{font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}

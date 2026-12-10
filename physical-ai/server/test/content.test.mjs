@@ -16,17 +16,17 @@ const editHarness=(disk)=>{
   return new Function('COURSES','disk','const isStudent=false,sessionEdits=new Map(),storageFor=step=>"step"+step,storeKey="step01";const localStorage={setItem:(key,v)=>{disk[key]=JSON.parse(v)}};const window={};const storedEditObject=key=>JSON.parse(JSON.stringify(disk[key]||{}));\n'+lessonIds()+'\nconst STEP04_ORIGINAL_SLIDES=COURSES[3].slides;\n'+page.split('\n').find(l=>l.startsWith('const STEP04_NEW_SLIDES='))+'\n'+lessonFn('configureStep04')+'\nconfigureStep04(COURSES[3]);\n'+page.split('\n').find(l=>l.startsWith('const STEP05_LESSON_UPDATES='))+'\n'+lessonFn('configureStep05')+'\nconfigureStep05(COURSES[4]);\n'+funcs.map(lessonFn).join('\n')+'\nreturn {readEdits,persistEdits,splitLegacyPractice,upgradeSplitBackup,buildNotesBackupData,backupRowFromValue};')(lessonData(),disk);
 };
 
-test('original six courses and embedded images retain their snapshot; STEP 07 adds 13 active scenes', () => {
+test('original six courses and embedded images retain their snapshot; STEP 07 and 08 add 13 and 8 active scenes', () => {
   const courses = /const COURSES = (.*);/.exec(page)[1], images = /const IMAGES = (.*);/.exec(page)[1];
   const hash = text => createHash('sha256').update(text).digest('hex');
   const raw = JSON.parse(courses).slice(0,6); raw[3].slides[2].notes = "우리가 원하는 모델은 숫자 3개를 받아서 숫자 3개를 반환하는 모델이죠? PyTorch에는 이런 계층을 만들 수 있는 nn.Linear라는 클래스가 있습니다. nn.Linear(3, 3)이라고 작성하면 첫 번째 인자는 입력 개수, 두 번째 인자는 출력 개수를 나타냅니다.\n\n그런데 nn.Linear는 앞에서 본 것처럼 한 입력이 한 출력에만 연결되는 계층은 아니에요. 화면처럼 세 입력이 세 출력에 모두 연결되는 완전연결 계층입니다. 연결 하나마다 가중치가 있기 때문에 총 3 × 3, 즉 9개의 Weight가 필요하겠죠?\n\n이번에는 출력 쪽을 보세요. 하나의 출력은 세 입력값에 각각 가중치를 곱하고 그 결과들을 모두 더한 뒤 자신의 Bias를 더합니다. 그러니까 출력마다 편향 하나씩, 총 3개가 필요해요. 가중치 9개와 편향 3개를 합하면 총 12개의 파라미터가 되는 겁니다.\n\n이제 선택한 출력의 수식을 확인해 보세요. 각 출력은 자신에게 연결된 세 가중치와 편향을 사용해서 계산됩니다. 그렇다면 이 완전연결 계층에서 앞에서 정한 y = 2x + 1을 구현하려면 어떤 가중치와 편향을 지정해야 할까요? 다음 장면에서 직접 설정해 보겠습니다.";
   assert.equal(hash(JSON.stringify(raw)), '74fa94cce9b7e27eee1929f2c14a2fb986b7f336ac54421c4b189cbe12056e88');
   assert.equal(hash(images), '5cd53f7a8a1fe05bbd63224ce62c403ff72814f80742d569bdfcc5606320432c');
   const data = JSON.parse(courses);
-  assert.equal(data.length, 7);
+  assert.equal(data.length, 8);
   const active = new Function(lessonIds()+'\nreturn STEP04_SOURCE_IDS;')();
   assert.deepEqual(active,[0,12,13,14,15,16,5,6,7,8,9,10,11]);
-  assert.equal(data.reduce((sum, row) => sum + row.slides.length, 0)-data[3].slides.length+active.length-1, 81);
+  assert.equal(data.reduce((sum, row) => sum + row.slides.length, 0)-data[3].slides.length+active.length-1, 89);
   const setup = data[0].slides[6];
   assert.equal(setup.phases.length, 7);
   assert.deepEqual(setup.phases[1], onnxPhase);
@@ -863,3 +863,14 @@ test('STEP 07 final checkpoint preserves v0.15.42 custom notes, references, visi
  assert.equal(row.phaseLayout,'step07-final-checkpoint-v1');assert.deepEqual(row.phaseNotes,['print custom',null,null,'assert custom','rgb custom','run custom','result custom']);assert.deepEqual(row.phaseStudentVisible,[true,null,null,false,true,false,true]);assert.deepEqual(row.noteReferences,[{...ref,phase:3}]);assert.deepEqual(row.hiddenVisuals,hidden);assert.equal(row.notes,'custom overall');assert.equal(h.persistEdits('step07',rows),true);assert.deepEqual(editHarness(disk).readEdits('step07'),rows);
  const backup=h.buildNotesBackupData().courses['07'][11];assert.equal(backup.phaseLayout,'step07-final-checkpoint-v1');assert.deepEqual(backup.hiddenVisuals,hidden);assert.deepEqual(h.backupRowFromValue(backup,2,7),backup);
 });
+
+test('STEP 08 contains eight aligned scenes, short CNN concept and pretrained-model inference; STEP 07 stays intact',()=>{
+ const courses=lessonData(),c=courses[7],lesson=JSON.parse(page.match(/^const STEP08_LESSON = (\{.*\});$/m)[1]),def=page.split('\n').find(l=>l.startsWith('const STEP08_CODE_ENDS = '));
+ assert.equal(c.step,'08');assert.equal(c.slides.length,8);assert.equal(Object.values(lesson).reduce((n,p)=>n+p.length,0),26);for(let i=0;i<8;i++){const p=lesson['08-'+String(i+1).padStart(2,'0')];assert.equal(c.slides[i].cards.length,p.length);assert.equal(c.slides[i].notes,p.map(v=>v[1]).join('\n\n'));}
+ const phases=new Function(def+'\n'+lessonFn('step08PracticePhases')+'\nreturn step08PracticePhases;')(),source=c.codeFiles[0].text.split('\n');let prior=[],count=0;
+ for(const n of [6,7])for(const v of phases(n,courses,lesson)){if(!v.diff)continue;assert.deepEqual(v.diff.rows.filter(r=>r[0]===' ').map(r=>r[1]),prior);prior=v.diff.rows.map(r=>r[1]);assert.deepEqual(prior,source.slice(0,v.end));count++;}assert.equal(count,6);assert.deepEqual(prior,source);
+ assert.match(c.codeFiles[0].text,/MobileNet_V3_Small_Weights\.IMAGENET1K_V1/);assert.match(c.codeFiles[0].text,/weights\.transforms\(\)/);assert.match(c.codeFiles[0].text,/model\.eval\(\)/);assert.match(c.codeFiles[0].text,/torch\.inference_mode\(\)/);assert.match(c.codeFiles[0].text,/topk\(3\)/);
+ assert.match(lesson['08-04'][1][1],/1,000개/);assert.match(lesson['08-08'][2][1],/SO-101/);assert.equal(courses[6].slides.length,13);
+ const h=editHarness({step08:{0:{phaseNotes:['custom'],phaseStudentVisible:[false],hiddenVisuals:['v1-12345678-card-12345678-0']}}});assert.equal(h.readEdits('step08')[0].phaseNotes[0],'custom');assert.deepEqual(h.buildNotesBackupData().courses['08'][0].phaseStudentVisible,[false]);
+});
+test('STEP 08 filter demo calculates actual sliding 3x3 cross-correlation values',()=>{const x=new Function(lessonFn('step08FilterExample')+'\nreturn step08FilterExample();')();assert.deepEqual(x.map,[[3,3,0],[3,3,0],[3,3,0]]);});

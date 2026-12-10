@@ -5,7 +5,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { hashPassword, validHash } from './password.mjs';
 import { createNotesSync, checkedHiddenVisuals } from './notes-sync.mjs';
 
-export const VERSION = '0.15.43';
+export const VERSION = '0.15.44';
 export const isLoopback = ip => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip);
 const ipv4 = ip => ip?.replace(/^::ffff:/, '');
 const number = ip => ip.split('.').reduce((n, part) => (n * 256 + Number(part)) >>> 0, 0);
@@ -36,7 +36,7 @@ export function safeEqual(a, b) {
   return typeof a === 'string' && typeof b === 'string' && Buffer.byteLength(a) === Buffer.byteLength(b) &&
     timingSafeEqual(Buffer.from(a), Buffer.from(b));
 }
-export const allowedStorageKey = key => /^physicalai-lecture-step0[1-7]-v1$/.test(key) || key === 'physicalai-narration-view-v1';
+export const allowedStorageKey = key => /^physicalai-lecture-step0[1-8]-v1$/.test(key) || key === 'physicalai-narration-view-v1';
 
 function validateStoredReferences(value) {
   if (!Array.isArray(value)||value.length>24||JSON.stringify(value).length>340000) throw Error('참고자료 저장 용량 또는 형식 오류');
