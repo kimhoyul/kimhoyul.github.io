@@ -49,7 +49,7 @@
     const data = await request('/health');
     if (!data.ready || data.service !== 'lecture-studio-live' || data.protocol !== 1) throw Error('강의 서버 설정 또는 버전을 확인해 주세요.');
   }
-  const storageKeys = [...Array(8)].map((_, i) => 'physicalai-lecture-step0' + (i + 1) + '-v1').concat('physicalai-narration-view-v1');
+  const storageKeys = [...Array(8)].map((_, i) => 'physicalai-lecture-step0' + (i + 1) + '-v1').concat('physicalai-lecture-stepM01-v1','physicalai-narration-view-v1');
   let saveTimer, saveChain = Promise.resolve(), savePending = false, saveGeneration = 0;
   function portableNotice(text) {
     document.querySelectorAll('[data-portable-save]').forEach(el => { el.textContent = text; });
@@ -309,7 +309,7 @@
     tools.append(status,button);
     if (!config.portable) {
       const download = document.createElement('a'); download.textContent = 'Windows 휴대형 다운로드';
-      download.href = 'https://github.com/kimhoyul/kimhoyul.github.io/releases/tag/physical-ai-v0.15.45';
+      download.href = 'https://github.com/kimhoyul/kimhoyul.github.io/releases/tag/physical-ai-v0.15.46';
       download.target = '_blank'; download.rel = 'noopener noreferrer'; tools.append(download);
     }
     if (config.portable && teacherToken) {

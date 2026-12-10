@@ -9,14 +9,15 @@ const SCENE_ARRAY_FIELDS=['phaseNotes','legacyNneApiPhaseNotes','phaseStudentVis
 export function checkedHiddenVisuals(value){if(!Array.isArray(value)||value.length>512||!value.every(v=>typeof v==='string'&&/^v1-[a-f0-9]{8}-[a-z]+-[a-f0-9]{8}-[0-9]{1,3}$/.test(v))||new Set(value).size!==value.length)throw Error('시연 요소 설정 형식 오류');return value.slice()}
 
 const SCENE_FIELDS=[...SCENE_TEXT_FIELDS,...SCENE_ARRAY_FIELDS,'phaseLayout'];
+const COURSE_IDS=['01','02','03','04','05','06','07','08','M01'];
 const VIEW_KEY='physicalai-narration-view-v1';
 const VIEW_MODES=['all','current','next'];
 const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const rowId=v=>/^(0|[1-9]\d{0,3})$/.test(v);
 export function makeNotesBackup(storage) {
   const courses = {};
-  for (let step=1; step<=8; step++) {
-    const id='0'+step, raw=JSON.parse(storage['physicalai-lecture-step'+id+'-v1']||'{}'), rows={};
+  for (const id of COURSE_IDS) {
+    const raw=JSON.parse(storage['physicalai-lecture-step'+id+'-v1']||'{}'), rows={};
     for (const [key,row] of Object.entries(raw)) {
       if (!/^(0|[1-9]\d{0,3})$/.test(key) || !row || typeof row!=='object' || Array.isArray(row)) continue;
       const next={};
@@ -36,11 +37,11 @@ export function makeNotesBackup(storage) {
 // Restore the documented snapshot fields; retain unrelated legacy row properties.
 export function restoreBackupStorage(storage,backup) {
   if(!object(backup)||backup.format!=='physicalai-lecture-notes'||backup.version!==2||!object(backup.courses))throw fail('지원하지 않는 GitHub 백업 형식입니다.');
-  if(Object.keys(backup.courses).some(id=>!/^0[1-8]$/.test(id)))throw fail('백업 차시 ID 오류');
+  if(Object.keys(backup.courses).some(id=>!COURSE_IDS.includes(id)))throw fail('백업 차시 ID 오류');
   if(Object.hasOwn(backup,'preferences')&&(!object(backup.preferences)||Object.keys(backup.preferences).some(k=>k!=='narrationView')||!VIEW_MODES.includes(backup.preferences.narrationView)))throw fail('백업 보기 설정 오류');
   const next={...storage};
-  for(let step=1;step<=8;step++){
-    const id='0'+step,key='physicalai-lecture-step'+id+'-v1',remote=backup.courses[id]??{};
+  for(const id of COURSE_IDS){
+    const key='physicalai-lecture-step'+id+'-v1',remote=backup.courses[id]??{};
     if(!object(remote))throw fail('백업 차시 형식 오류');
     const rows=JSON.parse(storage[key]||'{}');
     for(const [index,row] of Object.entries(rows)){

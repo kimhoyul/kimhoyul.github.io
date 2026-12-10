@@ -359,3 +359,14 @@ input::placeholder, textarea::placeholder { color: var(--muted-foreground); }
 .stage[data-step="08"] .step08-cell.selected{border:2px solid #3291ff}
 .stage[data-step="08"] .demo-node,.stage[data-step="08"] .demo-box h3{word-break:keep-all;overflow-wrap:normal}
 .stage[data-step="08"] .codebox pre{font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* M01 foundation module: readable terminal examples and practice checklists. */
+.stage[data-step="M01"] .m01-visual{display:flex;flex-direction:column;gap:10px;min-width:0}
+.stage[data-step="M01"] .m01-phase-time{font-size:14px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.stage[data-step="M01"] .m01-card-text{font-size:clamp(16px,2.3vw,24px);line-height:1.4;font-weight:600;padding:10px 3px;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
+.stage[data-step="M01"] .m01-task{display:flex;flex-direction:column;gap:8px}
+.stage[data-step="M01"] .m01-task-row{display:flex;align-items:center;gap:12px;padding:8px 12px;border:1px solid var(--border-strong);border-radius:7px;background:var(--surface)}
+.stage[data-step="M01"] .m01-task-row span{font-size:14px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.stage[data-step="M01"] .m01-task-row b{font-size:clamp(15px,2vw,21px);font-weight:600;word-break:keep-all;overflow-wrap:anywhere}
+.stage[data-step="M01"] .codebox pre{font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.stage[data-step="M01"] .demo-box h3,.stage[data-step="M01"] .demo-node{word-break:keep-all;overflow-wrap:anywhere}

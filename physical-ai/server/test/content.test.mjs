@@ -23,10 +23,10 @@ test('original six courses and embedded images retain their snapshot; STEP 07 an
   assert.equal(hash(JSON.stringify(raw)), '74fa94cce9b7e27eee1929f2c14a2fb986b7f336ac54421c4b189cbe12056e88');
   assert.equal(hash(images), '5cd53f7a8a1fe05bbd63224ce62c403ff72814f80742d569bdfcc5606320432c');
   const data = JSON.parse(courses);
-  assert.equal(data.length, 8);
+  assert.equal(data.length, 9);
   const active = new Function(lessonIds()+'\nreturn STEP04_SOURCE_IDS;')();
   assert.deepEqual(active,[0,12,13,14,15,16,5,6,7,8,9,10,11]);
-  assert.equal(data.reduce((sum, row) => sum + row.slides.length, 0)-data[3].slides.length+active.length-1, 89);
+  assert.equal(data.reduce((sum, row) => sum + row.slides.length, 0)-data[3].slides.length+active.length-1, 107);
   const setup = data[0].slides[6];
   assert.equal(setup.phases.length, 7);
   assert.deepEqual(setup.phases[1], onnxPhase);
@@ -884,6 +884,16 @@ test('900-hour curriculum is internally consistent and planned STEP 09–30 rema
  const blocks=[...doc.matchAll(/^\| ([A-D]) · [^|]+ \| (\d+) \| (\d+) \| (\d+) \| ([^|]+) \|/gm)],sums={};assert.equal(blocks.length,4);let total=0,lect=0,proj=0;
  for(const b of blocks){const a=[...b[5].matchAll(/(M\d{2}) (\d+)h/g)];assert.equal(a.reduce((s,x)=>s+Number(x[2]),0),Number(b[2]));for(const x of a)sums[x[1]]=(sums[x[1]]||0)+Number(x[2]);assert.equal(Number(b[2])+Number(b[3]),Number(b[4]));lect+=Number(b[2]);proj+=Number(b[3]);total+=Number(b[4]);}
  assert.deepEqual(sums,map);assert.deepEqual([lect,proj,total],[660,240,900]);
- const steps=[...doc.matchAll(/^\| (\d{2}) \| [^|]+ \| [^|]+ \| ([^|]+) \|/gm)];assert.deepEqual(steps.map(v=>v[1]),Array.from({length:30},(_,i)=>String(i+1).padStart(2,'0')));assert.ok(steps.slice(8).every(v=>v[2].includes('예정')));assert.equal(lessonData().length,8);
+ const steps=[...doc.matchAll(/^\| (\d{2}) \| [^|]+ \| [^|]+ \| ([^|]+) \|/gm)];assert.deepEqual(steps.map(v=>v[1]),Array.from({length:30},(_,i)=>String(i+1).padStart(2,'0')));assert.ok(steps.slice(8).every(v=>v[2].includes('예정')));assert.equal(lessonData().filter(c=>/^\d{2}$/.test(c.step)).length,8);
  const build=await readFile(new URL('../../portable/build.ps1',import.meta.url),'utf8');assert.ok(build.includes('COURSE-ROADMAP.md')&&build.includes('강의로드맵.md'));
+});
+
+test('M01 is separate from project STEPs and contains three complete timed teaching, demo, practice and review days',()=>{
+ const c=lessonData().find(c=>c.step==='M01'),l=JSON.parse(page.match(/^const M01_LESSON = (\{.*\});$/m)[1]),timing=JSON.parse(page.match(/^const M01_TIMING = (\{.*\});$/m)[1]);
+ assert.equal(c.slides.length,18);assert.equal(Object.keys(l).length,18);assert.equal(timing.total,1440);assert.deepEqual(timing.days,{'1':480,'2':480,'3':480});
+ let phaseCount=0;const sums={설명:0,시연:0,실습:0,검증:0},days=[0,0,0];
+ for(let i=0;i<18;i++){const p=l['M01-'+String(i+1).padStart(2,'0')];assert.equal(c.slides[i].cards.length,p.length);assert.equal(c.slides[i].notes,p.map(x=>x[1]).join('\n\n'));for(const [title,notes,visual,min,kind] of p){assert.ok(title&&notes&&visual.kind&&Number.isInteger(min)&&min>0);assert.ok(notes.includes('['+kind+' · '+min+'분]'));sums[kind]+=min;days[Math.floor(i/6)]+=min;phaseCount++;}}
+ assert.deepEqual(days,[480,480,480]);assert.deepEqual(sums,timing.kinds);assert.equal(phaseCount,timing.phases);assert.ok(sums.실습>sums.설명);
+ assert.equal(lessonData().slice(0,8).map(c=>c.step).join(','),'01,02,03,04,05,06,07,08');assert.ok(c.codeFiles.some(f=>f.name==='smoke.cpp'&&f.text.includes('M01_READY')));
+ const h=editHarness({stepM01:{0:{phaseNotes:['custom'],phaseStudentVisible:[false],hiddenVisuals:['v1-12345678-card-12345678-0']}}});const row=h.readEdits('stepM01')[0];assert.equal(row.phaseNotes[0],'custom');assert.deepEqual(h.buildNotesBackupData().courses.M01[0].phaseStudentVisible,[false]);
 });

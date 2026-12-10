@@ -40,7 +40,7 @@ export function normalizePacket(packet) {
   if (!packet || !Number.isInteger(packet.index) || packet.index < 0 || packet.index > 999)
     throw new Error('장면 번호 오류');
   if (!packet.slide || typeof packet.slide !== 'object' || Array.isArray(packet.slide) ||
-      typeof packet.slide.kind !== 'string' || !/^\d{2}$/.test(packet.slide.step || '') ||
+      typeof packet.slide.kind !== 'string' || !/^(?:\d{2}|M01)$/.test(packet.slide.step || '') ||
       !packet.state || typeof packet.state !== 'object' || Array.isArray(packet.state)) throw new Error('장면 형식 오류');
   const slide = Object.fromEntries(Object.entries(packet.slide).filter(([key]) => SLIDE_KEYS.has(key)));
   if (Object.hasOwn(slide,'hiddenVisuals')) slide.hiddenVisuals=checkedHiddenVisuals(slide.hiddenVisuals);

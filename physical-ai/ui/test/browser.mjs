@@ -91,7 +91,7 @@ try {
   assert.equal(await teacher.locator('.course-section h2').innerText(), '강의 목록');
   await shot(teacher, '02-home', true);
   results.push(nativeWebGL ? 'Official WebGL2 glass rendered; login; full home' : 'WebGL2 unavailable on this host; full-rendering check skipped; lightweight home verified');
-  for (const step of ['02', '03', '04', '05', '06', '07', '08', '01']) {
+  for (const step of ['M01', '02', '03', '04', '05', '06', '07', '08', '01']) {
     await teacher.locator(`[data-course="${step}"]`).click();
     await until(teacher, () => !!document.querySelector('#homePreview .stage h1'));
   }
@@ -559,7 +559,7 @@ try {
     }
     selectCourse('02'); nav(2); return report;
   });
-  assert.equal(sceneReport.length, 89);
+  assert.equal(sceneReport.length, 107);
   await until(popup, () => document.body.classList.contains('student-blackout'));
   assert.equal(await popup.locator('.stage').count(), 0);
   await shot(popup, '08-blackout');
@@ -621,7 +621,7 @@ try {
   await teacher.evaluate(()=>nav(5));
   await popup.waitForFunction(()=>!document.body.classList.contains('student-blackout'));
   assert.ok((await teacher.locator('#notes').textContent()).includes('Inference Test PASS'));
-  results.push('89/89 scenes render; STEP 02 final Runtime verification, STEP 05 inference blackout and completed source');
+  results.push('107/107 scenes render; STEP 02 final Runtime verification, STEP 05 inference blackout and completed source');
   // STEP 06: test every active scene, every demo phase and base mode without changing saved student visibility.
   await teacher.evaluate(()=>{selectCourse('06');nav(0)});
   const step06Pages=await teacher.evaluate(()=>slideCount);
@@ -1038,6 +1038,15 @@ try {
   await teacher.evaluate(()=>nav(0));await teacher.locator('#studentScreenToggle').click();for(const receiver of [popup,student])await until(receiver,()=>document.body.classList.contains('student-blackout'));await teacher.locator('#studentScreenToggle').click();for(const receiver of [popup,student])await receiver.locator('#studentPreview [data-step08-visual="1-1"]').waitFor();
   assert.equal(await teacher.evaluate(()=>buildNotesBackupData().courses['08'][0].phaseStudentVisible[0]),true);
   results.push('STEP 08: 8 scenes, 26 phases, six cumulative Python code stages, CNN example, intermediate and final output, popup/LAN and visibility backup');
+
+
+  const m01Report=await teacher.evaluate(()=>{selectCourse('M01');const c=COURSES.find(c=>c.step==='M01'),rows=[];for(let n=0;n<c.slides.length;n++){nav(n);const phases=M01_LESSON['M01-'+String(n+1).padStart(2,'0')];for(let p=0;p<phases.length;p++){const visual=document.querySelector('#current [data-m01-visual]'),active=document.querySelector('#notes [aria-current="step"] .phase-text'),norm=s=>s.replace(/\s+/g,' ').trim();rows.push({id:(n+1)+'-'+(p+1),rendered:visual?.dataset.m01Visual,notes:!!active&&norm(active.textContent)===norm(phases[p][1]),timing:visual?.textContent.includes('계획 '+phases[p][3]+'분'),private:JSON.stringify(studentPayload()).includes(phases[p][1])});if(p+1<phases.length)document.querySelector('#d-next').click();}}return {rows,expected:M01_TIMING.phases}});
+  assert.equal(m01Report.rows.length,m01Report.expected);for(const r of m01Report.rows){assert.equal(r.id,r.rendered);assert.equal(r.notes,true,JSON.stringify(r));assert.equal(r.timing,true,JSON.stringify(r));assert.equal(r.private,false);}
+  const moduleChecks=[{n:1,p:1,id:'2-2',term:'Get-Location'},{n:7,p:1,id:'8-2',term:'git diff --cached'},{n:10,p:2,id:'11-3',term:'<<<<<<< HEAD'},{n:15,p:2,id:'16-3',term:'127.0.0.1:8765'},{n:17,p:3,id:'18-4',term:'24h'}];
+  for(const c of moduleChecks){await teacher.evaluate(({n,p})=>{nav(n);for(let i=0;i<p;i++)document.querySelector('#d-next').click()},{n:c.n,p:c.p});for(const receiver of [teacher,popup,student]){const root=receiver===teacher?'#current':'#studentPreview',loc=receiver.locator(root+' [data-m01-visual="'+c.id+'"]');await loc.waitFor();assert.ok((await loc.textContent()).includes(c.term));}await shot(teacher,'m01-'+c.id);}
+  await teacher.evaluate(()=>nav(0));await teacher.locator('#studentScreenToggle').click();for(const receiver of [popup,student])await until(receiver,()=>document.body.classList.contains('student-blackout'));await teacher.locator('#studentScreenToggle').click();for(const receiver of [popup,student])await receiver.locator('#studentPreview [data-m01-visual="1-1"]').waitFor();
+  assert.equal(await teacher.evaluate(()=>buildNotesBackupData().courses.M01[0].phaseStudentVisible[0]),true);
+  results.push('M01: independent foundation course, every timed phase renders, teacher narration, PowerShell/Git/Bash examples, popup/LAN, visibility and backup');
 
   await teacher.locator('#end').click();
   await until(teacher, () => !!document.querySelector('#start'));
