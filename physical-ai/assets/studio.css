@@ -346,3 +346,6 @@ input::placeholder, textarea::placeholder { color: var(--muted-foreground); }
 
 /* The branching connector is a UI arrow, not a light-backed illustration. */
 .stage svg.model-instance-connector:not(svg svg) { background: transparent; border-radius: 0; }
+
+/* STEP 07 memory checkpoint labels use the dark-theme foreground, not a light illustration plate. */
+.stage svg[data-checkpoint-memory="true"]:not(svg svg) { background: transparent; border-radius: 0; color: var(--foreground); }
