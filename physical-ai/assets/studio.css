@@ -373,3 +373,26 @@ input::placeholder, textarea::placeholder { color: var(--muted-foreground); }
 .stage[data-step="M01"] .m01-task-row b{font-size:clamp(15px,2vw,21px);font-weight:600;word-break:keep-all;overflow-wrap:anywhere}
 .stage[data-step="M01"] .codebox pre{font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
 .stage[data-step="M01"] .demo-box h3,.stage[data-step="M01"] .demo-node{word-break:keep-all;overflow-wrap:anywhere}
+
+/* M01 page 1: phase-driven illustrative snapshots. Pressed keys represent current input, not completed lecture steps. */
+.stage[data-step="M01"] .m01-calculator{display:grid;gap:7px;max-width:350px;margin:0 auto;width:100%}
+.stage[data-step="M01"] .m01-calc-expression{font-size:16px;min-height:24px;text-align:right;color:var(--muted-foreground)}
+.stage[data-step="M01"] .m01-calc-display{min-height:56px;padding:7px 12px;text-align:right;background:var(--stage);border:1px solid var(--border-strong);border-radius:8px;font-size:42px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--foreground)}
+.stage[data-step="M01"] .m01-calc-keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.stage[data-step="M01"] .m01-calc-key{display:flex;min-height:32px;align-items:center;justify-content:center;border:1px solid var(--border-strong);border-radius:6px;background:var(--stage);color:var(--foreground);font-size:19px;font-weight:600}
+.stage[data-step="M01"] .m01-calc-key.pressed{background:#21446b;border-color:#7cb0ff;color:#fff}
+.stage[data-step="M01"] .m01-calc-memory{display:grid;gap:8px;padding:8px 0}
+.stage[data-step="M01"] .m01-calc-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid var(--border-strong);border-radius:8px;background:var(--stage)}
+.stage[data-step="M01"] .m01-calc-row span{font-size:clamp(13px,1.7vw,19px);color:var(--muted-foreground);word-break:keep-all}
+.stage[data-step="M01"] .m01-calc-row b{font-size:clamp(17px,2.6vw,30px);font-variant-numeric:tabular-nums;color:var(--foreground)}
+.stage[data-step="M01"] .m01-scene-svg{display:block;width:100%;height:auto;max-height:300px;margin:auto;color:var(--foreground);font-family:inherit}
+.stage[data-step="M01"] .m01-scene-panel{fill:var(--surface);stroke:var(--border-strong);stroke-width:1.5}
+.stage[data-step="M01"] .m01-scene-border{stroke:var(--muted-foreground)}
+.stage[data-step="M01"] .m01-scene-selected{fill:#21446b;stroke:#7cb0ff;stroke-width:1.5}
+.stage[data-step="M01"] .m01-scene-door-open{fill:var(--stage);stroke:var(--border-strong)}
+.stage[data-step="M01"] .m01-scene-figure,.stage[data-step="M01"] .m01-scene-accent{fill:#76a9e4}
+.stage[data-step="M01"] .m01-scene-figure-stroke,.stage[data-step="M01"] .m01-scene-arrow{stroke:#76a9e4}
+.stage[data-step="M01"] .m01-scene-label{fill:var(--foreground);font-size:17px;font-weight:600}
+.stage[data-step="M01"] .m01-scene-small{fill:var(--foreground);font-size:13px}
+.stage[data-step="M01"] .m01-scene-title{fill:var(--foreground);font-size:21px;font-weight:700}
+.stage[data-step="M01"] .m01-scene-detail{font-size:clamp(14px,1.8vw,20px);line-height:1.4;text-align:center;color:var(--foreground);word-break:keep-all;overflow-wrap:anywhere;margin-top:5px}
