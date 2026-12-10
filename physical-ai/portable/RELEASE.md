@@ -1,3 +1,7 @@
+Lecture Studio Portable **0.15.37 · Liquid Glass**
+
+STEP 07 11-8의 중간 실행 화면에 HWC 실제 저장 순서, permute 후 유지되는 실제 저장 순서, CHW Tensor 읽기 순서, contiguous() 후 새 메모리 순서를 RGB 색상으로 비교하는 도식을 추가했습니다. Before Contiguous: False가 메모리의 빈틈이 아니라 현재 축 순서에 맞는 기본 연속 배치 여부를 나타내며 호출 전 출력값임을 설명합니다. 기존 13페이지 59단계, 14개 누적 코드 단계, 최종 Python 50줄, 다른 차시, 사용자 수정 대본과 참고자료 및 수강생 ON/OFF를 유지합니다. 11-8의 이전 기본 대본과 정확히 일치하고 참고자료가 없는 구역만 새 기본 대본으로 연결합니다.
+
 Lecture Studio Portable **0.15.36 · Liquid Glass**
 
 STEP 07의 마지막 Tensor 변환 직후에 11-8 중간 실행 단계를 추가합니다. ImageTensorTest.py를 저장하고 AI 폴더에서 가상환경 Python으로 실행한 뒤 CHW Shape, NCHW Shape, Before Contiguous 세 줄을 실제 터미널과 비교합니다. Before Contiguous: False는 contiguous() 호출 전의 기록임을 설명하고, 12-1의 적용 후 True/자료형/원소 개수/데이터 크기 확인으로 자연스럽게 연결합니다. 최종 Python 50줄, 14개 코드 단계, 기존 세 출력문과 최종 검증은 변경하지 않았습니다. 총 13페이지 59단계입니다. 기존 일곱 단계의 사용자 수정 대본, 참고자료와 ON/OFF 설정은 같은 위치에 유지하고 새 마지막 단계는 기본값으로 추가합니다. 12-1의 사용자 수정 대본도 유지하며 이전 기본 대본과 정확히 일치하는 구역만 새 기본 대본으로 연결합니다.

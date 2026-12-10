@@ -827,3 +827,14 @@ test('STEP 07 appending second checkpoint preserves all seven existing phases, r
  const exact=editHarness({step07:{10:{phaseLayout:'step07-checkpoint-v1',phaseNotes:old[10]}}}).readEdits('step07')[10];assert.equal(exact.phaseNotes.length,8);assert.equal(exact.phaseNotes[6],null);assert.equal(exact.phaseNotes[7],null);
  const backup=h.buildNotesBackupData();assert.equal(backup.courses['07'][10].phaseNotes.length,8);assert.equal(backup.courses['07'][10].phaseStudentVisible.length,8);
 });
+
+ test('STEP 07 checkpoint compares physical and logical memory, preserves prior default and custom notes',()=>{
+ const render=new Function(lessonFn('step07CheckpointMemoryVisual')+'\nreturn step07CheckpointMemoryVisual;')(),svg=render();
+ const row=k=>[...svg.match(new RegExp('data-checkpoint-row="'+k+'"[^>]*>([\\s\\S]*?)(?=<g data-checkpoint-row=|</svg>)'))[1].matchAll(/data-value="([^"]+)"/g)].map(m=>m[1]);
+ assert.deepEqual(row('hwc'),['R0','G0','B0','R1','G1','B1','R2','G2','B2']);assert.deepEqual(row('physical'),row('hwc'));assert.deepEqual(row('logical'),['R0','R1','R2','G0','G1','G2','B0','B1','B2']);assert.deepEqual(row('packed'),row('logical'));assert.match(svg,/False/);assert.match(svg,/True \(예상\)/);
+ const phases=JSON.parse(page.match(/^const STEP07_LESSON = (\{.*\});$/m)[1])['07-11'].map(v=>v[1]),old=["실행해서 Tensor 변환 결과 확인","자, 여기까지 작성했으면 일단 코드를 한번 실행해 볼게요. ImageTensorTest.py를 저장해 주시고, 앞에서 했던 것과 동일하게 AI 폴더의 PowerShell에서 화면에 보이는 명령어를 실행해 주세요.\n\n먼저 CHW Shape가 [3, 96, 96]으로 출력되었죠? 그다음 Batch 차원을 추가한 NCHW Shape는 [1, 3, 96, 96]으로 출력되었는지 확인해 주세요.\n\n마지막으로 Before Contiguous가 False로 나올 건데요. 이 값은 contiguous()를 호출하기 전에 is_contiguous()를 실행한 결과예요. 그러니까 지금 메모리가 연속적이지 않다는 뜻이 아니라, 메모리 배치를 정리하기 전의 상태를 출력한 거예요.\n\n자, 이렇게 해서 세 가지 출력값을 확인했으니까 다음 페이지에서는 contiguous()를 적용한 이후의 상태와 자료형, 데이터의 개수와 크기도 확인해 보도록 하겠습니다." ][1];
+ const vis=[true,false,null,true,false,true,null,false],legacy=[...phases.slice(0,7),old];
+ const r=editHarness({step07:{10:{phaseLayout:'step07-checkpoint-v1',notes:legacy.join('\n\n'),phaseNotes:legacy,phaseStudentVisible:vis}}}).readEdits('step07')[10];assert.equal(r.phaseNotes[7],null);assert.equal(r.notes,phases.join('\n\n'));assert.deepEqual(r.phaseStudentVisible,vis);
+ const ref={id:'keep',phase:7,start:0,quote:'자,',title:'ref',image:''};const custom=editHarness({step07:{10:{phaseLayout:'step07-checkpoint-v1',phaseNotes:[...legacy.slice(0,7),'custom 11-8'],phaseStudentVisible:vis,noteReferences:[ref]}}}).readEdits('step07')[10];assert.equal(custom.phaseNotes[7],'custom 11-8');assert.deepEqual(custom.phaseStudentVisible,vis);assert.deepEqual(custom.noteReferences,[ref]);
+ const linked=editHarness({step07:{10:{phaseLayout:'step07-checkpoint-v1',phaseNotes:legacy,noteReferences:[ref]}}}).readEdits('step07')[10];assert.equal(linked.phaseNotes[7],old);
+ });
