@@ -892,7 +892,7 @@ test('M01 is separate from project STEPs and uses task-based active-time estimat
  const c=lessonData().find(c=>c.step==='M01'),l=JSON.parse(page.match(/^const M01_LESSON = (\{.*\});$/m)[1]),timing=JSON.parse(page.match(/^const M01_TIMING = (\{.*\});$/m)[1]);
  assert.equal(c.slides.length,18);assert.equal(Object.keys(l).length,18);assert.equal(timing.total,503);assert.deepEqual(timing.days,{'1':133,'2':215,'3':155});assert.equal(timing.scheduledHours,9);assert.equal(timing.unallocatedHours,15);assert.equal(l['M01-01'][0][3],1);
  let phaseCount=0;const sums={설명:0,시연:0,실습:0,검증:0},days=[0,0,0];
- for(let i=0;i<18;i++){const p=l['M01-'+String(i+1).padStart(2,'0')];assert.equal(c.slides[i].cards.length,p.length);assert.equal(c.slides[i].notes,p.map(x=>x[1]).join('\n\n'));for(const [title,notes,visual,min,kind,reason] of p){assert.ok(title&&notes&&visual.kind&&Number.isInteger(min)&&min>0&&typeof reason==='string'&&reason.length>5);if(kind==='설명')assert.ok(min<=3);assert.ok(notes.includes('['+kind+' · '+min+'분]'));sums[kind]+=min;days[Math.floor(i/6)]+=min;phaseCount++;}}
+ for(let i=0;i<18;i++){const p=l['M01-'+String(i+1).padStart(2,'0')];assert.equal(c.slides[i].cards.length,p.length);assert.equal(c.slides[i].notes,p.map(x=>x[1]).join('\n\n'));for(const [title,notes,visual,min,kind,reason] of p){assert.ok(title&&notes&&visual.kind&&Number.isInteger(min)&&min>0&&typeof reason==='string'&&reason.length>5);if(kind==='설명')assert.ok(min<=3);assert.ok(!/^\[(?:설명|시연|실습|검증) · \d+분\]/.test(notes));sums[kind]+=min;days[Math.floor(i/6)]+=min;phaseCount++;}}
  assert.deepEqual(days,[133,215,155]);assert.equal(days.reduce((n,v)=>n+v,0),timing.total);assert.deepEqual(sums,timing.kinds);assert.equal(phaseCount,timing.phases);assert.ok(sums.실습>sums.설명);
  assert.equal(lessonData().slice(0,8).map(c=>c.step).join(','),'01,02,03,04,05,06,07,08');assert.ok(c.codeFiles.some(f=>f.name==='smoke.cpp'&&f.text.includes('M01_READY')));
  const h=editHarness({stepM01:{0:{phaseNotes:['custom'],phaseStudentVisible:[false],hiddenVisuals:['v1-12345678-card-12345678-0']}}});const row=h.readEdits('stepM01')[0];assert.equal(row.phaseNotes[0],'custom');assert.deepEqual(h.buildNotesBackupData().courses.M01[0].phaseStudentVisible,[false]);
@@ -910,4 +910,11 @@ test('M01 v0.15.48 state transitions, both PR roles, safe clone and same source 
  assert.ok(p(14,2)[1].includes('Ctrl+O')&&p(14,2)[1].includes('Ctrl+X'));const sh=p(15,2)[2].text;assert.ok(sh.indexOf('chmod u-x')<sh.indexOf('./check.sh')&&sh.indexOf('./check.sh')<sh.indexOf('chmod u+x'));
  const clone=p(17,2)[2].text;assert.ok(clone.includes('test -f')&&clone.includes('&& git clone')&&clone.includes('then')&&clone.includes('CLONE_FAILED'));assert.ok(p(12,4)[2].text.includes('git rev-parse HEAD:smoke.cpp')&&p(17,3)[2].text.includes('git rev-parse HEAD:smoke.cpp')&&p(17,3)[2].text.includes('g++ smoke.cpp -o smoke && ./smoke'));
  assert.ok(page.includes('legacyM01Title')&&page.includes('DAY 01 통과 조건과 피드백')&&page.includes('DAY 02 협업 확인'));
+});
+
+
+test('M01 hides planning times from teaching UI and shows static flow nodes without false progress',()=>{
+ const c=lessonData().find(c=>c.step==='M01'),l=JSON.parse(page.match(/^const M01_LESSON = (\{.*\});$/m)[1]),t=JSON.parse(page.match(/^const M01_TIMING = (\{.*\});$/m)[1]);
+ assert.ok(!/\d+시간|\d+분/.test(c.desc));assert.ok(c.slides.every(s=>!/예상 \d+분/.test(s.sub)));assert.ok(Object.values(l).flat().every(p=>!/^\[(?:설명|시연|실습|검증) · \d+분\]/.test(p[1])));
+ assert.equal(t.total,503);assert.equal(t.scheduledHours,9);assert.equal(t.phases,75);assert.ok(!page.includes('m01-phase-time'));assert.ok(page.includes("case'flow':return flow(v.items,-1);"));
 });
