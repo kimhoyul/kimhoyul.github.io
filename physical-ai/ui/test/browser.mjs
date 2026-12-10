@@ -559,7 +559,7 @@ try {
     }
     selectCourse('02'); nav(2); return report;
   });
-  assert.equal(sceneReport.length, 107);
+  assert.equal(sceneReport.length, 115);
   await until(popup, () => document.body.classList.contains('student-blackout'));
   assert.equal(await popup.locator('.stage').count(), 0);
   await shot(popup, '08-blackout');
@@ -621,7 +621,7 @@ try {
   await teacher.evaluate(()=>nav(5));
   await popup.waitForFunction(()=>!document.body.classList.contains('student-blackout'));
   assert.ok((await teacher.locator('#notes').textContent()).includes('Inference Test PASS'));
-  results.push('107/107 scenes render; STEP 02 final Runtime verification, STEP 05 inference blackout and completed source');
+  results.push('115/115 scenes render; STEP 02 final Runtime verification, STEP 05 inference blackout and completed source');
   // STEP 06: test every active scene, every demo phase and base mode without changing saved student visibility.
   await teacher.evaluate(()=>{selectCourse('06');nav(0)});
   const step06Pages=await teacher.evaluate(()=>slideCount);
@@ -677,7 +677,7 @@ try {
       }
     }return report;
   });
-  assert.equal(checks.length,107);
+  assert.equal(checks.length,115);
   assert.ok(checks.every(v=>v.visual===v.page+'-'+v.phase&&v.notes&&!v.picker),JSON.stringify(checks.filter(v=>v.visual!==v.page+'-'+v.phase||!v.notes||v.picker)));
   await teacher.evaluate(()=>nav(2));
   for(let phase=1;phase<=3;phase++){
@@ -1042,10 +1042,10 @@ try {
 
   const m01Report=await teacher.evaluate(()=>{selectCourse('M01');const c=COURSES.find(c=>c.step==='M01'),rows=[];for(let n=0;n<c.slides.length;n++){nav(n);const phases=M01_LESSON['M01-'+String(n+1).padStart(2,'0')];for(let p=0;p<phases.length;p++){const visual=document.querySelector('#current [data-m01-visual]'),active=document.querySelector('#notes [aria-current="step"] .phase-text'),norm=s=>s.replace(/\s+/g,' ').trim();rows.push({id:(n+1)+'-'+(p+1),rendered:visual?.dataset.m01Visual,notes:!!active&&norm(active.textContent)===norm(phases[p][1]),timing:!!visual?.querySelector('.m01-phase-time')||/계획\s+\d+분/.test(visual?.textContent||''),falseProgress:visual?.querySelectorAll('.demo-node.done,.demo-node.on,.demo-link.on').length??-1,subtitleTiming:/예상\s+\d+분/.test(document.querySelector('#current .subtitle')?.textContent||''),private:JSON.stringify(studentPayload()).includes(phases[p][1])});if(p+1<phases.length)document.querySelector('#d-next').click();}}return {rows,expected:M01_TIMING.phases}});
   assert.equal(m01Report.rows.length,m01Report.expected);for(const r of m01Report.rows){assert.equal(r.id,r.rendered);assert.equal(r.notes,true,JSON.stringify(r));assert.equal(r.timing,false,JSON.stringify(r));assert.equal(r.falseProgress,0,JSON.stringify(r));assert.equal(r.subtitleTiming,false,JSON.stringify(r));assert.equal(r.private,false);}
-  const moduleChecks=[{n:0,p:0,id:'1-1',term:'소스 파일'},{n:1,p:1,id:'2-2',term:'Get-Location'},{n:7,p:0,id:'8-1',term:'Staging Area'},{n:7,p:1,id:'8-2',term:'git diff --cached'},{n:4,p:1,id:'5-2',term:'F10'},{n:9,p:3,id:'10-4',term:'cl /EHsc'},{n:11,p:2,id:'12-3',term:'Files changed'},{n:13,p:1,id:'14-2',term:'Ctrl+O'},{n:14,p:1,id:'15-2',term:'Permission denied'},{n:16,p:1,id:'17-2',term:'CLONE_FAILED'},{n:10,p:2,id:'11-3',term:'<<<<<<< HEAD'},{n:15,p:2,id:'16-3',term:'127.0.0.1:8765'},{n:17,p:3,id:'18-4',term:'실제 수업 시간'}];
+  const moduleChecks=[{"n":0,"p":0,"id":"1-1","term":"소스 파일"},{"n":0,"p":1,"id":"1-2","term":"10 + 20"},{"n":1,"p":2,"id":"2-3","term":"OFF · ON"},{"n":2,"p":2,"id":"3-3","term":"RAM"},{"n":5,"p":1,"id":"6-2","term":"Get-Location"},{"n":7,"p":4,"id":"8-5","term":"컴파일"},{"n":9,"p":4,"id":"10-5","term":"F10"},{"n":14,"p":2,"id":"15-3","term":"git diff --cached"},{"n":16,"p":5,"id":"17-6","term":"cl /EHsc"},{"n":19,"p":2,"id":"20-3","term":"Files changed"},{"n":21,"p":4,"id":"22-5","term":"Ctrl+O"},{"n":22,"p":2,"id":"23-3","term":"./check.sh"},{"n":23,"p":5,"id":"24-6","term":"127.0.0.1:8765"},{"n":24,"p":2,"id":"25-3","term":"CLONE_FAILED"},{"n":25,"p":1,"id":"26-2","term":"M01_FINAL"}];
   for(const c of moduleChecks){await teacher.evaluate(({n,p})=>{nav(n);for(let i=0;i<p;i++)document.querySelector('#d-next').click()},{n:c.n,p:c.p});for(const receiver of [teacher,popup,student]){const root=receiver===teacher?'#current':'#studentPreview',loc=receiver.locator(root+' [data-m01-visual="'+c.id+'"]');await loc.waitFor();assert.ok((await loc.textContent()).includes(c.term));assert.equal(await loc.locator('.m01-phase-time,.demo-node.done,.demo-node.on,.demo-link.on').count(),0);if(c.id==='1-1'){assert.equal(await loc.locator('.demo-node').count(),3);const colors=await loc.locator('.demo-node').evaluateAll(nodes=>nodes.map(n=>{const s=getComputedStyle(n);return [s.backgroundColor,s.borderColor,s.color,getComputedStyle(n.querySelector('b')).color].join('|')}));assert.equal(new Set(colors).size,1);}}await shot(teacher,'m01-'+c.id);}
   await teacher.evaluate(()=>nav(0));await teacher.locator('#studentScreenToggle').click();for(const receiver of [popup,student])await until(receiver,()=>document.body.classList.contains('student-blackout'));await teacher.locator('#studentScreenToggle').click();for(const receiver of [popup,student])await receiver.locator('#studentPreview [data-m01-visual="1-1"]').waitFor();
-  assert.equal(await teacher.evaluate(()=>buildNotesBackupData().courses.M01[0].phaseStudentVisible[0]),true);
+  assert.equal(await teacher.evaluate(()=>buildNotesBackupData().courses.M01[100].phaseStudentVisible[0]),true);
   results.push('M01: independent foundation course, every timed phase renders, teacher narration, PowerShell/Git/Bash examples, popup/LAN, visibility and backup');
 
   await teacher.locator('#end').click();
