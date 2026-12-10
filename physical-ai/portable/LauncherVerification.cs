@@ -49,6 +49,7 @@ internal static class LauncherVerification {
         log.Add("Shared-data migration copies only known files, preserves source and never overwrites established data");
         Exception failure = null;
         int phase = 0, serverPort = 0;
+        bool setupRequested = false;
         DateTime deadline = DateTime.UtcNow.AddSeconds(65);
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         timer.Tick += delegate {
@@ -56,12 +57,20 @@ internal static class LauncherVerification {
                 if (DateTime.UtcNow > deadline) throw new Exception("Launcher verification timeout at phase " + phase + ": " + Find<TextBlock>(studio,"StatusDetail").Text);
                 if (phase == 0) {
                     var setup = app.Windows.OfType<SetupAccount>().FirstOrDefault(w => w.IsVisible);
-                    if (setup == null || !setup.IsLoaded) return;
+                    if (setup == null || !setup.IsLoaded) {
+                        if (!setupRequested && Find<Button>(studio,"OpenTeacher").IsEnabled && Find<Button>(studio,"Account").IsEnabled) {
+                            Require(Find<TextBlock>(studio,"Status").Text == "테스트 모드", "Account-free test mode not ready");
+                            Require(!File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"data","account.json")), "Unexpected test account file");
+                            Capture((FrameworkElement)studio.Content, output, "02-unconfigured");
+                            setupRequested = true;
+                            studio.Dispatcher.BeginInvoke(new Action(() => Click(Find<Button>(studio,"Account"))));
+                        }
+                        return;
+                    }
                     Require(setup.WindowStyle == WindowStyle.None && WindowChrome.GetWindowChrome(setup) != null, "Setup uses default Windows chrome");
                     Require(Solid(setup.Background) == Color.FromRgb(8,9,10), "Setup background mismatch");
-                    Require(!Find<Button>(studio,"OpenTeacher").IsEnabled, "Teacher must remain disabled until account creation");
+                    Require(Find<Button>(studio,"OpenTeacher").IsEnabled, "Teacher test access must remain enabled without account");
                     Capture((FrameworkElement)setup.Content, output, "01-account");
-                    Capture((FrameworkElement)studio.Content, output, "02-unconfigured");
                     Find<TextBox>(setup,"AccountId").Text = "launcher-test";
                     Find<PasswordBox>(setup,"AccountPassword").Password = "isolated-launcher-2026";
                     Find<PasswordBox>(setup,"AccountConfirm").Password = "mismatch";
@@ -71,7 +80,7 @@ internal static class LauncherVerification {
                     Find<PasswordBox>(setup,"AccountConfirm").Password = "isolated-launcher-2026";
                     phase = 1;
                     Click(Find<Button>(setup,"CreateAccount"));
-                    log.Add("Real local account dialog, disabled teacher action, password confirmation and account creation");
+                    log.Add("Account-free test launcher, optional local account dialog, password confirmation and account creation");
                     return;
                 }
                 if (phase == 1) {

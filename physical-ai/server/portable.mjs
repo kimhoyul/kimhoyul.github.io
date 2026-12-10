@@ -15,7 +15,8 @@ if (!Number.isInteger(settings.port) || settings.port < 1024 || settings.port > 
 const store = await createPortableStore(dataDir);
 let closing = false;
 const stop = async () => { if (closing) return; closing = true; await live.close(); process.exit(0); };
-const live = createLectureServer({ portable: { store, staticRoot: root, controlKey, interfaces: lanInterfaces, shutdown: stop } });
+// Temporary local-only testing feature; set LECTURE_TEST_LOGIN=0 before starting the launcher to disable.
+const live = createLectureServer({ portable: { store, staticRoot: root, controlKey, interfaces: lanInterfaces, shutdown: stop, testLogin: process.env.LECTURE_TEST_LOGIN !== '0' } });
 live.server.on('error', error => {
   console.error(error.code === 'EADDRINUSE' ? '8787 또는 설정한 포트가 사용 중입니다. 다른 실행 창을 종료하거나 공용 data/settings.json의 port를 변경하세요.' : '서버를 시작할 수 없습니다: ' + error.code);
   process.exit(1);

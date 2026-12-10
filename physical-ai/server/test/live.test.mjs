@@ -146,3 +146,9 @@ test('malformed and oversized ink is rejected without accepting other fields',()
 });
 
  test('Python practice phases survive LAN normalization without private narration',()=>{const p=normalizePacket({index:1,slide:{step:'04',kind:'lessonCode',pythonPhases:[{end:6,begin:0,visual:null,diff:{file:'CreateTestModel.py',rows:[['+','import torch']]},notes:'private'}]},state:{demo:{key:'04-13',mode:'demo',phase:0}}});assert.deepEqual(p.slide.pythonPhases,[{end:6,begin:0,visual:null,diff:{file:'CreateTestModel.py',rows:[['+','import torch']]}}]);});
+
+test('public live server never issues passwordless test teacher sessions', async t => {
+  const { req, teacher } = await setup(t);
+  assert.equal((await req('/teacher-test-sessions', {})).status, 403);
+  assert.ok(await teacher());
+});

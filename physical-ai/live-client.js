@@ -11,7 +11,8 @@
       apiBase = url.origin;
     } catch { configError = '서버 주소 설정을 확인해 주세요.'; }
   }
-  let teacherToken = '', studentToken = '', onlineActive = false, studentName = '';
+  let teacherToken = '', testTeacher = false, studentToken = '', onlineActive = false, studentName = '';
+  const testLoginAvailable = config.portable === true && config.localTeacher === true && config.testLogin === true && apiBase === location.origin;
   let statusText = apiBase ? '온라인 강의 로그인 필요' : configError || '온라인 서버 미설정 · 로컬 강의 사용 가능';
   let sendTimer=null, sendChain = Promise.resolve(), lastSent = '', streamAbort, studentRun = 0, liveInk=null, publishBusy=false, publishAgain=false, publishForce=false, lastLinksSignature=null;
   const style = document.createElement('style');
@@ -88,7 +89,7 @@
       <p>학생은 이름을 입력해 강의에 참여하고, 강사가 보여 주는 현재 장면과 공유 링크를 볼 수 있습니다.</p>
       <p class="live-message" id="liveEntryMessage" role="status"></p><div class="live-forms">
       <form id="liveStudentForm"><h2>학생 접속</h2><label for="liveStudentName">학생 이름</label><input id="liveStudentName" autocomplete="name" maxlength="40" required><button class="primary" type="submit">강의 참여</button><p class="live-info">이름은 서버 메모리에 최대 12시간 보관되며, 나가기를 누르면 삭제됩니다.</p></form>
-      ${isRemoteStudent ? '' : '<form id="liveTeacherForm"><h2>강사 접속</h2><label for="liveTeacherId">강사 아이디</label><input id="liveTeacherId" autocomplete="username" maxlength="100" required><label for="liveTeacherPassword">비밀번호</label><input id="liveTeacherPassword" type="password" autocomplete="current-password" maxlength="256" required><button class="primary" type="submit">강사 로그인</button><p class="live-info">계정은 강의 서버에서 확인합니다. 휴대형 버전은 실행 프로그램에서 최초 계정을 생성하세요.</p></form>'}
+      ${isRemoteStudent ? '' : '<form id="liveTeacherForm"><h2>강사 접속</h2><label for="liveTeacherId">강사 아이디</label><input id="liveTeacherId" autocomplete="username" maxlength="100" required><label for="liveTeacherPassword">비밀번호</label><input id="liveTeacherPassword" type="password" autocomplete="current-password" maxlength="256" required><button class="primary" type="submit">강사 로그인</button>' + (testLoginAvailable ? '<button id="liveTestLogin" type="button">테스트 로그인 (계정 없이)</button><p class="live-info">테스트 기간에는 계정 입력 없이 강사 화면을 사용합니다. 이 PC의 기존 대본과 설정을 사용하며 GitHub 동기화 설정 변경은 정식 로그인에서만 가능합니다.</p>' : '<p class="live-info">계정은 강의 서버에서 확인합니다. 휴대형 버전은 실행 프로그램에서 최초 계정을 생성하세요.</p>') + '</form>'}
       </div>${!apiBase && !isRemoteStudent ? '<p><button id="liveBackLocal">로컬 강의로 돌아가기</button></p>' : ''}</div>`;
     if (isRemoteStudent) entry.querySelector('.live-forms').style.gridTemplateColumns = '1fr';
     $('liveEntryMessage').textContent = message || (apiBase ? '접속할 유형을 선택해 주세요.' : configError || '온라인 서버 미설정 · 서버와 강사 계정을 설정한 후 참여할 수 있습니다.');
@@ -103,17 +104,21 @@
       }
       studentName = name; await joinStudent();
     };
-    if ($('liveTeacherForm')) $('liveTeacherForm').onsubmit = async event => {
-      event.preventDefault(); const button = event.submitter; if (button) button.disabled = true;
+    let loginBusy = false;
+    async function loginTeacher(test = false) {
+      if (loginBusy || (test && !testLoginAvailable)) return;
+      loginBusy = true; const buttons = $('liveTeacherForm').querySelectorAll('button'); buttons.forEach(b => { b.disabled = true; });
       const id = $('liveTeacherId').value, password = $('liveTeacherPassword').value;
       try {
-        await health(); const data = await request('/teacher-sessions', { id, password });
+        await health(); const data = test ? await request('/teacher-test-sessions', {}) : await request('/teacher-sessions', { id, password });
         onlineActive = false; clearTimeout(sendTimer); sendTimer=null; publishForce=false; publishAgain=false; liveInk=null; if (view === 'teacher') end(); view = 'home';
-        teacherToken = data.token; syncState=undefined; if(syncDialog?.open)syncDialog.close(); await restorePortableData(); lastSent = ''; setStatus('강사 인증됨 · 강의 시작 대기');
+        teacherToken = data.token; testTeacher = data.test === true; syncState=undefined; if(syncDialog?.open)syncDialog.close(); await restorePortableData(); lastSent = ''; setStatus(testTeacher ? '테스트 로그인됨 · 강의 시작 대기' : '강사 인증됨 · 강의 시작 대기');
         entry.hidden = true; $('app').hidden = false; renderHome();
       } catch (error) { $('liveEntryMessage').textContent = error.message; $('liveEntryMessage').classList.add('live-error'); }
-      finally { if ($('liveTeacherPassword')) $('liveTeacherPassword').value = ''; if (button) button.disabled = false; }
-    };
+      finally { if ($('liveTeacherPassword')) $('liveTeacherPassword').value = ''; buttons.forEach(b => { b.disabled = !apiBase; }); loginBusy = false; }
+    }
+    if ($('liveTeacherForm')) $('liveTeacherForm').onsubmit = event => { event.preventDefault(); void loginTeacher(); };
+    if ($('liveTestLogin')) $('liveTestLogin').onclick = () => void loginTeacher(true);
     if (apiBase) health().catch(error => { if (!entry.hidden) $('liveEntryMessage').textContent = '서버 연결 또는 설정 확인 필요: ' + error.message; });
   }
   function validLinks(links) {
@@ -202,7 +207,7 @@
   function teacherError(error) {
     if (error.authToken && error.authToken !== teacherToken) return;
     lastSent = ''; setStatus(error.status === 401 ? '강사 인증 만료 · 다시 로그인 필요' : '온라인 연결 끊김 · 학생에게 미전송');
-    if (error.status === 401) { teacherToken = ''; onlineActive = false; liveInk=null; }
+    if (error.status === 401) { teacherToken = ''; testTeacher = false; onlineActive = false; liveInk=null; }
   }
   function enqueue(work) { sendChain = sendChain.then(work).catch(teacherError); return sendChain; }
   // Throttle stroke snapshots without starving state updates or piling up queued requests.
@@ -243,11 +248,11 @@
     if(syncDialog?.open){$('notesSyncNow').disabled=syncBusy||!value.enabled;$('notesSyncRestore').disabled=syncBusy||!value.enabled;$('notesSyncDisable').disabled=syncBusy||!value.enabled;}
   }
   async function refreshSyncStatus() {
-    if(!config.portable||!teacherToken||isStudent||syncBusy)return;
+    if(!config.portable||!teacherToken||testTeacher||isStudent||syncBusy)return;
     try{const token=teacherToken,value=await request('/teacher-notes-sync',undefined,token);if(token===teacherToken)showSyncState(value);}catch{}
   }
   function openNotesSync() {
-    if(!config.portable||!teacherToken||isStudent)return;
+    if(!config.portable||!teacherToken||testTeacher||isStudent)return;
     if(!syncDialog){
       syncDialog=document.createElement('dialog');syncDialog.id='notesSyncDialog';
       syncDialog.style.cssText='width:min(540px,92vw);max-height:85vh;overflow:auto;padding:24px;border:1px solid var(--ring);border-radius:14px;background:var(--surface);color:var(--foreground)';
@@ -298,13 +303,13 @@
         catch { notify('data 저장 실패 · 내용 내보내기로 백업한 후 다시 로그아웃하세요.'); return; }
       }
       onlineActive = false; clearTimeout(sendTimer); sendTimer=null; publishForce=false; publishAgain=false; liveInk=null; const token = teacherToken;
-      if(syncDialog?.open)syncDialog.close(); syncState=undefined; await enqueue(() => request('/logout', {}, token)); teacherToken = ''; lastSent = '';
+      if(syncDialog?.open)syncDialog.close(); syncState=undefined; await enqueue(() => request('/logout', {}, token)); teacherToken = ''; testTeacher = false; lastSent = '';
       if (view === 'teacher') end(); setStatus('온라인 강의 로그아웃됨'); showEntry();
     };
     tools.append(status,button);
     if (!config.portable) {
       const download = document.createElement('a'); download.textContent = 'Windows 휴대형 다운로드';
-      download.href = 'https://github.com/kimhoyul/kimhoyul.github.io/releases/tag/physical-ai-v0.15.37';
+      download.href = 'https://github.com/kimhoyul/kimhoyul.github.io/releases/tag/physical-ai-v0.15.38';
       download.target = '_blank'; download.rel = 'noopener noreferrer'; tools.append(download);
     }
     if (config.portable && teacherToken) {
@@ -313,7 +318,8 @@
       const roster = document.createElement('button'); roster.textContent = '접속 학생';
       roster.onclick = async () => { try { const data = await request('/students', undefined, teacherToken); window.lectureShowRoster ? window.lectureShowRoster(data.students) : alert('접속 학생 ' + data.students.length + '명\n' + data.students.map(row => row.name).join('\n')); } catch (error) { notify(error.message); } };
       tools.append(roster);
-      const sync=document.createElement('button');sync.id='notesSyncButton';sync.textContent='GitHub 동기화';sync.onclick=openNotesSync;tools.append(sync);if(syncState)showSyncState(syncState);
+      if (testTeacher) { const badge = document.createElement('span'); badge.id = 'testTeacherMode'; badge.className = 'live-status'; badge.textContent = '테스트 모드'; tools.append(badge); }
+      else { const sync=document.createElement('button');sync.id='notesSyncButton';sync.textContent='GitHub 동기화';sync.onclick=openNotesSync;tools.append(sync);if(syncState)showSyncState(syncState); }
     } actions.appendChild(tools);
   }
   if (!isStudent) {

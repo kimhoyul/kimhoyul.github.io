@@ -14,13 +14,13 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 const password = 'isolated-test-password-only';
 const key = randomBytes(32).toString('hex');
 const sample = { index: 7, blackout: true, slide: { kind: 'lessonHero', step: '01', title: '8페이지', notes: 'secret-notes' }, state: { demo: { phase: 2 } }, links: [{ label: '실습', url: 'http://192.168.1.10:8787/' }] };
-async function setup(t, configured = true) {
+async function setup(t, configured = true, testLogin = false) {
   const dir = await mkdtemp(join(tmpdir(), 'lecture-portable-test-'));
   t.after(async () => { assert.ok(resolve(dir).startsWith(resolve(tmpdir()) + '\\') || resolve(dir).startsWith(resolve(tmpdir()) + '/')); await rm(dir, { recursive: true, force: true }); });
   const store = await createPortableStore(dir);
   if (configured) await store.setup('강사', password);
   const interfaces = [{ name: 'test-lan', address: '192.168.50.10', netmask: '255.255.255.0' }];
-  const app = createLectureServer({ portable: { store, staticRoot: root, controlKey: key, interfaces: () => interfaces } });
+  const app = createLectureServer({ portable: { store, staticRoot: root, controlKey: key, interfaces: () => interfaces, testLogin } });
   await new Promise(resolve => app.server.listen(0, '127.0.0.1', resolve));
   t.after(() => app.close());
   const port = app.server.address().port, base = `http://127.0.0.1:${port}`;
@@ -149,3 +149,51 @@ test('GitHub sync settings are localhost teacher-only and disabled by default',a
 });
 
  test('Student visibility is accepted as private teacher data only in boolean or null phase arrays',()=>{const key='physicalai-lecture-step04-v1',valid={[key]:JSON.stringify({13:{phaseStudentVisible:[true,false,null]}})};assert.deepEqual(validateStorage(valid),valid);assert.throws(()=>validateStorage({[key]:JSON.stringify({13:{phaseStudentVisible:['true']}})}));});
+
+test('local test login without account, normal teacher capabilities, protected sync, and LAN denial', async t => {
+  const { req, admin, student, teacher, base, port, dir, store } = await setup(t, false, true);
+  assert.equal((await admin('/portable/status')).data.ready, false);
+  assert.equal((await admin('/portable/status')).data.testLogin, true);
+  assert.equal((await req('/health')).status, 200);
+  assert.ok((await req('/live-config.js')).data.includes('"testLogin":true'));
+  assert.ok((await req('/live-config.js', { lan: true })).data.includes('"testLogin":false'));
+  assert.equal((await req('/teacher-sessions', { body: { id: '강사', password } })).status, 503);
+  assert.equal((await req('/teacher-test-sessions', { body: {} })).status, 403);
+  assert.equal((await req('/teacher-test-sessions', { body: {}, headers: { Origin: 'https://attacker.example' } })).status, 403);
+  assert.equal((await req('/teacher-test-sessions', { body: {}, headers: { Origin: base, 'Sec-Fetch-Site': 'cross-site' } })).status, 403);
+  assert.equal((await req('/teacher-test-sessions', { body: {}, lan: true, headers: { Origin: `http://192.168.50.10:${port}`, 'X-Forwarded-For': '127.0.0.1' } })).status, 403);
+  assert.equal((await req('/teacher-test-sessions', { body: { id: 'fake' }, headers: { Origin: base } })).status, 400);
+  const signed = await req('/teacher-test-sessions', { body: {}, headers: { Origin: base } });
+  assert.equal(signed.status, 201); assert.equal(signed.data.role, 'teacher'); assert.equal(signed.data.test, true);
+  const token = signed.data.token;
+  assert.equal(store.credentials, null); await assert.rejects(readFile(join(dir, 'account.json')), { code: 'ENOENT' });
+  const storage = { 'physicalai-narration-view-v1': 'all' };
+  assert.equal((await req('/teacher-data', { token, body: { storage } })).status, 200);
+  assert.deepEqual((await req('/teacher-data', { token })).data.storage, storage);
+  assert.equal((await req('/state', { token, body: sample })).status, 200);
+  assert.equal((await req('/students', { token })).status, 200);
+  assert.equal((await req('/teacher-notes-sync', { token })).status, 403);
+  for (const action of ['configure', 'restore', 'disable', 'sync']) assert.equal((await req('/teacher-notes-sync', { token, body: { action } })).status, 403);
+  assert.equal((await req('/portable/setup', { token, body: { id: 'fake', password } })).status, 403);
+  assert.equal((await req('/teacher-data', { token, lan: true })).status, 403);
+  assert.equal((await req('/state', { token, lan: true, body: sample })).status, 403);
+  const studentToken = await student(); assert.ok(studentToken);
+  assert.equal((await req('/teacher-data', { token: studentToken })).status, 403);
+  assert.equal((await req('/logout', { token, body: {} })).status, 200);
+  assert.equal((await req('/teacher-data', { token })).status, 401);
+  assert.equal((await admin('/portable/setup', { id: '강사', password })).status, 201);
+  const normalToken = await teacher(); assert.ok(normalToken);
+  assert.equal((await req('/teacher-notes-sync', { token: normalToken })).status, 200);
+  assert.deepEqual((await req('/teacher-data', { token: normalToken })).data.storage, storage);
+  const accountBefore = await readFile(join(dir, 'account.json'), 'utf8');
+  const again = await req('/teacher-test-sessions', { body: {}, headers: { Origin: base } });
+  assert.equal(again.status, 201); assert.equal((await req('/teacher-data', { token: normalToken })).status, 401);
+  assert.equal(await readFile(join(dir, 'account.json'), 'utf8'), accountBefore);
+});
+test('test login feature disabled by default and normal authentication unchanged', async t => {
+  const { req, admin, base, teacher } = await setup(t);
+  assert.equal((await admin('/portable/status')).data.testLogin, false);
+  assert.ok((await req('/live-config.js')).data.includes('"testLogin":false'));
+  assert.equal((await req('/teacher-test-sessions', { body: {}, headers: { Origin: base } })).status, 403);
+  assert.ok(await teacher());
+});

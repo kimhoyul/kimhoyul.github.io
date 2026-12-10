@@ -13,8 +13,7 @@ await mkdir(output, { recursive: true });
 const dataDir = await mkdtemp(join(tmpdir(), 'lecture-glass-browser-'));
 const store = await createPortableStore(dataDir);
 const password = 'isolated-browser-test-2026';
-await store.setup('ui-test', password);
-const app = createLectureServer({ portable: { store, staticRoot: root, controlKey: 'a'.repeat(64), interfaces: lanInterfaces } });
+const app = createLectureServer({ portable: { store, staticRoot: root, controlKey: 'a'.repeat(64), interfaces: lanInterfaces, testLogin: true } });
 await new Promise(resolve => app.server.listen(18873, '::', resolve));
 const base = 'http://localhost:18873';
 const lanHost = lanInterfaces()[0]?.address;
@@ -48,7 +47,7 @@ async function login(page) {
   await page.goto(base);
   await page.locator('#liveTeacherId').fill('ui-test');
   await page.locator('#liveTeacherPassword').fill(password);
-  await page.locator('#liveTeacherForm button').click();
+  await page.locator('#liveTeacherForm button[type=submit]').click();
   await page.locator('#start').waitFor({ state: 'visible' });
 }
 try {
@@ -57,7 +56,23 @@ try {
   await checkDark(teacher, '.live-entry', darkBG, lightInk);
   await checkDark(teacher, '.live-entry form', darkSurface, lightInk);
   await shot(teacher, '01-login');
+  assert.equal(store.credentials, null);
+  assert.equal(await teacher.locator('#liveTestLogin').isVisible(), true);
+  assert.equal(await teacher.locator('#liveTeacherId').inputValue(), '');
+  assert.equal(await teacher.locator('#liveTeacherPassword').inputValue(), '');
+  await teacher.locator('#liveTestLogin').click();
+  await teacher.locator('#start').waitFor({ state: 'visible' });
+  assert.equal(await teacher.locator('#testTeacherMode').innerText(), '테스트 모드');
+  assert.equal(await teacher.locator('#notesSyncButton').count(), 0);
+  assert.equal(store.credentials, null);
+  await shot(teacher, '01-test-login');
+  await teacher.getByRole('button', { name: '온라인 로그아웃', exact: true }).click();
+  await teacher.locator('#liveTestLogin').waitFor({ state: 'visible' });
+  await store.setup('ui-test', password);
   await login(teacher);
+  assert.equal(await teacher.locator('#testTeacherMode').count(), 0);
+  assert.equal(await teacher.locator('#notesSyncButton').count(), 1);
+  results.push('Passwordless local test login before account creation, restricted GitHub settings, logout, and normal login verified');
   await teacher.locator('#glassQuality select').waitFor();
   const nativeWebGL = await teacher.locator('#glassQuality option[value=full]').isEnabled();
   if (nativeWebGL) {
@@ -305,6 +320,7 @@ try {
   const student = await context.newPage();
   await student.goto((lanHost ? `http://${lanHost}:18873` : base) + '/?student=live');
   assert.equal(await student.locator('#liveTeacherForm').count(), 0);
+  assert.equal(await student.locator('#liveTestLogin').count(), 0);
   await student.locator('#liveStudentName').fill('테스트 학생');
   await student.locator('#liveStudentForm button').click();
   await student.locator('#studentPreview .stage').waitFor();

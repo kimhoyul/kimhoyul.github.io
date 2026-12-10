@@ -5,7 +5,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { hashPassword, validHash } from './password.mjs';
 import { createNotesSync } from './notes-sync.mjs';
 
-export const VERSION = '0.15.37';
+export const VERSION = '0.15.38';
 export const isLoopback = ip => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip);
 const ipv4 = ip => ip?.replace(/^::ffff:/, '');
 const number = ip => ip.split('.').reduce((n, part) => (n * 256 + Number(part)) >>> 0, 0);
@@ -125,7 +125,7 @@ export async function servePortableStatic(request, response, root, access) {
     '/assets/THIRD-PARTY-NOTICES.txt': ['assets/THIRD-PARTY-NOTICES.txt', 'text/plain'] };
   if (url.pathname === '/live-config.js') {
     response.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' });
-    response.end(`window.LECTURE_LIVE_CONFIG=Object.freeze(${JSON.stringify({ apiBase: access.origin, portable: true, localTeacher: access.teacherLocal })});`);
+    response.end(`window.LECTURE_LIVE_CONFIG=Object.freeze(${JSON.stringify({ apiBase: access.origin, portable: true, localTeacher: access.teacherLocal, testLogin: access.testLogin === true })});`);
     return true;
   }
   const file = files[url.pathname];

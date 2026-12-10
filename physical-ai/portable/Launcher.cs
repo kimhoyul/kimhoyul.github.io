@@ -22,7 +22,7 @@ using System.Windows.Shell;
 using System.Windows.Threading;
 
 [assembly: AssemblyTitle("Lecture Studio Portable")]
-[assembly: AssemblyVersion("0.15.37.0")]
+[assembly: AssemblyVersion("0.15.38.0")]
 
 internal static class Program {
     [STAThread] static void Main() {
@@ -219,7 +219,7 @@ internal sealed class Studio : StudioWindow {
     readonly Button open, copy, account;
     readonly DispatcherTimer timer = new DispatcherTimer();
 
-    public Studio(string isolatedData = null) : base("Lecture Studio Portable · v0.15.37", StudioTheme.View("LauncherView"), 780, 640, true) {
+    public Studio(string isolatedData = null) : base("Lecture Studio Portable · v0.15.38", StudioTheme.View("LauncherView"), 780, 640, true) {
         dataOverride = isolatedData;
         byte[] random = new byte[32]; using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(random);
         key = BitConverter.ToString(random).Replace("-", "").ToLowerInvariant();
@@ -352,15 +352,16 @@ internal sealed class Studio : StudioWindow {
         refreshing = true; bool prompt = false;
         try {
             var data = Api("/portable/status"); configured = (bool)data["ready"];
-            SetStatus(configured ? "실행 중" : "계정 설정 필요",
-                configured ? "강사 화면에서 로그인하세요." : "이 PC에서 사용할 강사 계정을 생성하세요.",
-                configured ? "Success" : "Warning");
-            open.IsEnabled = configured; account.IsEnabled = !configured;
+            bool testLogin = data.ContainsKey("testLogin") && (bool)data["testLogin"];
+            SetStatus(configured ? "실행 중" : testLogin ? "테스트 모드" : "계정 설정 필요",
+                configured ? "강사 화면에서 로그인하세요." : testLogin ? "강사 화면의 테스트 로그인으로 계정 없이 시작할 수 있습니다." : "이 PC에서 사용할 강사 계정을 생성하세요.",
+                configured || testLogin ? "Success" : "Warning");
+            open.IsEnabled = configured || testLogin; account.IsEnabled = !configured;
             account.Visibility = configured ? Visibility.Collapsed : Visibility.Visible;
             RefreshAddresses(data["studentUrls"]); RefreshStudents(data["students"]);
             var current = data["scene"] as Dictionary<string, object>;
             scene.Text = current == null ? "강의 시작 대기" : "STEP " + current["step"] + " · " + (Convert.ToInt32(current["index"]) + 1) + "페이지 · " + current["title"];
-            if (!configured && !setupPrompted) { setupPrompted = true; prompt = true; }
+            if (!configured && !testLogin && !setupPrompted) { setupPrompted = true; prompt = true; }
         } catch (Exception e) {
             SetStatus("연결 확인", e.Message, "Warning");
             open.IsEnabled = copy.IsEnabled = account.IsEnabled = false;

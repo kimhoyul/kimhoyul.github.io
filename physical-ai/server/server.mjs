@@ -69,6 +69,8 @@ export function createLectureServer(config = {}) {
   try { const u = new URL(allowedOrigin); validOrigin = u.origin === allowedOrigin &&
     (u.protocol === 'https:' || u.protocol === 'http:' && ['localhost','127.0.0.1'].includes(u.hostname)); } catch {}
   const portable = config.portable;
+  const testLoginEnabled = portable?.testLogin === true;
+  const isReady = () => isConfigured() || testLoginEnabled;
   const isConfigured = () => portable ? !!portable.store.credentials : configured;
   const configured = teacherId.length > 0 && teacherId.length <= 100 && validHash(passwordHash) && validOrigin;
   const sessions = new Map(), streams = new Map(), buckets = new Map();
@@ -104,11 +106,11 @@ export function createLectureServer(config = {}) {
     const token = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(request.headers.authorization || '')?.[1];
     return token && sessions.has(token) ? { token, ...sessions.get(token) } : null;
   }
-  function issue(role, name) {
+  function issue(role, name, test = false) {
     const token = randomBytes(32).toString('base64url');
     const expiresAt = now() + (role === 'teacher' ? TEACHER_TTL : STUDENT_TTL);
-    sessions.set(token, { role, name, expiresAt });
-    return { token, role, expiresAt };
+    sessions.set(token, { role, name, expiresAt, test });
+    return { token, role, expiresAt, ...(test ? { test: true } : {}) };
   }
   async function readJson(request, limit = MAX_BODY) {
     if (!/^application\/json(?:;|$)/i.test(request.headers['content-type'] || ''))
@@ -143,7 +145,7 @@ export function createLectureServer(config = {}) {
           if (!access.teacherLocal || !safeEqual(request.headers['x-portable-key'], portable.controlKey)) { reply(403, { error: '실행 프로그램에서만 사용할 수 있습니다.' }); return; }
           sweep();
           if (route === '/portable/status' && request.method === 'GET') {
-            reply(200, { ready: isConfigured(), version: VERSION, students: roster(), active: !!current,
+            reply(200, { ready: isConfigured(), testLogin: testLoginEnabled, version: VERSION, students: roster(), active: !!current,
               scene: current ? { step: current.slide.step, index: current.index, title: current.slide.title } : null,
               studentUrls: portable.interfaces().map(row => ({ name: row.name, url: `http://${row.address}:${request.socket.localPort}/?student=live` })) }); return;
           }
@@ -155,17 +157,25 @@ export function createLectureServer(config = {}) {
           }
           reply(404, { error: '지원하지 않는 요청입니다.' }); return;
         }
-        if (['GET', 'HEAD'].includes(request.method) && await servePortableStatic(request, response, portable.staticRoot, access)) return;
+        if (['GET', 'HEAD'].includes(request.method) && await servePortableStatic(request, response, portable.staticRoot, { ...access, testLogin: testLoginEnabled && access.teacherLocal })) return;
       } catch (error) { reply(error.status || 400, { error: error.message }); return; }
     }
     if (request.method === 'GET' && route === '/health') {
-      reply(isConfigured() ? 200 : 503, { ready: isConfigured(), service: 'lecture-studio-live', protocol: 1 }); return;
+      reply(isReady() ? 200 : 503, { ready: isReady(), service: 'lecture-studio-live', protocol: 1 }); return;
     }
-    if (!isConfigured()) { reply(503, { error: '강사 계정과 서버 접속 설정이 필요합니다.' }); return; }
+    if (route === '/teacher-test-sessions' && (!testLoginEnabled || !access?.teacherLocal || origin !== access.origin)) { reply(403, { error: '테스트 로그인은 강사 PC의 로컬 테스트 모드에서만 가능합니다.' }); return; }
+    if (!isReady()) { reply(503, { error: '강사 계정과 서버 접속 설정이 필요합니다.' }); return; }
     sweep();
     try {
       // Never trust a client-supplied X-Forwarded-For. The private reverse proxy is also rate limited.
       const ip = request.socket.remoteAddress;
+      if (request.method === 'POST' && route === '/teacher-test-sessions') {
+        if (limited('test-login:' + ip, 8, 300000)) { reply(429, { error: '로그인 시도가 많습니다. 5분 후 다시 시도하세요.' }); return; }
+        const body = await readJson(request, 1024);
+        if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).length) { reply(400, { error: '테스트 로그인 요청을 확인하세요.' }); return; }
+        for (const [token, session] of sessions) if (session.role === 'teacher') dropSession(token);
+        reply(201, issue('teacher', '테스트 강사', true)); return;
+      }
       if (request.method === 'POST' && route === '/teacher-sessions') {
         if (portable && !access.teacherLocal) { reply(403, { error: '강사 로그인은 서버 PC의 localhost에서만 가능합니다.' }); return; }
         if (limited('login:' + ip, 8, 300000) || limited('login-global', 30, 300000)) {
@@ -173,6 +183,7 @@ export function createLectureServer(config = {}) {
         }
         const body = await readJson(request);
         const account = portable ? portable.store.credentials : { id: teacherId, passwordHash };
+        if (!account) { reply(503, { error: '정식 로그인용 계정은 실행 프로그램에서 생성하세요. 테스트 로그인은 계정 없이 가능합니다.' }); return; }
         const correct = await verifyPassword(body.password, account.passwordHash);
         if (!correct || body.id !== account.id) { reply(401, { error: '아이디 또는 비밀번호가 올바르지 않습니다.' }); return; }
         for (const [token, session] of sessions) if (session.role === 'teacher') dropSession(token);
@@ -190,6 +201,7 @@ export function createLectureServer(config = {}) {
       if (portable && session.role === 'teacher' && !access.teacherLocal) { reply(403, { error: '강사 제어는 localhost에서만 가능합니다.' }); return; }
       if (portable && ['/teacher-data', '/students', '/teacher-notes-sync'].includes(route)) {
         if (session.role !== 'teacher') { reply(403, { error: '강사만 확인할 수 있습니다.' }); return; }
+        if (route === '/teacher-notes-sync' && session.test) { reply(403, { error: 'GitHub 동기화 설정은 정식 계정으로 로그인하세요.' }); return; }
         if (route === '/teacher-notes-sync' && request.method === 'GET') { reply(200, portable.store.notesSync.status()); return; }
         if (route === '/teacher-notes-sync' && request.method === 'POST') {
           const body=await readJson(request,8192);
