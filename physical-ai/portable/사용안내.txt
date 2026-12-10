@@ -1,4 +1,4 @@
-Lecture Studio Portable 0.15.44 · Windows x64
+Lecture Studio Portable 0.15.45 · Windows x64
 - WPF 커스텀 런처: 기존 .NET Framework 4.8 사용. 추가 설치 없음.
 
 빠른 실행
@@ -91,7 +91,7 @@ Windows 방화벽 (임의 해제 금지)
 - 다른 PC에서는 새 계정을 설정하고 비공개 GitHub 저장소를 연결한 뒤 'GitHub에서 복원'을 누르세요.
   로컬 기존 자료는 별도 복원 전 사본으로 저장됩니다. 비밀번호와 PAT는 새 PC에서 설정해야 합니다.
 - 업데이트 페이지: https://kimhoyul.github.io/physical-ai/
-  휴대형 배포: https://github.com/kimhoyul/kimhoyul.github.io/releases/tag/physical-ai-v0.15.44
+  휴대형 배포: https://github.com/kimhoyul/kimhoyul.github.io/releases/tag/physical-ai-v0.15.45
   강의 중 자동 업데이트나 인터넷 연결은 하지 않습니다.
 - 이름과 학생 토큰은 서버 메모리에만 남고 서버 종료/학생 나가기/최대 12시간 후 삭제됩니다.
   학생 출석부·IP·비밀번호·접속 토큰을 파일에 기록하지 않습니다. 현재 장면도 종료 시 지웁니다.
@@ -119,8 +119,8 @@ Clipboard API MDN. Node 라이선스는 runtime/LICENSE에 포함합니다.
 시연 요소 편집
 - 강사 화면의 '요소 편집'에서 현재 단계의 미리보기를 클릭하거나 목록 체크를 해제하여 카드, 코드 박스, 설명 문구, 제목, 그림 단위로 숨길 수 있습니다.
 - 체크 또는 '현재 단계 기본값'으로 복원한 뒤 '적용 및 저장'을 누릅니다. 취소하면 기존 설정이 유지됩니다.
-- 강사용 누적 코드 창은 유지됩니다. 표시 설정은 공용 data와 JSON/비공개 GitHub 백업에 저장됩니다. 새 백업은 v0.15.44 이상에서 사용하세요.
+- 강사용 누적 코드 창은 유지됩니다. 표시 설정은 공용 data와 JSON/비공개 GitHub 백업에 저장됩니다. 새 백업은 v0.15.45 이상에서 사용하세요.
 
 STEP 08 이미지 인식 실습
-- 전체 강의 개발 방향은 패키지의 강의로드맵.md를 참고하세요. STEP 09~26은 예정 차시입니다.
+- 전체 900시간 정규 커리큘럼과 프로젝트 3회, STEP 01~30 개발 방향은 패키지의 강의로드맵.md를 참고하세요. STEP 09~30은 예정 차시입니다.
 - STEP 08에서는 AI 폴더의 기존 Python 환경을 사용합니다. Torchvision 설치, 예제 이미지 다운로드 및 첫 모델 가중치 다운로드에는 인터넷 연결이 필요합니다. 모델은 최종 3종 전용 분류 모델이 아닙니다.

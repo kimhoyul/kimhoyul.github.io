@@ -874,3 +874,16 @@ test('STEP 08 contains eight aligned scenes, short CNN concept and pretrained-mo
  const h=editHarness({step08:{0:{phaseNotes:['custom'],phaseStudentVisible:[false],hiddenVisuals:['v1-12345678-card-12345678-0']}}});assert.equal(h.readEdits('step08')[0].phaseNotes[0],'custom');assert.deepEqual(h.buildNotesBackupData().courses['08'][0].phaseStudentVisible,[false]);
 });
 test('STEP 08 filter demo calculates actual sliding 3x3 cross-correlation values',()=>{const x=new Function(lessonFn('step08FilterExample')+'\nreturn step08FilterExample();')();assert.deepEqual(x.map,[[3,3,0],[3,3,0],[3,3,0]]);});
+
+
+test('900-hour curriculum is internally consistent and planned STEP 09–30 remain separate from active courses',async()=>{
+ const doc=await readFile(new URL('../../COURSE-ROADMAP.md',import.meta.url),'utf8');
+ const mods=[...doc.matchAll(/^\| (M\d{2}) \| [^|]+ \| (\d+) \|/gm)],projects=[...doc.matchAll(/^\| (P\d{2}) \| [^|]+ \| (\d+) \|/gm)];
+ assert.equal(mods.length,13);assert.equal(projects.length,3);assert.equal(mods.reduce((s,m)=>s+Number(m[2]),0),660);assert.equal(projects.reduce((s,m)=>s+Number(m[2]),0),240);
+ const map=Object.fromEntries(mods.map(m=>[m[1],Number(m[2])]));assert.equal(map.M03,80);assert.equal(map.M02,96);assert.equal(map.M05+map.M08,164);assert.equal(map.M12,24);
+ const blocks=[...doc.matchAll(/^\| ([A-D]) · [^|]+ \| (\d+) \| (\d+) \| (\d+) \| ([^|]+) \|/gm)],sums={};assert.equal(blocks.length,4);let total=0,lect=0,proj=0;
+ for(const b of blocks){const a=[...b[5].matchAll(/(M\d{2}) (\d+)h/g)];assert.equal(a.reduce((s,x)=>s+Number(x[2]),0),Number(b[2]));for(const x of a)sums[x[1]]=(sums[x[1]]||0)+Number(x[2]);assert.equal(Number(b[2])+Number(b[3]),Number(b[4]));lect+=Number(b[2]);proj+=Number(b[3]);total+=Number(b[4]);}
+ assert.deepEqual(sums,map);assert.deepEqual([lect,proj,total],[660,240,900]);
+ const steps=[...doc.matchAll(/^\| (\d{2}) \| [^|]+ \| [^|]+ \| ([^|]+) \|/gm)];assert.deepEqual(steps.map(v=>v[1]),Array.from({length:30},(_,i)=>String(i+1).padStart(2,'0')));assert.ok(steps.slice(8).every(v=>v[2].includes('예정')));assert.equal(lessonData().length,8);
+ const build=await readFile(new URL('../../portable/build.ps1',import.meta.url),'utf8');assert.ok(build.includes('COURSE-ROADMAP.md')&&build.includes('강의로드맵.md'));
+});
