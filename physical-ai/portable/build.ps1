@@ -1,5 +1,6 @@
 # v0.15.52 connector regression and student synchronization and privacy regression verification: verify author narration and session-scoped sync status with Windows and Unix line endings.
 # Package the beginner-first M01 course; validate 115 active scenes separately from 107 STEP 06 fixed phases.
+# Rebuild the unpublished 0.15.52 after isolating M01 browser checkpoints with the existing demo reset control.
 param(
     [string]$OutputDirectory = (Join-Path $PSScriptRoot '..\..\dist'),
     [string]$RuntimeVersion = 'v26.14.0'
