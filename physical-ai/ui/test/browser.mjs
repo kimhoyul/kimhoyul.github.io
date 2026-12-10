@@ -868,7 +868,7 @@ try {
       report.push(row);if(p+1<phases.length)document.querySelector('#d-next').click();
     }}return report;
   });
-  assert.equal(imageReport.length,61);assert.equal(imageReport.filter(v=>v.actual).length,14);
+  assert.equal(imageReport.length,63);assert.equal(imageReport.filter(v=>v.actual).length,14);
   for(const v of imageReport){assert.equal(v.actual,v.expected!==null,JSON.stringify(v));assert.equal(v.visual,v.page+'-'+v.phase);assert.equal(v.privatePacket,false);if(v.expected!==null){assert.equal(v.exact,true,JSON.stringify(v));assert.equal(v.added,v.expectedAdds);assert.equal(v.removed,v.expectedRemoves);}}
   for(const v of imageReport.filter(v=>v.page>=11)){assert.equal(v.narrationMatches,true,JSON.stringify(v));assert.equal(v.titleMatches,true,JSON.stringify(v));}
 
@@ -934,12 +934,12 @@ try {
   await teacher.locator('#studentScreenToggle').click();
   for(const receiver of [popup,student])await receiver.locator('#studentPreview [data-step07-visual="10-1"]').waitFor();
   await teacher.evaluate(saved=>{const row={...(edits[idx]||{})};if(saved==='null')delete row.phaseStudentVisible;else row.phaseStudentVisible=JSON.parse(saved);if(Object.keys(row).length)edits[idx]=row;else delete edits[idx];save();updateStudentScreenControls();send();},saved07);
-  await teacher.evaluate(()=>{nav(11);document.querySelector('#d-next').click();document.querySelector('#d-next').click()});
-  const imageCode=teacher.locator('#current .practice-diff-view[data-step07-visual="12-3"]');
+  await teacher.evaluate(()=>{nav(11);for(let p=0;p<4;p++)document.querySelector('#d-next').click()});
+  const imageCode=teacher.locator('#current .practice-diff-view[data-step07-visual="12-5"]');
   await imageCode.waitFor();assert.ok(await imageCode.locator('.practice-diff-scroll').evaluate(e=>e.scrollTop>0));
   await shot(teacher,'step07-12-validation-code');
   await teacher.locator('#d-next').click();await teacher.locator('#d-next').click();
-  await teacher.locator('#current [data-step07-visual="12-5"]').waitFor();
+  await teacher.locator('#current [data-step07-visual="12-7"]').waitFor();
   assert.ok((await teacher.locator('#current').textContent()).includes('Image Tensor Test PASS'));
   await shot(teacher,'step07-12-expected-result');
 
@@ -956,10 +956,12 @@ try {
     ['11-9',['실제 저장 순서와 CHW Tensor의 읽는 순서','False','건너뛰']],
     ['11-10',['contiguous()','[1, 3, 96, 96]','True (예상)']],
     ['12-1',['Tensor dtype','Is Contiguous','Elements','Tensor Bytes','110592']],
-    ['12-2',['image_array','image_tensor','np.uint8','is_contiguous()','110592']],
-    ['12-3',['[0, :, 48, 16]','[0, :, 48, 48]','[0, :, 48, 80]','Image Tensor Test PASS']],
-    ['12-4',['ImageTensorTest.py','TestImage.png']],
-    ['12-5',['예상 출력','Before Contiguous: False','Tensor Bytes: 110592','Image Tensor Test PASS']]
+    ['12-2',['ImageTensorTest.py','PowerShell']],
+    ['12-3',['예상 출력','Before Contiguous: False','Is Contiguous: True','Tensor Bytes: 110592']],
+    ['12-4',['image_array','image_tensor','np.uint8','is_contiguous()','110592']],
+    ['12-5',['[0, :, 48, 16]','[0, :, 48, 48]','[0, :, 48, 80]','Image Tensor Test PASS']],
+    ['12-6',['ImageTensorTest.py','TestImage.png']],
+    ['12-7',['예상 출력','Before Contiguous: False','Tensor Bytes: 110592','Image Tensor Test PASS']]
   ];
   for(let i=0;i<practiceChecks.length;i++){const [phase,terms]=practiceChecks[i];if(i===10)await teacher.evaluate(()=>nav(11));else if(i)await teacher.locator('#d-next').click();
     const selector='#studentPreview [data-step07-visual="'+phase+'"]';
@@ -970,8 +972,9 @@ try {
     if(phase==='11-8'){const current=teacher.locator('#current [data-step07-visual="11-8"]');await current.waitFor();assert.equal(await teacher.locator('#current .practice-diff-view').count(),0);assert.equal(await teacher.locator('#d-next').isDisabled(),false);for(const receiver of [teacher,popup,student]){const root=receiver===teacher?'#current':'#studentPreview',output=receiver.locator(root+' [data-step07-visual="11-8"] .codebox pre');assert.equal((await output.textContent()).trim(),'CHW Shape: [3, 96, 96]\nNCHW Shape: [1, 3, 96, 96]\nBefore Contiguous: False');}await shot(teacher,'step07-11-8-check-false');}
     if(phase==='11-9'||phase==='11-10'){const packed=phase==='11-10';for(const receiver of packed?[popup,student]:[teacher,popup,student]){const root=receiver===teacher?'#current':'#studentPreview',diagram=receiver.locator(root+' [data-step07-visual="'+phase+'"] [data-checkpoint-memory="true"]');await diagram.waitFor();const theme=await diagram.evaluate(el=>({background:getComputedStyle(el).backgroundColor,card:getComputedStyle(el.closest('.demo-box')).backgroundColor,labels:Array.from(el.querySelectorAll('[data-checkpoint-row] > text:first-child'),node=>getComputedStyle(node).fill)}));assert.equal(theme.background,'rgba(0, 0, 0, 0)',phase+' memory SVG must not have a light plate');assert.equal(theme.card,darkSurface);assert.equal(theme.labels.length,packed?4:3);assert.ok(theme.labels.every(fill=>fill===lightInk),phase+' memory headings must use the dark theme foreground');const data=await diagram.evaluate(el=>Array.from(el.querySelectorAll('[data-checkpoint-row]'),g=>[g.dataset.checkpointRow,Array.from(g.querySelectorAll('[data-value]'),v=>v.dataset.value)]));const hwc=['R0','G0','B0','R1','G1','B1','R2','G2','B2'],chw=['R0','R1','R2','G0','G1','G2','B0','B1','B2'];assert.deepEqual(data,[['hwc',hwc],['physical',hwc],['logical',chw],...(packed?[['packed',chw]]:[])]);}
       if(packed){const diff=teacher.locator('#current .practice-diff-view[data-step07-visual="11-10"]');await diff.waitFor();assert.equal(await teacher.locator('#d-next').isDisabled(),true);assert.deepEqual((await diff.locator('.practice-diff-row.add code').allTextContents()).filter(s=>s.trim()),['image_tensor = image_tensor.contiguous()']);}else assert.equal(await teacher.locator('#current .practice-diff-view').count(),0);await shot(teacher,'step07-'+phase+(packed?'-write-contiguous':'-explain-false'));}
-    if(phase==='12-5'){for(const receiver of [teacher,popup,student]){const root=receiver===teacher?'#current':'#studentPreview',s=await receiver.locator(root+' [data-step07-visual="12-5"]').textContent();assert.doesNotMatch(s,/HWC Shape|HWC dtype|RGB at/);}}
-    if(['11-1','11-2','11-3','11-6','11-7','11-8','11-9','11-10','12-1','12-2','12-3'].includes(phase))await shot(popup,'step07-'+phase+'-matched-practice');
+    if(phase==='12-2'||phase==='12-3'){for(const receiver of [teacher,popup,student]){const root=receiver===teacher?'#current':'#studentPreview',stage=receiver.locator(root+' [data-step07-visual="'+phase+'"]');assert.equal(await stage.locator('.practice-diff-view').count(),0);assert.equal(await stage.locator('.codebox pre').count(),1);const output=(await stage.locator('.codebox pre').textContent()).trim();if(phase==='12-2'){assert.equal(output,'.\\.venv\\Scripts\\python.exe ImageTensorTest.py');assert.equal(await stage.locator('.demo-box,.demo-note').count(),0);}else{assert.equal(output,'CHW Shape: [3, 96, 96]\nNCHW Shape: [1, 3, 96, 96]\nBefore Contiguous: False\nTensor dtype: torch.float32\nIs Contiguous: True\nElements: 27648\nTensor Bytes: 110592');assert.doesNotMatch(output,/PASS|HWC Shape|HWC dtype|RGB at/);}}await shot(teacher,'step07-'+phase+'-final-checkpoint');}
+    if(phase==='12-7'){for(const receiver of [teacher,popup,student]){const root=receiver===teacher?'#current':'#studentPreview',s=await receiver.locator(root+' [data-step07-visual="12-7"]').textContent();assert.doesNotMatch(s,/HWC Shape|HWC dtype|RGB at/);}}
+    if(['11-1','11-2','11-3','11-6','11-7','11-8','11-9','11-10','12-1','12-2','12-3','12-4','12-5','12-6','12-7'].includes(phase))await shot(popup,'step07-'+phase+'-matched-practice');
   }
 
   // Exercise the actual editor, not direct mutation of persisted data.
@@ -1020,7 +1023,7 @@ try {
 
   results.push('STEP 07 page 11–13 active narration matches phase titles; page 11–12 student visuals match the newly added code and expected output');
 
-  results.push('STEP 07 all 61 phases, 14 cumulative code stages, second intermediate run before contiguous, separate output and memory explanation, student visibility, and final output');
+  results.push('STEP 07 all 63 phases, 14 cumulative code stages, intermediate runs before and after contiguous, seven outputs before assertions, separate output and memory explanation, student visibility, and final PASS');
 
 
 
