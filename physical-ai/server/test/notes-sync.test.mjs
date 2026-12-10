@@ -155,3 +155,5 @@ test('account-free local test session has full private GitHub sync and restore c
   assert.equal((await req('/teacher-notes-sync',{action:'disable'})).data.enabled,false);
   assert.equal(target.credentials,null);
 });
+
+test('STEP 07 pre-contiguous execution layout survives private backup and is limited to page 11',()=>{const key='physicalai-lecture-step07-v1',row={phaseLayout:'step07-before-contiguous-v1',phaseNotes:['a',null,null,null,null,null,null,'custom check',null,'custom contiguous'],phaseStudentVisible:[true,null,false,null,true,false,true,true,true,false],noteReferences:[{id:'copy',phase:9,start:0,quote:'custom contiguous',title:'ref',image:''}]},value={[key]:JSON.stringify({10:row})},backup=makeNotesBackup(value);assert.deepEqual(backup.courses['07'][10],row);assert.deepEqual(JSON.parse(restoreBackupStorage({},backup)[key])[10],row);assert.throws(()=>restoreBackupStorage({},{...backup,courses:{'07':{11:row}}}),/레이아웃/);});
