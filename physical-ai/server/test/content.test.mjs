@@ -905,49 +905,55 @@ test('900-hour curriculum accounts for assigned and unallocated hours; planned S
 
 test('M01 beginner-first rebuilt course uses its own timing and preserves the earlier layout as archived rows',()=>{
  const c=lessonData().find(c=>c.step==='M01'),l=JSON.parse(page.match(/^const M01_LESSON = (\{.*\});$/m)[1]),t=JSON.parse(page.match(/^const M01_TIMING = (\{.*\});$/m)[1]);
- assert.equal(c.slides.length,26);assert.equal(Object.keys(l).length,26);assert.equal(t.phases,159);assert.equal(t.total,819.5);assert.equal(t.scheduledHours,15);assert.equal(t.unallocatedHours,9);
+ assert.equal(c.slides.length,26);assert.equal(Object.keys(l).length,26);assert.equal(t.phases,158);assert.equal(t.total,818);assert.equal(t.scheduledHours,15);assert.equal(t.unallocatedHours,9);
  assert.equal(l['M01-01'][0][0],'프로그래밍 수업의 첫 시간');assert.equal(l['M01-01'][0][3],1);assert.ok(l['M01-01'][0][1].includes('프로그래밍 수업의 첫 시간'));assert.ok(l['M01-01'][0][1].includes('평소에 사용하는 프로그램'));assert.equal(l['M01-01'][0][2].kind,'cards');assert.equal(l['M01-01'][0][2].items.length,3);assert.ok(!/컴파일러|링커|인터프리터|빌드|개발 도구|작업 폴더/.test(l['M01-01'][0][1]+JSON.stringify(l['M01-01'][0][2])));assert.equal(l['M01-01'][1][0],'우리가 매일 사용하는 프로그램');assert.ok(l['M01-01'][1][1].includes('계산기'));assert.ok(!/컴파일러|링커|인터프리터/.test(l['M01-01'][1][1]));
  const sums={설명:0,시연:0,실습:0,검증:0},parts={'1':0,'2':0,'3':0,'4':0};let count=0;
  for(let i=0;i<c.slides.length;i++){const ps=l['M01-'+String(i+1).padStart(2,'0')];assert.equal(c.slides[i].notes,ps.map(p=>p[1]).join('\n\n'));assert.equal(c.slides[i].cards.length,ps.length);assert.ok(!/예상 \d+분/.test(c.slides[i].sub));for(const p of ps){assert.ok(p[0]&&p[1]&&p[2].kind&&p[3]>0&&p[5]);assert.ok(!/^\[(?:설명|시연|실습|검증) · \d+분\]/.test(p[1]));sums[p[4]]+=p[3];parts[String(Number(c.slides[i].section.match(/PART (\d+)/)[1]))]+=p[3];count++;}}
- assert.equal(count,t.phases);assert.deepEqual(parts,t.parts);assert.deepEqual(sums,t.kinds);assert.equal(Object.values(parts).reduce((a,b)=>a+b,0),t.total);assert.equal(t.scheduledHours*60-t.total,80.5);
+ assert.equal(count,t.phases);assert.deepEqual(parts,t.parts);assert.deepEqual(sums,t.kinds);assert.equal(Object.values(parts).reduce((a,b)=>a+b,0),t.total);assert.equal(t.scheduledHours*60-t.total,82);
  assert.equal(lessonData().slice(0,8).map(c=>c.step).join(','),'01,02,03,04,05,06,07,08');assert.ok(!page.includes('m01-phase-time'));assert.ok(page.includes("case'flow':return flow(v.items,-1);"));
  const legacy={phaseNotes:['old custom'],phaseStudentVisible:[false],hiddenVisuals:['v1-12345678-card-12345678-0']},disk={stepM01:{0:legacy,17:{notes:'old last'},100:{phaseNotes:['old first page'],phaseStudentVisible:[false]},126:{phaseNotes:['new intro'],phaseStudentVisible:[true]}}},h=editHarness(disk),rows=h.readEdits('stepM01');
- assert.equal(rows[0].phaseNotes[0],'new intro');assert.deepEqual(rows.retiredLayout0,legacy);assert.equal(rows.retiredLayout17.notes,'old last');assert.equal(rows.retiredLayout100.phaseNotes[0],'old first page');assert.equal(rows[1],undefined);assert.equal(h.persistEdits('stepM01',rows),true);assert.deepEqual(disk.stepM01[0],legacy);const b=h.buildNotesBackupData().courses.M01;assert.deepEqual(b[0],legacy);assert.equal(b[100].phaseNotes[0],'old first page');assert.equal(b[126].phaseNotes[0],'new intro');assert.equal(b[127].phaseNotes[0],'new intro');assert.equal(b[127].phaseNotes.length,16);assert.equal(b[17].notes,'old last');
+ assert.equal(rows[0].phaseNotes[0],'new intro');assert.deepEqual(rows.retiredLayout0,legacy);assert.equal(rows.retiredLayout17.notes,'old last');assert.equal(rows.retiredLayout100.phaseNotes[0],'old first page');assert.equal(rows[1],undefined);assert.equal(h.persistEdits('stepM01',rows),true);assert.deepEqual(disk.stepM01[0],legacy);const b=h.buildNotesBackupData().courses.M01;assert.deepEqual(b[0],legacy);assert.equal(b[100].phaseNotes[0],'old first page');assert.equal(b[126].phaseNotes[0],'new intro');assert.equal(b[128].phaseNotes[0],'new intro');assert.equal(b[128].phaseNotes.length,15);assert.equal(b[17].notes,'old last');
  const onlyOld=editHarness({stepM01:{0:legacy}}).readEdits('stepM01');assert.equal(onlyOld[0],undefined);assert.deepEqual(onlyOld.retiredLayout0,legacy);
 });
 test('M01 sequence introduces prerequisites and retains real practical checkpoints',async()=>{
  const l=JSON.parse(page.match(/^const M01_LESSON = (\{.*\});$/m)[1]),p=(n,i)=>l['M01-'+String(n).padStart(2,'0')][i-1],d=await readFile(new URL('../../M01-LECTURE-PLAN.md',import.meta.url),'utf8');
  assert.ok(p(2,7)[1].includes('컴파일러'));assert.ok(p(3,2)[1].includes('RAM'));assert.ok(p(4,3)[1].includes('50'));assert.ok(p(5,3)[1].includes('notes.txt'));assert.ok(p(8,5)[1].includes('링커'));
  const a=JSON.stringify(l);for(const x of ['F10','git diff --cached','feature/review-owner','Files changed','cl /EHsc','git rev-parse HEAD:smoke.cpp','Ctrl+O','chmod u-x','Permission denied','CLONE_FAILED','g++ smoke.cpp -o smoke && ./smoke','M01_FINAL'])assert.ok(a.includes(x),x);
- assert.ok(d.includes('819.5분')&&d.includes('9시간')&&d.includes('설치 대기'));for(const ps of Object.values(l))for(const p of ps)assert.ok(d.includes(p[5]));
+ assert.ok(d.includes('818분')&&d.includes('9시간')&&d.includes('설치 대기'));for(const ps of Object.values(l))for(const p of ps)assert.ok(d.includes(p[5]));
 });
 
 
 test('M01 content keys remain sequential while saved scene IDs are isolated from the previous curriculum',()=>{
  const l=JSON.parse(page.match(/^const M01_LESSON = (\{.*\});$/m)[1]);const keyLine=page.split('\n').find(line=>line.startsWith('const key=(s,n)=>'));
- const f=new Function(lessonIds()+'\n'+keyLine+'\nreturn {key,sourceSceneIndex};')();for(let i=0;i<26;i++){assert.equal(f.sourceSceneIndex('M01',i),i===0?127:100+i);assert.ok(l[f.key({step:'M01'},i)]);}
+ const f=new Function(lessonIds()+'\n'+keyLine+'\nreturn {key,sourceSceneIndex};')();for(let i=0;i<26;i++){assert.equal(f.sourceSceneIndex('M01',i),i===0?128:100+i);assert.ok(l[f.key({step:'M01'},i)]);}
  assert.ok(page.includes("if(s.step==='M01'&&n===0)return oldLayoutNotesText('M01');"));
 });
 
 
-test('M01 first page teaches programming with only calculator and robot cases; all outcomes are rendered',()=>{
- const l=JSON.parse(page.match(/^const M01_LESSON = (\{.*\});$/m)[1]),a=l['M01-01'];assert.equal(a.length,16);assert.equal(a.reduce((s,p)=>s+p[3],0),14.5);
+test('M01 first page uses a single robot objective and identical commands in different execution orders',()=>{
+ const l=JSON.parse(page.match(/^const M01_LESSON = (\{.*\});$/m)[1]),a=l['M01-01'];assert.equal(a.length,15);assert.equal(a.reduce((s,p)=>s+p[3],0),13);
  const calc=a.slice(1,6).map(p=>p[2]);assert.ok(calc.every(v=>v.kind==='calculator'));assert.deepEqual(calc.map(v=>v.display),['0','10','10','20','30']);assert.deepEqual(calc.map(v=>v.keys),[[],['1','0'],['+'],['2','0'],['=']]);assert.deepEqual(calc[0].memory,['—','—','—','—']);assert.equal(calc[3].memory[3],'—');assert.deepEqual(calc[4].memory,['10','+','20','30']);
- assert.doesNotMatch(JSON.stringify(a),/gameScene|ramenScene|elevatorScene|골인 지점|라면|엘리베이터|캐릭터/);
- assert.equal(a[9][2].state,'setup');assert.deepEqual(a[10][2].items.map(v=>v[0]),['물체 확인','색 확인','집기','놓기']);assert.deepEqual(a[11][2].items.map(v=>v[0]),['물체 확인','색 확인','상자 결정','이동']);
- assert.deepEqual(a[12][2].items.map(v=>v.state),['red','blue']);assert.deepEqual(a[13][2].items.map(v=>v.state),['unknown','empty']);assert.equal(a[14][0],'알고리즘이란 무엇인가?');
- assert.ok(a.every(p=>['설명','시연'].includes(p[4])));assert.ok(a.every(p=>!JSON.stringify(p[2]).includes('"kind":"task"')));assert.ok(a.every(p=>!/적어 보세요|자기 말로 설명|짝과|작성한 규칙과 비교|생각해 보세요/.test(p[1])));assert.equal(a[15][0],'프로그램과 프로그래밍 정리');assert.deepEqual(a[15][2].items.map(v=>v[0]),['원하는 동작','알고리즘','프로그래밍','프로그램 실행']);
+ assert.doesNotMatch(JSON.stringify(a),/gameScene|ramenScene|elevatorScene|robotScene|골인 지점|라면|엘리베이터|색 확인|색상 분류|분류 조건/);
+ assert.ok(a[8][1].includes('그 명령들을 어떤 순서로 실행하느냐도 중요합니다.'));assert.deepEqual(a[9][2].commands,[]);assert.deepEqual(a[10][2].items.map(v=>v[0]),['물체 잡기','상자로 이동','내려놓기']);
+ const normal=a[11][2],wrong=a[12][2];assert.equal(normal.kind,'robotOrder');assert.equal(wrong.kind,'robotOrder');assert.deepEqual(normal.commands,['grab','move','release']);assert.deepEqual(wrong.commands,['grab','release','move']);assert.deepEqual([...normal.commands].sort(),[...wrong.commands].sort());
+ const sim=new Function(lessonFn('m01RobotOrderFrames')+'\nreturn m01RobotOrderFrames;')();
+ assert.deepEqual(sim([]),[{command:'initial',gripper:'start',object:'start',closed:false}]);
+ const good=sim(normal.commands),bad=sim(wrong.commands);assert.deepEqual(good[0],bad[0]);assert.deepEqual(good.map(f=>[f.gripper,f.object,f.closed]),[['start','held',true],['box','held',true],['box','box',false]]);assert.deepEqual(bad.map(f=>[f.gripper,f.object,f.closed]),[['start','held',true],['start','start',false],['box','start',false]]);
+ assert.ok(a[12][1].includes('순서가 달라지니까 결과가 달라졌습니다'));assert.equal(a[13][0],'알고리즘이란 무엇인가?');
+ assert.ok(a.every(p=>['설명','시연'].includes(p[4])));assert.ok(a.every(p=>!JSON.stringify(p[2]).includes('"kind":"task"')));assert.ok(a.every(p=>!/적어 보세요|자기 말로 설명|짝과|작성한 규칙과 비교|생각해 보세요/.test(p[1])));assert.equal(a[14][0],'프로그램과 프로그래밍 정리');assert.deepEqual(a[14][2].items.map(v=>v[0]),['원하는 동작','알고리즘','프로그래밍','프로그램 실행']);
  const old=editHarness({stepM01:{100:{phaseNotes:['previous page'],phaseStudentVisible:[false]},101:{phaseNotes:['page two'],phaseStudentVisible:[true]}}}).readEdits('stepM01');assert.equal(old[0],undefined);assert.equal(old[1].phaseNotes[0],'page two');assert.equal(old.retiredLayout100.phaseNotes[0],'previous page');
 });
 
-test('M01 34-phase edits are archived; only unchanged first eight phases migrate, and reset does not resurrect them',()=>{
+test('M01 34- and 16-phase edits stay archived; migrate only unchanged phases from the latest saved layout',()=>{
  const hash=value=>{let h=2166136261;for(let i=0;i<value.length;i++)h=Math.imul(h^value.charCodeAt(i),16777619);return (h>>>0).toString(16).padStart(8,'0')};
- const keep=hash('M01-foundation-v2:126:phase:프로그래밍 수업의 첫 시간'),drop=hash('M01-foundation-v2:126:phase:게임에서도 버튼을 누른다');
- const saved={notes:'old whole',phaseNotes:Array.from({length:34},(_,i)=>'old '+i),phaseStudentVisible:Array(34).fill(false),hiddenVisuals:['v1-'+keep+'-card-12345678-0','v1-'+drop+'-card-12345678-0'],visualTextOverrides:[{id:'t1-'+keep+'-12345678-0',text:'keep'},{id:'t1-'+drop+'-12345678-0',text:'drop'}]};
- const disk={stepM01:{126:saved,101:{phaseNotes:['page two']}}},h=editHarness(disk),r=h.readEdits('stepM01');
- assert.deepEqual(r.retiredLayout126,saved);assert.deepEqual(r[0].phaseNotes,[...saved.phaseNotes.slice(0,8),...Array(8).fill(null)]);assert.deepEqual(r[0].phaseStudentVisible,[...Array(8).fill(false),...Array(8).fill(null)]);assert.deepEqual(r[0].hiddenVisuals,saved.hiddenVisuals.slice(0,1));assert.deepEqual(r[0].visualTextOverrides,saved.visualTextOverrides.slice(0,1));assert.equal(r[0].notes,undefined);
- assert.ok(h.persistEdits('stepM01',r));assert.deepEqual(disk.stepM01[126],saved);assert.equal(disk.stepM01[101].phaseNotes[0],'page two');assert.deepEqual(h.buildNotesBackupData().courses.M01[126],saved);
- delete r[0];assert.ok(h.persistEdits('stepM01',r));assert.deepEqual(editHarness(disk).readEdits('stepM01')[0],{});assert.deepEqual(disk.stepM01[126],saved);
+ const keep=hash('M01-foundation-v2:126:phase:프로그래밍 수업의 첫 시간'),drop=hash('M01-foundation-v2:126:phase:우리가 만들고 싶은 로봇');
+ const old={notes:'old 34-phase whole',phaseNotes:Array(34).fill('older edit')};
+ const saved={notes:'old whole',phaseNotes:Array.from({length:16},(_,i)=>'new '+i),phaseStudentVisible:Array(16).fill(false),hiddenVisuals:['v1-'+keep+'-card-12345678-0','v1-'+drop+'-card-12345678-0'],visualTextOverrides:[{id:'t1-'+keep+'-12345678-0',text:'keep'},{id:'t1-'+drop+'-12345678-0',text:'drop'}]};
+ const disk={stepM01:{126:old,127:saved,101:{phaseNotes:['page two']}}},h=editHarness(disk),r=h.readEdits('stepM01');
+ assert.deepEqual(r.retiredLayout126,old);assert.deepEqual(r.retiredLayout127,saved);assert.deepEqual(r[0].phaseNotes,[...saved.phaseNotes.slice(0,8),...Array(7).fill(null)]);assert.deepEqual(r[0].phaseStudentVisible,[...Array(8).fill(false),...Array(7).fill(null)]);assert.deepEqual(r[0].hiddenVisuals,saved.hiddenVisuals.slice(0,1));assert.deepEqual(r[0].visualTextOverrides,saved.visualTextOverrides.slice(0,1));assert.equal(r[0].notes,undefined);
+ assert.ok(h.persistEdits('stepM01',r));assert.deepEqual(disk.stepM01[126],old);assert.deepEqual(disk.stepM01[127],saved);assert.equal(disk.stepM01[101].phaseNotes[0],'page two');assert.deepEqual(h.buildNotesBackupData().courses.M01[127],saved);assert.deepEqual(h.buildNotesBackupData().courses.M01[126],old);
+ delete r[0];assert.ok(h.persistEdits('stepM01',r));assert.deepEqual(editHarness(disk).readEdits('stepM01')[0],{});assert.deepEqual(disk.stepM01[127],saved);
+ const olderOnly=editHarness({stepM01:{126:old}}).readEdits('stepM01');assert.deepEqual(olderOnly[0].phaseNotes,[...Array(8).fill('older edit'),...Array(7).fill(null)]);assert.deepEqual(editHarness({stepM01:{126:old,127:{}}}).readEdits('stepM01')[0],{});
 });
 
 test('M01 dark scene SVGs override the legacy white plate and game keys invert with pressed state',async()=>{
@@ -960,4 +966,4 @@ test('M01 dark scene SVGs override the legacy white plate and game keys invert w
 });
 
 
-test('visual text edits round trip with existing hidden and narration fields; malformed edits rejected',()=>{const id='t1-12345678-87654321-0',visualTextOverrides=[{id,text:'우리가 원하는 대로 컴퓨터를 동작시키기'}],row={phaseNotes:['custom'],phaseStudentVisible:[true],hiddenVisuals:['v1-12345678-card-12345678-0'],visualTextOverrides},disk={stepM01:{127:row}},h=editHarness(disk);assert.deepEqual(h.readEdits('stepM01')[0],row);assert.ok(h.persistEdits('stepM01',h.readEdits('stepM01')));const backup=h.buildNotesBackupData().courses.M01[127];assert.deepEqual(backup.visualTextOverrides,visualTextOverrides);assert.deepEqual(h.backupRowFromValue(backup,2).visualTextOverrides,visualTextOverrides);for(const bad of [null,[{id:'.stage',text:'bad'}],[{id,text:123}],[{id,text:'x'.repeat(1001)}],[{id,text:'one'},{id,text:'two'}]])assert.throws(()=>h.backupRowFromValue({visualTextOverrides:bad},2),/시연 문구/);});
+test('visual text edits round trip with existing hidden and narration fields; malformed edits rejected',()=>{const id='t1-12345678-87654321-0',visualTextOverrides=[{id,text:'우리가 원하는 대로 컴퓨터를 동작시키기'}],row={phaseNotes:['custom'],phaseStudentVisible:[true],hiddenVisuals:['v1-12345678-card-12345678-0'],visualTextOverrides},disk={stepM01:{128:row}},h=editHarness(disk);assert.deepEqual(h.readEdits('stepM01')[0],row);assert.ok(h.persistEdits('stepM01',h.readEdits('stepM01')));const backup=h.buildNotesBackupData().courses.M01[128];assert.deepEqual(backup.visualTextOverrides,visualTextOverrides);assert.deepEqual(h.backupRowFromValue(backup,2).visualTextOverrides,visualTextOverrides);for(const bad of [null,[{id:'.stage',text:'bad'}],[{id,text:123}],[{id,text:'x'.repeat(1001)}],[{id,text:'one'},{id,text:'two'}]])assert.throws(()=>h.backupRowFromValue({visualTextOverrides:bad},2),/시연 문구/);});
