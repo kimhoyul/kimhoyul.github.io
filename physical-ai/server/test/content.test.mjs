@@ -278,7 +278,7 @@ test('only the two STEP 02 build checkpoints send code-free visuals; all STEP 05
     const packet=make(lessonData(),'02',2,phase,undefined,edits);
     assert.equal(packet.blackout,false);
     assert.deepEqual(packet.slide.visualTextOverrides,[editFor(phase,phase===6?'checkpoint six':'checkpoint eight')]);
-    assert.doesNotMatch(JSON.stringify(packet),/private coding phase|phaseNotes|noteReferences|GetAllRuntimeNames|GetRuntime<|\\bnotes\\b|\\bdiff\\b/);
+    assert.doesNotMatch(JSON.stringify(packet),/private coding phase|phaseNotes|noteReferences|GetAllRuntimeNames|GetRuntime<|\bnotes\b|\bdiff\b/);
   }
   for(const [step,index,phase] of [['02',2,5],['05',4,7]]){
     const packet=make(lessonData(),step,index,phase,undefined,edits);

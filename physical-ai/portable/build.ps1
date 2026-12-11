@@ -1,4 +1,5 @@
 # v0.15.57 connector regression and student synchronization and privacy regression verification: verify author narration and session-scoped sync status with Windows and Unix line endings.
+# Rebuild v0.15.57 after the scoped visual-text payload regression harness fix; retain all functional, security and UI release gates.
 # Package the beginner-first M01 course; validate 115 active scenes separately from 107 STEP 06 fixed phases.
 # Verify M01 page-one instructor-only content and recalculated timing with all previous regression tests.
 param(
