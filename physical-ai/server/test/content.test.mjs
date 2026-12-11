@@ -264,12 +264,26 @@ test('STEP 02 ends at CPU Runtime validation with a buildable intermediate check
 
 test('only the two STEP 02 build checkpoints send code-free visuals; all STEP 05 coding phases are blacked out',()=>{
   const payload=page.slice(page.indexOf('function studentPayload(){'),page.indexOf('function currentStudentPacket(){'));
-  const make=new Function('COURSES','step','idx','phase','visibility',lessonIds()+'\nconst DATA=COURSES.find(c=>c.step===step),slideCount=DATA.slides.length,state={demo:{key:step==="02"?"02-11":"05-18",mode:"demo",phase}},edits={[idx]:{phaseStudentVisible:visibility}};const getSlide=i=>({...DATA.slides[i],step:DATA.step,count:slideCount});\n'+['isCodePracticePage','isRuntimeListCheckpoint','isCodePracticeBlackout','studentScreenPhase','shouldHideStudentScreen'].map(lessonFn).join('\n')+'\n'+payload+'\nreturn studentPayload();');
+  const make=new Function('COURSES','step','idx','phase','visibility','overrides',lessonIds()+'\nconst DATA=COURSES.find(c=>c.step===step),slideCount=DATA.slides.length,state={demo:{key:step==="02"?"02-11":"05-18",mode:"demo",phase}},edits={[idx]:{phaseStudentVisible:visibility,visualTextOverrides:overrides}};const getSlide=i=>({...DATA.slides[i],...edits[i],step:DATA.step,count:slideCount});\n'+page.split('\n').find(l=>l.startsWith('const key='))+'\n'+['getD','checkedVisualTextOverrides','visualHash','visualScope','visualTextOverridesFor','isCodePracticePage','isRuntimeListCheckpoint','isCodePracticeBlackout','studentScreenPhase','shouldHideStudentScreen'].map(name=>page.split('\n').find(l=>l.trimStart().startsWith('function '+name+'('))).join('\n')+'\n'+payload+'\nreturn studentPayload();');
   for(const [step,index,count] of [['02',2,9],['05',4,18]])for(let phase=0;phase<count;phase++){
     const packet=make(lessonData(),step,index,phase,undefined),visible=step==='02'&&[6,8].includes(phase);
     assert.equal(packet.blackout,!visible);
     assert.doesNotMatch(JSON.stringify(packet),/GetAllRuntimeNames|GetRuntime<|phaseNotes|noteReferences|\bnotes\b|\bdiff\b/);
     if(visible){assert.equal(packet.state.demo.phase,phase);assert.equal(packet.slide.phases[phase].visual,phase===6?'runtimelistcheck':'runtimecheck');assert.equal(packet.slide.phases.filter(Boolean).length,1);}
+  }
+  const hash=value=>{let h=2166136261;for(let i=0;i<value.length;i++)h=Math.imul(h^value.charCodeAt(i),16777619);return (h>>>0).toString(16).padStart(8,'0')};
+  const editFor=(phase,text)=>({id:'t1-'+hash('02-11:phase:'+phase)+'-12345678-0',text});
+  const edits=[editFor(6,'checkpoint six'),editFor(8,'checkpoint eight'),editFor(5,'private coding phase')];
+  for(const phase of [6,8]){
+    const packet=make(lessonData(),'02',2,phase,undefined,edits);
+    assert.equal(packet.blackout,false);
+    assert.deepEqual(packet.slide.visualTextOverrides,[editFor(phase,phase===6?'checkpoint six':'checkpoint eight')]);
+    assert.doesNotMatch(JSON.stringify(packet),/private coding phase|phaseNotes|noteReferences|GetAllRuntimeNames|GetRuntime<|\\bnotes\\b|\\bdiff\\b/);
+  }
+  for(const [step,index,phase] of [['02',2,5],['05',4,7]]){
+    const packet=make(lessonData(),step,index,phase,undefined,edits);
+    assert.equal(packet.blackout,true);
+    assert.doesNotMatch(JSON.stringify(packet),/visualTextOverrides|private coding phase|checkpoint six|checkpoint eight/);
   }
 });
 
@@ -391,7 +405,7 @@ test('author narration and original robot example reference remain linked at STE
   const render=new Function('esc',lessonFn('noteReferenceMarkup')+'\nreturn noteReferenceMarkup;')(v=>String(v).replace(/</g,'&lt;'));
   assert.match(render(notes[7],moved),/data-note-reference="nne-model-instances"/);
   assert.match(render('변경한 문장',moved),/문장 위치 변경됨/);
-  assert.ok(page.includes('legacyNneApiPhaseNotes,noteReferences,pythonPhases,phaseStudentVisible,...slide'));
+  assert.ok(page.includes('legacyNneApiPhaseNotes,noteReferences,pythonPhases,phaseStudentVisible,visualTextOverrides,...slide'));
 });
 
 test('clipboard extraction accepts raster image files without intercepting ordinary text',()=>{
