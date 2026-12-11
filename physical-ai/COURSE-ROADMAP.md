@@ -1,6 +1,6 @@
 # Unreal Engine 기반 Physical AI 및 디지털 트윈 개발자 양성 과정
 
-개정 기준: 2026-12-10 · Lecture Studio v0.15.55
+개정 기준: 2026-12-10 · Lecture Studio v0.15.56
 
 ## 1. 교육 목표 및 운영 기준
 
