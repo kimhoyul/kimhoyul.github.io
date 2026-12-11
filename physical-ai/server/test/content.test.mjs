@@ -925,7 +925,7 @@ test('M01 second page preserves both archived layouts, shifts stable notes and r
 
 test('M01 sequence introduces prerequisites and retains real practical checkpoints',async()=>{
  const l=JSON.parse(page.match(/^const M01_LESSON = (\{.*\});$/m)[1]),p=(n,i)=>l['M01-'+String(n).padStart(2,'0')][i-1],d=await readFile(new URL('../../M01-LECTURE-PLAN.md',import.meta.url),'utf8');
- assert.ok(p(2,9)[1].includes('컴파일러'));assert.ok(p(3,2)[1].includes('RAM'));assert.ok(p(4,3)[1].includes('50'));assert.ok(p(5,3)[1].includes('notes.txt'));assert.ok(p(8,5)[1].includes('링커'));
+ assert.ok(p(2,10)[1].includes('컴파일러'));assert.ok(p(3,2)[1].includes('RAM'));assert.ok(p(4,3)[1].includes('50'));assert.ok(p(5,3)[1].includes('notes.txt'));assert.ok(p(8,5)[1].includes('링커'));
  const a=JSON.stringify(l);for(const x of ['F10','git diff --cached','feature/review-owner','Files changed','cl /EHsc','git rev-parse HEAD:smoke.cpp','Ctrl+O','chmod u-x','Permission denied','CLONE_FAILED','g++ smoke.cpp -o smoke && ./smoke','M01_FINAL'])assert.ok(a.includes(x),x);
  assert.ok(d.includes('818분')&&d.includes('9시간')&&d.includes('설치 대기'));for(const ps of Object.values(l))for(const p of ps)assert.ok(d.includes(p[5]));
 });
