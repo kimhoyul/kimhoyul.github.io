@@ -1049,6 +1049,47 @@ try {
   await teacher.evaluate(()=>nav(0));await teacher.locator('#studentScreenToggle').click();for(const receiver of [popup,student])await until(receiver,()=>document.body.classList.contains('student-blackout'));await teacher.locator('#studentScreenToggle').click();for(const receiver of [popup,student])await receiver.locator('#studentPreview [data-m01-visual="1-1"]').waitFor();
   assert.equal(await teacher.evaluate(()=>buildNotesBackupData().courses.M01[126].phaseStudentVisible[0]),true);
   results.push('M01: independent foundation course, every timed phase renders, teacher narration, PowerShell/Git/Bash examples, popup/LAN, visibility and backup; transparent scene SVGs and inverted game keycaps verified on all three screens');
+  // Edit an actual M01 card sentence; verify text-only rendering, phase isolation, cancel/reset, persistence and receiver synchronization.
+  await teacher.evaluate(()=>{nav(0);document.querySelector('#d-reset').click()});
+  const originalVisualText='우리가 원하는 대로 컴퓨터를 동작시키기',editedVisualText='우리가 원하는 동작을 컴퓨터에게 시키기 <b>예시</b>';
+  const m01CardText=(receiver,root)=>receiver.locator(root+' [data-m01-visual="1-1"] .m01-card-text').first();
+  await teacher.locator('#visualTextEdit').click();
+  await teacher.locator('#visualEditDialog[open]').waitFor();
+  const textPreview=m01CardText(teacher,'#visualEditPreview'),textId=await textPreview.getAttribute('data-visual-text-id'),textInput=teacher.locator('#visualTextItems textarea[data-visual-text-edit-id="'+textId+'"]');
+  assert.ok(/^t1-[a-f0-9]{8}-[a-f0-9]{8}-\d+$/.test(textId));
+  assert.equal(await textInput.inputValue(),originalVisualText);
+  await textPreview.click();assert.equal(await textInput.evaluate(el=>document.activeElement===el),true);
+  const cardBefore=await textPreview.locator('xpath=..').getAttribute('data-visual-component');
+  await textInput.fill(editedVisualText);
+  assert.equal(await textPreview.textContent(),editedVisualText);assert.equal(await textPreview.locator('b').count(),0);
+  assert.equal(await m01CardText(teacher,'#current').textContent(),originalVisualText);
+  await shot(teacher,'m01-visual-text-edit');
+  await teacher.locator('#visualHideMode').click();
+  const cardToggle=teacher.locator('#visualEditItems input[data-visual-edit-id="'+cardBefore+'"]');
+  await cardToggle.uncheck();await textPreview.waitFor({state:'hidden'});
+  await cardToggle.check();await textPreview.waitFor({state:'visible'});assert.equal(await textPreview.textContent(),editedVisualText);
+  await teacher.locator('#visualTextMode').click();assert.equal(await textInput.inputValue(),editedVisualText);
+  await teacher.locator('#visualEditApply').click();
+  for(const receiver of [teacher,popup,student]){const root=receiver===teacher?'#current':'#studentPreview';await receiver.locator(root+' [data-m01-visual="1-1"]').getByText(editedVisualText,{exact:true}).waitFor();assert.equal(await m01CardText(receiver,root).locator('b').count(),0);}
+  const expectedTextOverride=[{id:textId,text:editedVisualText}];
+  assert.deepEqual(await teacher.evaluate(()=>buildNotesBackupData().courses.M01[126].visualTextOverrides),expectedTextOverride);
+  assert.deepEqual(await teacher.evaluate(()=>studentPayload().slide.visualTextOverrides),expectedTextOverride);
+  await teacher.locator('#d-next').click();
+  assert.equal(await teacher.evaluate(()=>Object.hasOwn(studentPayload().slide,'visualTextOverrides')),false);
+  await teacher.locator('#d-prev').click();assert.equal(await m01CardText(teacher,'#current').textContent(),editedVisualText);
+  await teacher.locator('#visualTextEdit').click();
+  assert.equal(await textInput.inputValue(),editedVisualText);
+  await textInput.fill('취소할 문구');await teacher.locator('#visualEditCancel').click();
+  assert.equal(await m01CardText(teacher,'#current').textContent(),editedVisualText);
+  await teacher.locator('#visualTextEdit').click();
+  await teacher.locator('#visualEditReset').click();assert.equal(await textPreview.textContent(),originalVisualText);
+  await teacher.locator('#visualEditCancel').click();
+  assert.equal(await m01CardText(teacher,'#current').textContent(),editedVisualText);
+  assert.equal(await popup.locator('#visualTextEdit').count(),0);assert.equal(await student.locator('#visualTextEdit').count(),0);
+  for(let i=0;i<40;i++){const disk=JSON.parse(store.readStorage()['physicalai-lecture-stepM01-v1']||'{}');if(disk[126]?.visualTextOverrides?.[0]?.text===editedVisualText)break;await new Promise(resolve=>setTimeout(resolve,100));}
+  assert.deepEqual(JSON.parse(store.readStorage()['physicalai-lecture-stepM01-v1'])[126].visualTextOverrides,expectedTextOverride);
+  results.push('M01 visual text editing: live preview, plain-text safety, independent hide controls, per-phase sync, cancel/reset, JSON and portable data persistence');
+
 
   await teacher.locator('#end').click();
   await until(teacher, () => !!document.querySelector('#start'));
@@ -1062,6 +1103,7 @@ try {
   await teacher.reload();
   await login(teacher);
   await until(teacher, () => document.querySelector('#homeNotesText').textContent.includes('Liquid Glass persistence test'));
+  assert.deepEqual(await teacher.evaluate(()=>readEdits(storageFor('M01'))[0].visualTextOverrides),expectedTextOverride);
   await teacher.locator('#homeNotesText [data-note-reference]').click();await teacher.waitForFunction(()=>document.querySelector('#noteReferenceImage').naturalWidth===4);await teacher.locator('#closeNoteReference').click();
   results.push('Teacher reference image and quote restored from Portable data after reload');
   results.push('Lightweight mode persisted; Portable data restored after reload');

@@ -5,8 +5,9 @@ import { spawn } from 'node:child_process';
 
 // Export whitelisted instructor data only; never accounts, machine ports, DPAPI credentials or sessions.
 const SCENE_TEXT_FIELDS=['notes','title','sub','take'];
-const SCENE_ARRAY_FIELDS=['phaseNotes','legacyNneApiPhaseNotes','phaseStudentVisible','noteReferences','hiddenVisuals'];
+const SCENE_ARRAY_FIELDS=['phaseNotes','legacyNneApiPhaseNotes','phaseStudentVisible','noteReferences','hiddenVisuals','visualTextOverrides'];
 export function checkedHiddenVisuals(value){if(!Array.isArray(value)||value.length>512||!value.every(v=>typeof v==='string'&&/^v1-[a-f0-9]{8}-[a-z]+-[a-f0-9]{8}-[0-9]{1,3}$/.test(v))||new Set(value).size!==value.length)throw Error('시연 요소 설정 형식 오류');return value.slice()}
+export function checkedVisualTextOverrides(value){if(!Array.isArray(value)||value.length>256||!value.every(v=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===2&&Object.hasOwn(v,'id')&&Object.hasOwn(v,'text')&&typeof v.id==='string'&&/^t1-[a-f0-9]{8}-[a-f0-9]{8}-[0-9]{1,3}$/.test(v.id)&&typeof v.text==='string'&&v.text.length<=1000)||new Set(value.map(v=>v.id)).size!==value.length||JSON.stringify(value).length>60000)throw Error('시연 문구 설정 형식 또는 용량 오류');return value.map(v=>({id:v.id,text:v.text}))}
 
 const SCENE_FIELDS=[...SCENE_TEXT_FIELDS,...SCENE_ARRAY_FIELDS,'phaseLayout'];
 const COURSE_IDS=['01','02','03','04','05','06','07','08','M01'];
@@ -25,6 +26,7 @@ export function makeNotesBackup(storage) {
       for (const k of ['phaseNotes','legacyNneApiPhaseNotes']) if (Array.isArray(row[k])) next[k]=row[k].map(v=>typeof v==='string'?v:null);
       if (Array.isArray(row.phaseStudentVisible)&&row.phaseStudentVisible.length<=200&&row.phaseStudentVisible.some(v=>typeof v==='boolean')) next.phaseStudentVisible=row.phaseStudentVisible.map(v=>typeof v==='boolean'?v:null);
       if (Array.isArray(row.hiddenVisuals)&&row.hiddenVisuals.length) next.hiddenVisuals=checkedHiddenVisuals(row.hiddenVisuals);
+      if (Array.isArray(row.visualTextOverrides)&&row.visualTextOverrides.length) next.visualTextOverrides=checkedVisualTextOverrides(row.visualTextOverrides);
       if (Array.isArray(row.noteReferences)) next.noteReferences=row.noteReferences.map(r=>({id:r.id,phase:r.phase,start:r.start,quote:r.quote,title:r.title,image:r.image}));
       if (((id==='06'&&['8','11'].includes(key)&&row.phaseLayout==='step06-gradient-v1')||(id==='07'&&key==='4'&&row.phaseLayout==='step07-normalize-v1')||(id==='07'&&key==='5'&&row.phaseLayout==='step07-chw-v1')||(id==='07'&&key==='8'&&row.phaseLayout==='step07-setup-v1')||(id==='07'&&['10','11'].includes(key)&&row.phaseLayout==='step07-checkpoint-v1')||(id==='07'&&key==='10'&&row.phaseLayout==='step07-before-contiguous-v1')||(id==='07'&&key==='11'&&row.phaseLayout==='step07-final-checkpoint-v1'))&&Object.keys(next).length) next.phaseLayout=row.phaseLayout;
       if (Object.keys(next).length) rows[key]=next;
@@ -62,6 +64,7 @@ export function restoreBackupStorage(storage,backup) {
         target[k]=row[k];
       }
       if(Object.hasOwn(row,'hiddenVisuals'))target.hiddenVisuals=checkedHiddenVisuals(row.hiddenVisuals);
+      if(Object.hasOwn(row,'visualTextOverrides'))target.visualTextOverrides=checkedVisualTextOverrides(row.visualTextOverrides);
       if(Object.hasOwn(row,'noteReferences')){
         if(!Array.isArray(row.noteReferences)||row.noteReferences.some(r=>!object(r)||Object.keys(r).some(k=>!['id','phase','start','quote','title','image'].includes(k))))throw fail('백업 참고자료 형식 오류');
         target.noteReferences=row.noteReferences;

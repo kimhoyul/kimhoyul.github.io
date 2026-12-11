@@ -208,3 +208,6 @@ test('valid visual element settings accepted, malformed or duplicate selectors r
 test('STEP 08 portable storage accepts course edits but rejects unimplemented course keys',()=>{const row=JSON.stringify({0:{phaseNotes:['new'],phaseStudentVisible:[false],hiddenVisuals:['v1-12345678-card-12345678-0']}}),data={'physicalai-lecture-step08-v1':row};assert.deepEqual(validateStorage(data),data);assert.throws(()=>validateStorage({'physicalai-lecture-step09-v1':row}),/저장 범위/);});
 
 test('M01 local storage is allowed without enabling unimplemented M02',()=>{const value=JSON.stringify({0:{phaseNotes:['lab'],phaseStudentVisible:[true]}}),data={'physicalai-lecture-stepM01-v1':value};assert.deepEqual(validateStorage(data),data);assert.throws(()=>validateStorage({'physicalai-lecture-stepM02-v1':value}),/저장 범위/);});
+
+
+test('portable data accepts visual text edits and rejects oversized, malformed or duplicate entries',()=>{const key='physicalai-lecture-stepM01-v1',id='t1-12345678-87654321-0',valid={[key]:JSON.stringify({126:{visualTextOverrides:[{id,text:'새 문구'}]}})};assert.deepEqual(validateStorage(valid),valid);for(const bad of [null,[{id:'bad',text:'x'}],[{id,text:'x'.repeat(1001)}],[{id,text:'a'},{id,text:'b'}]])assert.throws(()=>validateStorage({[key]:JSON.stringify({126:{visualTextOverrides:bad}})}),/시연 문구/);});

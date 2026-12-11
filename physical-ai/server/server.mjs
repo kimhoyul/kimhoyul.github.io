@@ -3,12 +3,12 @@ import { randomBytes } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { validHash, verifyPassword } from './password.mjs';
 import { checkPortableRequest, servePortableStatic, safeEqual, VERSION } from './portable-support.mjs';
-import { checkedHiddenVisuals } from './notes-sync.mjs';
+import { checkedHiddenVisuals, checkedVisualTextOverrides } from './notes-sync.mjs';
 
 const MAX_BODY = 256 * 1024;
 const TEACHER_TTL = 8 * 60 * 60 * 1000, STUDENT_TTL = 12 * 60 * 60 * 1000;
 const SLIDE_KEYS = new Set(['section','title','sub','kind','main','caption','take','img','code','step','count',
-  'cards','heads','rows','phases','pythonPhases','label','points','formula','left','right','leftLabel','rightLabel','hiddenVisuals']);
+  'cards','heads','rows','phases','pythonPhases','label','points','formula','left','right','leftLabel','rightLabel','hiddenVisuals','visualTextOverrides']);
 const PRIVATE_KEYS = new Set(['notes','phaseNotes','legacyNneApiPhaseNotes','noteReferences','phaseStudentVisible','password','token','__proto__','constructor','prototype']);
 
 function clean(value, depth = 0, budget = { remaining: 16000 }) {
@@ -44,6 +44,7 @@ export function normalizePacket(packet) {
       !packet.state || typeof packet.state !== 'object' || Array.isArray(packet.state)) throw new Error('장면 형식 오류');
   const slide = Object.fromEntries(Object.entries(packet.slide).filter(([key]) => SLIDE_KEYS.has(key)));
   if (Object.hasOwn(slide,'hiddenVisuals')) slide.hiddenVisuals=checkedHiddenVisuals(slide.hiddenVisuals);
+  if (Object.hasOwn(slide,'visualTextOverrides')) slide.visualTextOverrides=checkedVisualTextOverrides(slide.visualTextOverrides);
   const links = (Array.isArray(packet.links) ? packet.links : []).slice(0, 10).map(link => {
     const url = new URL(link.url);
     if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || url.href.length > 2048)

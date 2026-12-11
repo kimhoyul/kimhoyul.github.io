@@ -403,3 +403,17 @@ input::placeholder, textarea::placeholder { color: var(--muted-foreground); }
 .stage[data-step="M01"] .m01-scene-small{fill:var(--foreground);font-size:13px}
 .stage[data-step="M01"] .m01-scene-title{fill:var(--foreground);font-size:21px;font-weight:700}
 .stage[data-step="M01"] .m01-scene-detail{font-size:clamp(14px,1.8vw,20px);line-height:1.4;text-align:center;color:var(--foreground);word-break:keep-all;overflow-wrap:anywhere;margin-top:5px}
+
+/* Instructor visual text editor: separate from existing hide mode. */
+#visualEditDialog .visual-edit-modes{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#visualEditDialog .visual-edit-modes button[aria-pressed="true"]{background:var(--foreground);color:var(--background);border-color:var(--foreground)}
+#visualEditHint{font-size:13px;color:var(--muted-foreground);line-height:1.5}
+#visualTextItems{max-height:48vh;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:2px}
+#visualEditItems[hidden],#visualTextItems[hidden]{display:none}
+#visualTextItems .visual-text-row{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--border-strong);border-radius:9px}
+#visualTextItems label{font-size:12px;color:var(--muted-foreground);overflow-wrap:anywhere;line-height:1.4}
+#visualTextItems textarea{width:100%;min-height:54px;resize:vertical;padding:8px;box-sizing:border-box;font:inherit;font-size:13px;line-height:1.45}
+#visualTextItems button{align-self:flex-end;font-size:12px}
+#visualEditDialog[data-edit-mode="text"] #visualEditPreview [data-visual-component]:hover{outline:none;cursor:default}
+#visualEditDialog[data-edit-mode="text"] #visualEditPreview [data-visual-text-id]:hover{outline:2px solid #3291ff;outline-offset:2px;cursor:text}
+@media(max-width:700px){#visualTextItems{max-height:32vh}}
