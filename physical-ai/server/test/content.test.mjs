@@ -924,3 +924,13 @@ test('M01 first page presents calculator input and result in separate snapshots 
  const q=a.findIndex(p=>p[0]==='분류 순서와 조건을 직접 적는다');assert.ok(q>0);assert.equal(a[q][2].items[0].state,'setup');assert.deepEqual(a.slice(q+1,q+4).map(p=>p[2].state),['red','blue','unknown']);
  const old=editHarness({stepM01:{100:{phaseNotes:['previous page'],phaseStudentVisible:[false]},101:{phaseNotes:['page two'],phaseStudentVisible:[true]}}}).readEdits('stepM01');assert.equal(old[0],undefined);assert.equal(old[1].phaseNotes[0],'page two');assert.equal(old.retiredLayout100.phaseNotes[0],'previous page');
 });
+
+
+test('M01 dark scene SVGs override the legacy white plate and game keys invert with pressed state',async()=>{
+ const css=await readFile(new URL('../../assets/studio.css',import.meta.url),'utf8');
+ assert.match(css,/\.stage\[data-step="M01"\] svg\.m01-scene-svg:not\(svg svg\)\{background:transparent;border-radius:0\}/);
+ assert.match(css,/\.m01-game-keycap\{fill:none;stroke:var\(--foreground\);/);
+ assert.match(css,/\.m01-game-keycap\[data-pressed="true"\]\{fill:var\(--foreground\);stroke:var\(--foreground\)\}/);
+ assert.match(css,/\.m01-game-key-label\[data-pressed="true"\]\{fill:var\(--surface\)\}/);
+ const renderer=lessonFn('m01GameScene');assert.ok(renderer.includes('data-m01-game-key-label'));assert.ok(renderer.includes('class="m01-game-keycap"'));assert.ok(renderer.includes('class="m01-game-key-label"'));
+});
