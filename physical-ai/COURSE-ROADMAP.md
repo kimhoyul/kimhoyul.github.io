@@ -1,6 +1,6 @@
 # Unreal Engine 기반 Physical AI 및 디지털 트윈 개발자 양성 과정
 
-개정 기준: 2026-12-10 · Lecture Studio v0.15.54
+개정 기준: 2026-12-10 · Lecture Studio v0.15.55
 
 ## 1. 교육 목표 및 운영 기준
 
@@ -37,7 +37,7 @@ FastAPI와 SQLite를 기본 백엔드 실습 조합으로 제안한다. ASP.NET 
 
 | 모듈 | 교과목 | 시간 | 세부 교육 내용 | 개발 스택 |
 |---|---|---:|---|---|
-| M01 | 개발 기초·Git·Linux | 15 | 프로그래밍 개론 100분 / Windows 개발 환경 218분 / Git·GitHub 302분 / Linux 215분 = 835분, 편성 여유 65분 | Windows·Ubuntu·VS·VS Code·Git |
+| M01 | 개발 기초·Git·Linux | 15 | 프로그래밍 개론 95.5분 / Windows 개발 환경 218분 / Git·GitHub 302분 / Linux 215분 = 830.5분, 편성 여유 69.5분 | Windows·Ubuntu·VS·VS Code·Git |
 | M02 | C++ 프로그래밍 | 96 | 기본 문법 16h / 함수·포인터·참조 20h / 객체지향 20h / 메모리·RAII 12h / STL·자료구조 12h / Template·Lambda·스마트 포인터 8h / 비동기·디버깅 8h | C++·Visual Studio |
 | M03 | Python 프로그래밍 | 80 | 환경·pip·venv·디버깅 8h / 기본 문법 12h / 함수·자료구조·모듈 12h / 객체지향 12h / 파일·JSON·CSV·예외 처리 12h / NumPy·Pandas·Matplotlib 12h / Thread·asyncio·Queue 8h / assert·pytest 4h | Python·VS Code·NumPy·Pandas·Matplotlib·pytest |
 | M04 | 프로그래밍·로봇 수학 | 24 | 벡터·내적·외적 8h / 행렬·좌표 변환 8h / 회전·Quaternion 8h | C++·Python·Unreal Math |
@@ -56,7 +56,7 @@ FastAPI와 SQLite를 기본 백엔드 실습 조합으로 제안한다. ASP.NET 
 | | 미배정 교육시간 | 9 | 후속 모듈의 실제 강의량 확인 후 결정 | |
 | | 목표 총합 | 900 | | |
 
-M01은 비전공자를 대상으로 프로그래밍 개론, 컴퓨터의 정보 처리, 파일·경로, Windows 개발 환경, Git 협업, Linux 실습을 개념 순서에 맞게 전면 재구성한 26장면·177단계의 별도 교과목이다. 순수 수업 예상은 13시간 55분(835분), 편성은 15시간이고 운영 여유 65분을 포함한다. 다른 교과목을 임의로 변경하지 않고 미배정 시간은 9시간으로 남긴다. 수강생 실측값은 아직 없다.
+M01은 비전공자를 대상으로 프로그래밍 개론, 컴퓨터의 정보 처리, 파일·경로, Windows 개발 환경, Git 협업, Linux 실습을 개념 순서에 맞게 전면 재구성한 26장면·177단계의 별도 교과목이다. 순수 수업 예상은 13시간 50분 30초(830.5분), 편성은 15시간이고 운영 여유 69.5분을 포함한다. 다른 교과목을 임의로 변경하지 않고 미배정 시간은 9시간으로 남긴다. 수강생 실측값은 아직 없다.
 
 Python 80시간은 독립 교육 시수다. M06~M13 및 프로젝트에서도 계속 사용한다. C++ 96시간과 Unreal 기초·응용 164시간을 확보하여 Unreal 프로그래밍 중심의 정체성을 유지한다. AI 모델 내부 구조의 직접 설계는 최소화하고 기존 모델과 라이브러리 활용에 집중한다.
 
