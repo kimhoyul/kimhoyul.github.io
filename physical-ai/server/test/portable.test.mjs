@@ -87,7 +87,7 @@ test('only whitelisted local assets are served; LAN defaults to read-only even w
   const config = await req('/live-config.js', { lan: true }); assert.ok(config.data.includes('"localTeacher":false')); assert.ok(config.data.includes('"portable":true'));
   assert.ok((await req('/live-config.js')).data.includes('"localTeacher":true'));
   for (const [path, type] of [['/assets/glass.js', 'text/javascript'], ['/assets/studio-shell.js', 'text/javascript'],
-    ['/assets/studio.css', 'text/css'], ['/assets/utilities.css', 'text/css'], ['/assets/THIRD-PARTY-NOTICES.txt', 'text/plain']]) {
+    ['/assets/m01-02-01-preview.png', 'image/png'], ['/assets/studio.css', 'text/css'], ['/assets/THIRD-PARTY-NOTICES.txt', 'text/plain']]) {
     const asset = await req(path, { lan: true });
     assert.equal(asset.status, 200, path);
     assert.ok(asset.headers.get('content-type').startsWith(type), path);

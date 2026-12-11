@@ -1,6 +1,6 @@
 # M01 · 개발 기초 · Git · Linux 강의 운영 및 실습안
 
-개정: Lecture Studio v0.15.60
+개정: Lecture Studio v0.15.61
 
 ## 교육 방향
 

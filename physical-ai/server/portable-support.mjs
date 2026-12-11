@@ -5,7 +5,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { hashPassword, validHash } from './password.mjs';
 import { createNotesSync, checkedHiddenVisuals, checkedVisualTextOverrides } from './notes-sync.mjs';
 
-export const VERSION = '0.15.60';
+export const VERSION = '0.15.61';
 export const isLoopback = ip => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip);
 const ipv4 = ip => ip?.replace(/^::ffff:/, '');
 const number = ip => ip.split('.').reduce((n, part) => (n * 256 + Number(part)) >>> 0, 0);
@@ -117,6 +117,7 @@ export async function servePortableStatic(request, response, root, access) {
   const url = new URL(request.url, access.origin);
   const files = { '/': ['index.html', 'text/html'], '/index.html': ['index.html', 'text/html'],
     '/live-client.js': ['live-client.js', 'text/javascript'],
+    '/assets/m01-02-01-preview.png': ['assets/m01-02-01-preview.png', 'image/png'],
     '/assets/studio.css': ['assets/studio.css', 'text/css'],
     '/assets/utilities.css': ['assets/utilities.css', 'text/css'],
     '/assets/studio-shell.js': ['assets/studio-shell.js', 'text/javascript'],
@@ -134,6 +135,6 @@ export async function servePortableStatic(request, response, root, access) {
     response.writeHead(302, { Location: '/?student=live' }); response.end(); return true;
   }
   const bytes = await readFile(join(root, file[0]));
-  response.writeHead(200, { 'Content-Type': file[1] + '; charset=utf-8', 'Content-Length': bytes.length });
+  response.writeHead(200, { 'Content-Type': file[1].startsWith('image/') ? file[1] : file[1] + '; charset=utf-8', 'Content-Length': bytes.length });
   response.end(request.method === 'HEAD' ? undefined : bytes); return true;
 }
