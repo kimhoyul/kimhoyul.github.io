@@ -1,3 +1,4 @@
+# v0.15.63 rebuild: preserve M01 second-page reset markers in session and backups; continuous narration.
 # v0.15.63 connector regression and student synchronization and privacy regression verification: verify author narration and session-scoped sync status with Windows and Unix line endings.
 # Rebuild v0.15.63 with the real browser visual-text scope bridge; retain all functional, security and UI release gates.
 # Package the beginner-first M01 course; validate 115 active scenes separately from 107 STEP 06 fixed phases.
