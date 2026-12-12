@@ -1099,6 +1099,11 @@ try {
   const partIds=await Promise.all([cpuGroup,signalGroup,ramGroup,boardPart,boardText].map(el=>el.getAttribute('data-visual-component')));
   assert.equal(new Set(partIds).size,5);assert.ok(partIds.every(id=>/^v1-[a-f0-9]{8}-svgpart-/.test(id)));
   const svgToggle=id=>teacher.locator('#visualEditItems input[data-visual-edit-id="'+id+'"]');
+  const motherboardId=await svgPreview.locator('[data-visual-key="motherboard"]').getAttribute('data-visual-component');
+  const motherboardToggle=teacher.locator('#visualEditItems button[data-visual-branch="'+motherboardId+'"]');
+  assert.equal(await motherboardToggle.getAttribute('aria-expanded'),'false');
+  await motherboardToggle.click();
+  await svgToggle(partIds[1]).waitFor({state:'visible'});
   await svgToggle(partIds[1]).uncheck();await signalGroup.waitFor({state:'hidden'});await cpuGroup.waitFor({state:'visible'});await ramGroup.waitFor({state:'visible'});await svgPreview.waitFor({state:'visible'});
   await boardText.click();assert.equal(await svgToggle(partIds[4]).isChecked(),false);await boardText.waitFor({state:'hidden'});await boardPart.waitFor({state:'visible'});
   const linePart=signalGroup.locator('path').first(),lineId=await linePart.getAttribute('data-visual-component');

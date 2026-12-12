@@ -1,3 +1,4 @@
+# Exercise nested motherboard groups in the portable editor before publishing v0.15.80.
 # v0.15.80 rebuild: validate shifted M01 compiler phase and aligned lecture plan after splitting 2-7.
 # v0.15.80 rebuild: preserve M01 second-page reset markers in session and backups; continuous narration.
 # v0.15.80 connector regression and student synchronization and privacy regression verification: verify author narration and session-scoped sync status with Windows and Unix line endings.
