@@ -1235,3 +1235,61 @@ test('An edited 143 GPU script stays in the archive without replacing the new GP
   assert.equal(r[2].noteReferences,undefined);
   assert.deepEqual(h.buildNotesBackupData().courses.M01[143],row);
 });
+
+function editorHierarchy(){
+ const model=page.slice(page.indexOf(' function visualTree(items)'),page.indexOf(' function applyVisualComponents(host'));
+ return new Function(model+'\nreturn {visualTree,visualTreeStates,setVisualBranch};')();
+}
+
+test('Visual editor nests HTML, SVG and shape controls, preserves sibling masks and only saves explicit group IDs',()=>{
+ const {visualTree,visualTreeStates,setVisualBranch}=editorHierarchy();
+ const items=[];
+ const node=(id,parent,html=false)=>{
+  const el={dataset:{visualComponent:id},namespaceURI:html?'http://www.w3.org/1999/xhtml':'http://www.w3.org/2000/svg',parentElement:{closest:()=>parent}};
+  items.push({id,el});return el;
+ };
+ const card=node('card',null,true),frame=node('frame',card),group=node('group',frame),sub=node('sub',group);
+ node('a',sub);node('b',sub);node('c',group);node('d',frame);node('sibling',null,true);
+ const tree=visualTree(items),m=tree.byId,states=value=>visualTreeStates(tree.roots,value);
+ assert.deepEqual(tree.roots.map(n=>n.id),['card','sibling']);
+ assert.deepEqual(m.get('group').children.map(n=>n.id),['sub','c']);
+ const saved=new Set(['another-phase','b']);
+ const off=setVisualBranch(saved,m.get('group'),false);
+ assert.deepEqual([...off],['another-phase','group']);
+ assert.deepEqual([...saved],['another-phase','b']);
+ for(const id of ['group','sub','a','b','c'])assert.equal(states(off).get(id),'off',id);
+ assert.equal(states(off).get('frame'),'mixed');assert.equal(states(off).get('d'),'on');
+ const partial=setVisualBranch(off,m.get('a'),true);
+ assert.deepEqual([...partial].sort(),['another-phase','b','c']);
+ assert.equal(states(partial).get('group'),'mixed');assert.equal(states(partial).get('a'),'on');
+ const all=setVisualBranch(partial,m.get('card'),false);
+ assert.deepEqual([...all],['another-phase','card']);
+ for(const id of ['card','frame','group','sub','a','b','c','d'])assert.equal(states(all).get(id),'off',id);
+ assert.equal(states(all).get('sibling'),'on');
+ const restored=setVisualBranch(all,m.get('card'),true);
+ assert.deepEqual([...restored],['another-phase']);
+ assert.ok([...states(restored).values()].every(x=>x==='on'));
+});
+
+test('Large SVG branches use one saved mask for every hidden descendant',()=>{
+ const {visualTree,visualTreeStates,setVisualBranch}=editorHierarchy();
+ const ids=Array.from({length:700},(_,i)=>'shape'+i);
+ const group={dataset:{visualComponent:'group'},namespaceURI:'http://www.w3.org/2000/svg'};
+ const tree=visualTree([{id:'group',el:group},...ids.map(id=>({id,el:{parentElement:{closest:()=>group}}}))]);
+ const hidden=setVisualBranch(new Set(ids.slice(0,400)),tree.byId.get('group'),false);
+ assert.deepEqual([...hidden],['group']);
+ assert.equal([...visualTreeStates(tree.roots,hidden).values()].filter(x=>x==='off').length,701);
+ assert.equal(setVisualBranch(hidden,tree.byId.get('group'),true).size,0);
+});
+
+test('Visual recentering preserves viewBox size, includes transformed bounds and stays stable on repeated fits',()=>{
+ const fn=page.slice(page.indexOf('function centerEditedDrawings('),page.indexOf('function fitContent('));
+ const center=new Function(fn+';return centerEditedDrawings')(),vb={x:0,y:0,width:1100,height:330};
+ let updates=0,box={x:8,y:14,width:340,height:302};
+ const svg={viewBox:{baseVal:vb},clientWidth:620,clientHeight:186,closest:()=>null,getBBox:()=>box,setAttribute(key,value){assert.equal(key,'viewBox');updates++;[vb.x,vb.y,vb.width,vb.height]=value.split(' ').map(Number)}};
+ const wrap={querySelectorAll:()=>[svg]};
+ center(wrap);center(wrap);assert.equal(updates,1);
+ assert.deepEqual(vb,{x:-372,y:0,width:1100,height:330});
+ box={x:-26,y:40,width:0,height:100};center(wrap);assert.equal(vb.x,-576);assert.equal(vb.y,-75);
+ box={x:0,y:0,width:0,height:0};center(wrap);assert.equal(updates,2);
+});

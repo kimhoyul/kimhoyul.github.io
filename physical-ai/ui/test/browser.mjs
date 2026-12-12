@@ -1102,7 +1102,23 @@ try {
   await svgToggle(partIds[1]).uncheck();await signalGroup.waitFor({state:'hidden'});await cpuGroup.waitFor({state:'visible'});await ramGroup.waitFor({state:'visible'});await svgPreview.waitFor({state:'visible'});
   await boardText.click();assert.equal(await svgToggle(partIds[4]).isChecked(),false);await boardText.waitFor({state:'hidden'});await boardPart.waitFor({state:'visible'});
   const linePart=signalGroup.locator('path').first(),lineId=await linePart.getAttribute('data-visual-component');
-  await svgToggle(partIds[1]).check();await signalGroup.waitFor({state:'visible'});
+  const treeButton=id=>teacher.locator('#visualEditItems button[data-visual-branch="'+id+'"]');
+  const checkVisualChildren=async(id,state)=>{
+    const values=await teacher.locator('#visual-child-'+id+' input[data-visual-edit-id]').evaluateAll(nodes=>nodes.map(el=>el.checked));
+    assert.ok(values.length>0);assert.ok(values.every(v=>v===state),'child checkboxes follow their group');
+  };
+  await checkVisualChildren(partIds[1],false);
+  await teacher.locator('#visualCollapseAll').click();assert.equal(await svgToggle(partIds[1]).isVisible(),false);
+  await teacher.locator('#visualExpandAll').click();await svgToggle(lineId).waitFor({state:'visible'});
+  await treeButton(partIds[1]).click();await svgToggle(lineId).waitFor({state:'hidden'});
+  assert.equal(await treeButton(partIds[1]).getAttribute('aria-expanded'),'false');assert.equal(await signalGroup.isVisible(),false);
+  await treeButton(partIds[1]).click();await svgToggle(lineId).waitFor({state:'visible'});
+  assert.equal(await svgToggle(lineId).isChecked(),false);
+  await svgToggle(lineId).check();await linePart.waitFor({state:'visible'});
+  assert.equal(await svgToggle(partIds[1]).evaluate(el=>el.indeterminate),true);
+  await signalGroup.locator('path').nth(1).waitFor({state:'hidden'});
+  await svgToggle(partIds[1]).click();await signalGroup.waitFor({state:'hidden'});
+  await svgToggle(partIds[1]).check();await signalGroup.waitFor({state:'visible'});await checkVisualChildren(partIds[1],true);
   await svgToggle(lineId).uncheck();await linePart.waitFor({state:'hidden'});await signalGroup.locator('path').nth(1).waitFor({state:'visible'});
   await svgToggle(partIds[2]).uncheck();await ramGroup.waitFor({state:'hidden'});await svgPreview.locator('[data-visual-key="ram-slot-two"]').waitFor({state:'visible'});
   await shot(teacher,'m01-svg-element-editor');
@@ -1113,7 +1129,44 @@ try {
   await teacher.locator('#d-next').click();await teacher.locator('#visualEdit').click();
   const otherSvg=teacher.locator('#visualEditPreview [data-m01-ram-volatility]'),otherGroup=otherSvg.locator('[data-m01-ram-power-state="off"]'),otherId=await otherGroup.getAttribute('data-visual-component');
   assert.ok(/^v1-[a-f0-9]{8}-svgpart-/.test(otherId));await svgToggle(otherId).uncheck();await otherGroup.waitFor({state:'hidden'});await otherSvg.locator('[data-m01-ram-power-state="on"]').waitFor({state:'visible'});
+  await checkVisualChildren(otherId,false);
   await teacher.locator('#visualEditCancel').click();await teacher.locator('#current [data-m01-ram-power-state="off"]').waitFor({state:'visible'});
+  await teacher.locator('#visualEdit').click();
+  const restartId=await otherSvg.locator('[data-m01-ram-power-state="restart"]').getAttribute('data-visual-component');
+  const assertCentered=async pic=>{
+    const geometry=await pic.evaluate(svg=>{
+      const a=svg.getBoundingClientRect(),b=svg.querySelector('[data-m01-ram-power-state="on"]').getBoundingClientRect();
+      return {dx:b.left+b.width/2-a.left-a.width/2,dy:b.top+b.height/2-a.top-a.height/2,width:b.width,viewBox:svg.getAttribute('viewBox')};
+    });
+    assert.ok(geometry.width>0&&Math.abs(geometry.dx)<2&&Math.abs(geometry.dy)<2,'remaining drawing center '+JSON.stringify(geometry));
+    return geometry.viewBox;
+  };
+  const fullBox=await otherSvg.getAttribute('viewBox');
+  await svgToggle(otherId).uncheck();await svgToggle(restartId).uncheck();
+  const centeredBox=await assertCentered(otherSvg);
+  assert.notEqual(centeredBox,fullBox);
+  await teacher.evaluate(()=>{const p=document.getElementById('visualEditPreview');fit(p);fit(p)});
+  assert.equal(await assertCentered(otherSvg),centeredBox);
+  await teacher.locator('#visualTextMode').click();await teacher.locator('#visualEditItems').waitFor({state:'hidden'});
+  await teacher.locator('#visualHideMode').click();await checkVisualChildren(restartId,false);
+  await shot(teacher,'visual-hierarchy-centered');
+  await teacher.locator('#visualEditApply').click();
+  for(const receiver of [teacher,popup,student]){
+    const root=receiver===teacher?'#current':'#studentPreview',pic=receiver.locator(root+' [data-m01-ram-volatility]');
+    await pic.locator('[data-m01-ram-power-state="on"]').waitFor({state:'visible'});
+    await pic.locator('[data-m01-ram-power-state="restart"]').waitFor({state:'hidden'});
+    await assertCentered(pic);
+  }
+  assert.deepEqual(await teacher.evaluate(()=>buildNotesBackupData().courses.M01[144].hiddenVisuals),[...svgSaved,otherId,restartId]);
+  await teacher.locator('#visualEdit').click();await checkVisualChildren(otherId,false);await checkVisualChildren(restartId,false);
+  await teacher.locator('#visualEditReset').click();
+  assert.equal(await otherSvg.getAttribute('viewBox'),fullBox);await checkVisualChildren(otherId,true);
+  await teacher.locator('#visualEditApply').click();
+  for(const receiver of [teacher,popup,student]){
+    const root=receiver===teacher?'#current':'#studentPreview';
+    await receiver.locator(root+' [data-m01-ram-power-state="restart"]').waitFor({state:'visible'});
+  }
+  results.push('Visual hierarchy: collapse and expand, partial restore, compact backup and centered preview/teacher/student stages');
   await teacher.locator('#d-prev').click();await teacher.locator('#visualEdit').click();assert.equal(await svgToggle(partIds[2]).isChecked(),false);assert.equal(await svgToggle(lineId).isChecked(),false);
   await teacher.locator('#visualEditReset').click();await ramGroup.waitFor({state:'visible'});await boardText.waitFor({state:'visible'});await linePart.waitFor({state:'visible'});
   await teacher.locator('#visualEditApply').click();

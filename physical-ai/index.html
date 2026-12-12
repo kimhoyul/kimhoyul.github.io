@@ -1,5 +1,5 @@
-<!doctype html><html lang="ko" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Physical AI · Lecture Studio v0.15.79</title>
-<script src="live-config.js"></script><link rel="stylesheet" href="assets/utilities.css"><link id="studioTheme" rel="stylesheet" href="assets/studio.css?v=0.15.79"><style>
+<!doctype html><html lang="ko" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Physical AI · Lecture Studio v0.15.80</title>
+<script src="live-config.js"></script><link rel="stylesheet" href="assets/utilities.css"><link id="studioTheme" rel="stylesheet" href="assets/studio.css?v=0.15.80"><style>
 :root {
   color-scheme: dark;
   /* Upstream Liquid Glass docs dark palette, 288d8fcf / src/styles.css. */
@@ -179,7 +179,7 @@ let slideCount=DATA.slides.length;
 const isRemoteStudent=(window.LECTURE_LIVE_CONFIG?.portable&&!window.LECTURE_LIVE_CONFIG.localTeacher)||new URLSearchParams(location.search).get('student')==='live';
 const isRetiredApp=!isRemoteStudent&&new URLSearchParams(location.search).get('student')==='app';
 const isStudent=isRemoteStudent||isRetiredApp||location.hash==='#student';
-const STUDENT_PROTOCOL=8,STUDENT_VERSION='0.15.79';
+const STUDENT_PROTOCOL=8,STUDENT_VERSION='0.15.80';
 const INK_COLORS=new Set(['#e05252','#2861d3','#12816f','#f3c84b','#18233b','#ffffff']);
 const INK_WIDTHS=new Set([2,4,8,12]);
 const INK_MAX_STROKES=200,INK_MAX_POINTS=10000;
@@ -367,9 +367,21 @@ function fitStep06Labels(stage){
   }
  }
 }
+// Measure the drawing in its own coordinate system, keeping its scale, paths and transform hierarchy.
+function centerEditedDrawings(wrap){
+ for(const svg of wrap.querySelectorAll('svg[data-visual-center]')){
+  if(!svg.clientWidth||!svg.clientHeight||svg.closest('[data-visual-suppressed]'))continue;
+  const vb=svg.viewBox.baseVal,w=vb.width||svg.clientWidth,h=vb.height||svg.clientHeight;
+  const box=svg.getBBox();
+  if((!box.width&&!box.height)||![box.x,box.y,box.width,box.height].every(Number.isFinite))continue;
+  const x=box.x+(box.width-w)/2,y=box.y+(box.height-h)/2;
+  if(!vb.width||Math.abs(vb.x-x)>.01||Math.abs(vb.y-y)>.01)svg.setAttribute('viewBox',[x,y,w,h].join(' '));
+ }
+}
 function fitContent(stage,sc){
  const wrap=stage.querySelector('.body-fit');if(!wrap||!sc)return;
  wrap.style.transform='none';wrap.dataset.fitScale='1';fitStep06Labels(stage);
+ if(wrap.querySelector('svg[data-visual-center]'))centerEditedDrawings(wrap);
  const base=wrap.getBoundingClientRect();if(!base.width||!base.height)return;
  let left=base.left,right=base.right,top=base.top,bottom=base.bottom;
  const include=r=>{if(!r.width||!r.height)return;left=Math.min(left,r.left);right=Math.max(right,r.right);top=Math.min(top,r.top);bottom=Math.max(bottom,r.bottom)};
@@ -429,7 +441,7 @@ else el.innerHTML='<div class="panel-head" style="margin:0">시각화 자료 <sm
 function renderSlide(){if(view!=='teacher')return;refreshVisual();const finalBtn=$('pageFinalCode');if(finalBtn)finalBtn.hidden=!isCodePracticePage(DATA.step,idx);$('progress').textContent=`${idx+1} / ${slideCount}`;$('prev').disabled=idx===0;$('next').disabled=idx===slideCount-1;const old=$('list').querySelector('.active');old?.classList.remove('active');const cur=$('list').querySelector(`[data-slide="${idx}"]`);cur?.classList.add('active');cur?.scrollIntoView({block:'nearest'});const s=getSlide(idx);updateNotesPanel();$('notes').scrollTop=0;$('notes').style.fontSize=notesSize+'px';if(idx<slideCount-1){putStage($('nextPreview'),getSlide(idx+1),state,idx+1);$('nextTitle').textContent=getSlide(idx+1).title}else{$('nextPreview').innerHTML='<div style="padding:16px;color:#8491a5">마지막 슬라이드</div>';$('nextTitle').textContent='강의 종료'}renderControls()}
 function renderTeacher(){observer.disconnect();$('app').innerHTML=`<header><div class="brand"><div class="logo">LS</div><div><strong>Lecture Studio</strong><small>${esc(courseLabel(DATA.step))} · 강사 화면</small></div></div><div class="head-actions"><span class="status" id="conn"></span><span class="timer" id="timer">00:00</span><select class="course-select" id="teacherCourse" aria-label="강의 차시 변경">${courseOptions()}</select><button id="openStudent">수강생 창 열기</button><button id="codeBtn">전체 코드</button><button id="end">강의 종료</button></div></header><div class="workspace"><aside class="sidebar"><h2>강의 목차 · ${slideCount}개</h2><div class="list" id="list">${DATA.slides.map((s,i)=>`<button class="slide-item ${i===idx?'active':''}" data-slide="${i}"><span class="num">${String(i+1).padStart(2,'0')}</span><span>${esc(getSlide(i).title)}</span></button>`).join('')}</div></aside><main class="main"><div class="panel"><div class="panel-head"><div>현재 강사 화면 <small id="currentPreviewMode">미리보기</small></div><div class="student-screen-actions"><div class="student-screen-switch-group"><span>수강생 화면</span><button id="studentScreenToggle" class="student-screen-switch" type="button" role="switch" aria-label="현재 진행 단계 수강생 화면 표시" aria-checked="true"><span class="student-screen-track" aria-hidden="true"><span class="student-screen-thumb"></span></span><span id="studentScreenState" aria-hidden="true">ON</span></button></div><button id="visualEdit" type="button">요소 편집</button><button id="visualTextEdit" type="button">문구 수정</button><button id="pageFinalCode" class="primary" hidden>완성 코드 보기</button></div></div><div id="current" class="preview"></div></div><div class="toolbar"><div class="nav"><button id="prev">← 이전</button><button id="next" class="primary">다음 →</button></div><span class="progress" id="progress"></span><button id="edit">내용 편집</button></div><div class="panel" id="controls"></div><div class="control-desc">←/→ · PageUp/PageDown · Space: 시연 단계 이동 / Shift+방향키: 장면 이동 / P: 재생·정지. 수강생 창에 포커스가 있어도 단축키를 사용할 수 있습니다. 수강생 팝업을 다른 모니터로 이동하거나 크기를 조절하세요.</div></main><aside class="right"><div class="notes-head"><h2>강의 대본</h2><div class="notes-head-actions"><button id="editNotesBtn" class="note-edit-btn">대본 편집</button><button id="smallNotes" aria-label="대본 글자 작게">A−</button><button id="largeNotes" aria-label="대본 글자 크게">A+</button></div></div><div id="notesMeta" class="notes-meta"></div><div class="notes" id="notes"></div><div class="nextpanel"><div class="panel-head">다음 슬라이드</div><div class="preview" id="nextPreview"></div><p class="next-title" id="nextTitle"></p></div></aside></div>`;$('teacherCourse').onchange=e=>selectCourse(e.target.value);$('list').querySelectorAll('[data-slide]').forEach(b=>b.onclick=()=>nav(Number(b.dataset.slide)));$('prev').onclick=()=>nav(idx-1);$('next').onclick=()=>nav(idx+1);$('openStudent').onclick=openStudent;$('studentScreenToggle').onclick=toggleStudentScreen;$('end').onclick=end;$('edit').onclick=openEdit;$('editNotesBtn').onclick=openNotes;$('codeBtn').onclick=openCode;$('pageFinalCode').onclick=()=>openFinalCode();$('smallNotes').onclick=()=>{$('notes').style.fontSize=(notesSize=Math.max(12,notesSize-1))+'px'};$('largeNotes').onclick=()=>{$('notes').style.fontSize=(notesSize=Math.min(26,notesSize+1))+'px'};renderSlide();updateStatus();tick()}
 function courseOptions(){return orderedCourses().map(c=>`<option value="${c.step}" ${c.step===DATA.step?'selected':''}>${esc(courseLabel(c.step))} · ${esc(c.title)}</option>`).join('')}
-function renderHome(){observer.disconnect();$('app').innerHTML=`<header><div class="brand"><div class="logo">LS</div><div><strong>Lecture Studio</strong><small>Physical AI · v0.15.79</small></div></div><div class="head-actions"><button id="homeCode">전체 실습 코드 ↗</button><span id="glassQuality"></span></div></header><main class="welcome"><section class="course-section"><div class="section-heading"><h2>강의 목록</h2></div><div class="course-grid">${orderedCourses().map(c=>`<button class="course-card ${c.step===DATA.step?'selected':''}" data-course="${c.step}" aria-pressed="${c.step===DATA.step}"><span class="course-id">${esc(courseLabel(c.step))}</span><strong>${esc(c.title)}</strong><span class="course-desc">${esc(c.desc)}</span><span class="course-count">${c.slides.length}개 장면 ${c.step===DATA.step?'· 선택한 강의':''}</span></button>`).join('')}</div></section><div class="selected-top"><div><div class="ey">${esc(courseLabel(DATA.step))}</div><h2>${esc(DATA.title)}</h2><p class="desc">${esc(DATA.desc)}</p></div><button id="start" class="primary">강의 시작 · 화면 분리 ↗</button></div><div class="welcome-grid"><section class="panel"><div class="panel-head">강의 미리보기 <small>${idx+1} / ${slideCount} 장면</small></div><div id="homePreview" class="preview"></div><div class="toolbar"><div class="nav"><button id="homePrev" ${idx===0?'disabled':''}>← 이전</button><button id="homeNext" ${idx===slideCount-1?'disabled':''}>다음 →</button></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button id="homeFinalCode" class="primary" ${isCodePracticePage(DATA.step,idx)?'':'hidden'}>완성 코드 보기</button><button id="homeEdit">내용 편집</button></div></div></section><section class="panel"><div class="home-script"><div class="panel-head">강의 대본 <button id="homeNotes">대본 편집 ↗</button></div><div id="homeNotesMeta" class="notes-meta" style="padding:0 0 9px"></div><div id="homeNotesText" class="home-script-preview"></div></div></section></div><details class="guide-panel" id="startGuide"><summary>화면 분리 안내</summary><ol><li>Windows에서 화면을 확장합니다. (Win + P)</li><li>강의 시작 · 화면 분리 버튼을 누릅니다.</li><li>자동으로 열린 수강생 팝업을 외부 모니터로 옮깁니다.</li></ol><p>팝업이 차단되면 이 사이트의 팝업을 허용하고 수강생 창 열기를 누르세요. 강사 화면 상단에서 차시를 바꿀 수 있으며, 대본은 강사에게만 표시됩니다.</p></details></main>`;putStage($('homePreview'),getSlide(idx),state,idx);document.querySelectorAll('[data-course]').forEach(b=>b.onclick=()=>selectCourse(b.dataset.course));$('start').onclick=start;$('homePrev').onclick=()=>nav(idx-1);$('homeNext').onclick=()=>nav(idx+1);$('homeEdit').onclick=openEdit;$('homeCode').onclick=openCode;$('homeFinalCode').onclick=()=>openFinalCode();$('homeNotes').onclick=openNotes;updateNotesPanel()}
+function renderHome(){observer.disconnect();$('app').innerHTML=`<header><div class="brand"><div class="logo">LS</div><div><strong>Lecture Studio</strong><small>Physical AI · v0.15.80</small></div></div><div class="head-actions"><button id="homeCode">전체 실습 코드 ↗</button><span id="glassQuality"></span></div></header><main class="welcome"><section class="course-section"><div class="section-heading"><h2>강의 목록</h2></div><div class="course-grid">${orderedCourses().map(c=>`<button class="course-card ${c.step===DATA.step?'selected':''}" data-course="${c.step}" aria-pressed="${c.step===DATA.step}"><span class="course-id">${esc(courseLabel(c.step))}</span><strong>${esc(c.title)}</strong><span class="course-desc">${esc(c.desc)}</span><span class="course-count">${c.slides.length}개 장면 ${c.step===DATA.step?'· 선택한 강의':''}</span></button>`).join('')}</div></section><div class="selected-top"><div><div class="ey">${esc(courseLabel(DATA.step))}</div><h2>${esc(DATA.title)}</h2><p class="desc">${esc(DATA.desc)}</p></div><button id="start" class="primary">강의 시작 · 화면 분리 ↗</button></div><div class="welcome-grid"><section class="panel"><div class="panel-head">강의 미리보기 <small>${idx+1} / ${slideCount} 장면</small></div><div id="homePreview" class="preview"></div><div class="toolbar"><div class="nav"><button id="homePrev" ${idx===0?'disabled':''}>← 이전</button><button id="homeNext" ${idx===slideCount-1?'disabled':''}>다음 →</button></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button id="homeFinalCode" class="primary" ${isCodePracticePage(DATA.step,idx)?'':'hidden'}>완성 코드 보기</button><button id="homeEdit">내용 편집</button></div></div></section><section class="panel"><div class="home-script"><div class="panel-head">강의 대본 <button id="homeNotes">대본 편집 ↗</button></div><div id="homeNotesMeta" class="notes-meta" style="padding:0 0 9px"></div><div id="homeNotesText" class="home-script-preview"></div></div></section></div><details class="guide-panel" id="startGuide"><summary>화면 분리 안내</summary><ol><li>Windows에서 화면을 확장합니다. (Win + P)</li><li>강의 시작 · 화면 분리 버튼을 누릅니다.</li><li>자동으로 열린 수강생 팝업을 외부 모니터로 옮깁니다.</li></ol><p>팝업이 차단되면 이 사이트의 팝업을 허용하고 수강생 창 열기를 누르세요. 강사 화면 상단에서 차시를 바꿀 수 있으며, 대본은 강사에게만 표시됩니다.</p></details></main>`;putStage($('homePreview'),getSlide(idx),state,idx);document.querySelectorAll('[data-course]').forEach(b=>b.onclick=()=>selectCourse(b.dataset.course));$('start').onclick=start;$('homePrev').onclick=()=>nav(idx-1);$('homeNext').onclick=()=>nav(idx+1);$('homeEdit').onclick=openEdit;$('homeCode').onclick=openCode;$('homeFinalCode').onclick=()=>openFinalCode();$('homeNotes').onclick=openNotes;updateNotesPanel()}
 function hasEditedNotes(i=idx,entry=edits){return typeof entry[i]?.notes==='string'}
 function updateNotesPanel(){const s=getSlide(idx),changed=hasEditedNotes();for(const id of ['notes','homeNotesText']){const el=$(id);if(el)el.textContent=s.notes||'대본이 없습니다.'}for(const id of ['notesMeta','homeNotesMeta']){const el=$(id);if(el){el.textContent=changed?'수정된 대본 · 장면별 저장':'기본 대본';el.classList.toggle('changed',changed)}}}
 let notesContext=null;
@@ -2034,15 +2046,106 @@ const referenceTools=document.createElement('div');referenceTools.className='not
  return items}
  function scopedVisualTextOverridesFor(s,st,n){if(!Array.isArray(s.visualTextOverrides)||!s.visualTextOverrides.length)return [];try{const scope='t1-'+visualScope(s,n,st)+'-';return checkedVisualTextOverrides(s.visualTextOverrides).filter(v=>v.id.startsWith(scope))}catch{return []}}
  function applyTextItems(items,overrides){for(const item of items)if(overrides.has(item.id))item.el.textContent=overrides.get(item.id)}
+ // Map existing component IDs to the rendered DOM. Do not change the persisted SVG paths.
+ function visualTree(items){
+  const nodes=items.map(item=>({...item,parent:null,children:[]})),byId=new Map(nodes.map(n=>[n.id,n])),roots=[];
+  for(const node of nodes){
+   const host=node.el.parentElement?.closest('[data-visual-component]');
+   node.parent=byId.get(host?.dataset.visualComponent)||null;
+   (node.parent?.children||roots).push(node);
+  }
+  return {nodes,roots,byId};
+ }
+ function visualTreeStates(roots,hidden){
+  const states=new Map();
+  function visit(node,inherited){
+   const off=inherited||hidden.has(node.id);
+   const statesBelow=node.children.map(child=>visit(child,off));
+   const emptyGroup=node.el.namespaceURI==='http://www.w3.org/2000/svg'&&node.children.length>0&&statesBelow.every(state=>state==='off');
+   const state=off||emptyGroup?'off':statesBelow.some(v=>v!=='on')?'mixed':'on';
+   states.set(node.id,state);
+   return state;
+  }
+  for(const root of roots)visit(root,false);
+  return states;
+ }
+ // A hidden branch takes one ID, even when it contains hundreds of SVG shapes.
+ function setVisualBranch(hidden,node,visible){
+  const next=new Set(hidden);
+  function clear(n){next.delete(n.id);for(const child of n.children)clear(child)}
+  clear(node);
+  if(!visible){next.add(node.id);return next}
+  // Showing one descendant under a hidden ancestor keeps its siblings hidden.
+  const path=[node];
+  while(path[0].parent)path.unshift(path[0].parent);
+  let inherited=false;
+  for(let i=0;i<path.length-1;i++){
+   const parent=path[i];
+   if(next.delete(parent.id))inherited=true;
+   if(inherited)for(const sibling of parent.children)if(sibling!==path[i+1]){clear(sibling);next.add(sibling.id)}
+  }
+  return next;
+ }
  function applyVisualComponents(host,s,st,n){const stage=host.querySelector('.stage');if(!stage)return;
  let hidden=new Set();try{hidden=new Set(checkedHiddenVisuals(s.hiddenVisuals||[]))}catch{}
- if(hidden.size){for(const item of visualComponents(stage,s,st,n)){if(hidden.has(item.id))item.el.dataset.visualSuppressed='1'}
- for(const grid of stage.querySelectorAll('.demo-grid')){const children=Array.from(grid.children),shown=children.filter(el=>!el.hasAttribute('data-visual-suppressed'));if(shown.length!==children.length){if(!shown.length)grid.dataset.visualSuppressed='1';else grid.style.gridTemplateColumns='repeat('+shown.length+',minmax(0,1fr))'}}}
+ if(hidden.size){
+  const changed=new Set();
+  for(const item of visualComponents(stage,s,st,n)){
+   if(!hidden.has(item.id))continue;
+   item.el.dataset.visualSuppressed='1';
+   const root=item.el.closest('.body-fit svg[data-visual-component]');
+   if(root){
+    let svg=root;
+    while(svg.ownerSVGElement)svg=svg.ownerSVGElement;
+    if(svg!==item.el)svg.dataset.visualCenter='1';
+   }
+   if(item.el.parentElement)changed.add(item.el.parentElement);
+  }
+  for(const grid of changed){
+   if(!grid.matches('.demo-grid,.split')&&!(grid instanceof HTMLElement&&getComputedStyle(grid).display==='grid'))continue;
+   const children=Array.from(grid.children),shown=children.filter(el=>!el.hasAttribute('data-visual-suppressed'));
+   if(!shown.length){grid.dataset.visualSuppressed='1';continue}
+   if(shown.length===1||grid.matches('.demo-grid,.split')){
+    const cols=getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+    const count=Math.min(shown.length,cols);
+    grid.style.gridTemplateColumns='repeat('+count+',minmax(0,1fr))';
+    if(count===1){grid.style.justifyItems='center';for(const el of shown){el.style.gridColumn='1';if(el.matches('.demo-box,.codebox,.demo-flow'))el.style.width='100%'}}
+   }
+  }
+ }
  const overrides=visualTextOverridesFor(s,st,n);if(overrides.length)applyTextItems(visualTextItems(stage,s,st,n),new Map(overrides.map(v=>[v.id,v.text])));
  }
  visualTextOverridesFor=scopedVisualTextOverridesFor;
  stageVisualFilter=applyVisualComponents;
- const visualStyle=document.createElement('style');visualStyle.textContent='#visualEditDialog{width:min(1120px,95vw);max-height:90vh;overflow:auto;padding:20px;border:1px solid var(--border-strong);border-radius:14px;background:var(--surface);color:var(--foreground)}.stage [data-visual-suppressed]{display:none!important}#visualEditDialog h2{font-size:20px;margin:0 0 6px}#visualEditDialog .visual-edit-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(220px,1fr);gap:16px;margin:14px 0}#visualEditPreview{width:100%;aspect-ratio:16/9;height:auto;min-height:0;background:var(--background);overflow:hidden;position:relative}#visualEditPreview [data-visual-component]:hover:not(:has([data-visual-component]:hover)),#visualEditPreview [data-visual-editor-highlight]{outline:2px solid #3291ff;outline-offset:2px;cursor:pointer}#visualEditItems{max-height:48vh;overflow:auto;display:flex;flex-direction:column;gap:6px}#visualEditItems label{display:flex;align-items:flex-start;gap:9px;border:1px solid var(--border-strong);border-radius:7px;padding:8px;font-size:13px;overflow-wrap:anywhere;cursor:pointer}#visualEditItems label input{margin-top:3px;flex:none;accent-color:#3291ff}#visualEditItems label span{flex:1;min-width:0}#visualEditItems label small{display:block;color:var(--muted-foreground);font-size:11px;margin-bottom:3px}#visualEditItems label:has(input:not(:checked)){opacity:.6}#visualEditDialog .visual-edit-footer{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}#visualEditStatus{margin-right:auto;color:var(--muted-foreground);font-size:12px}@media(max-width:700px){#visualEditDialog .visual-edit-layout{grid-template-columns:1fr}#visualEditItems{max-height:32vh}}';document.head.appendChild(visualStyle);
+ const visualStyle=document.createElement('style');visualStyle.textContent=`#visualEditDialog{width:min(1120px,95vw);max-height:90vh;overflow:auto;padding:20px;border:1px solid var(--border-strong);border-radius:14px;background:var(--surface);color:var(--foreground)}.stage [data-visual-suppressed]{display:none!important}#visualEditDialog h2{font-size:20px;margin:0 0 6px}#visualEditDialog .visual-edit-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(220px,1fr);gap:16px;margin:14px 0}#visualEditPreview{width:100%;aspect-ratio:16/9;height:auto;min-height:0;background:var(--background);overflow:hidden;position:relative}#visualEditPreview [data-visual-component]:hover:not(:has([data-visual-component]:hover)),#visualEditPreview [data-visual-editor-highlight]{outline:2px solid #3291ff;outline-offset:2px;cursor:pointer}
+#visualEditDialog .visual-edit-layout>div{min-width:0}
+#visualEditItems{max-height:min(52vh,580px);display:flex;flex-direction:column;min-width:0;border:1px solid var(--border-strong);border-radius:10px;background:var(--background);overflow:hidden}
+#visualEditItems[hidden],#visualEditItems [hidden]{display:none!important}
+#visualEditItems .visual-tree-tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:9px 10px;background:var(--surface);border-bottom:1px solid var(--border-strong)}
+#visualEditItems .visual-tree-tools strong{font-size:13px;margin-right:auto}
+#visualEditItems .visual-tree-tools button{font-size:12px;padding:5px 8px}
+#visualEditItems ul{list-style:none;margin:0;padding:0;min-width:0}
+#visualEditItems #visualTreeList{overflow:auto;overscroll-behavior:contain;min-height:0;padding:6px;scrollbar-gutter:stable}
+#visualEditItems ul ul{margin-left:14px;border-inline-start:1px solid var(--border-strong);padding-left:4px}
+#visualEditItems li{display:block;margin:0;min-width:0}
+#visualEditItems .visual-tree-row{display:flex;align-items:center;min-height:35px;border-radius:6px;padding:1px 5px 1px 0;font-size:13px;gap:1px}
+#visualEditItems .visual-tree-row:hover,#visualEditItems .visual-tree-row:focus-within{background:var(--muted-surface)}
+#visualEditItems .visual-tree-row label{display:flex;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer;padding:6px 0;line-height:1.4}
+#visualEditItems .visual-tree-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#visualEditItems .visual-tree-row:hover .visual-tree-name{color:var(--foreground)}
+#visualEditItems .visual-tree-row small{color:var(--muted-foreground);font-weight:500;white-space:nowrap;font-size:11px}
+#visualEditItems .visual-tree-row input{flex:none;width:15px;height:15px;margin:0;cursor:pointer;accent-color:#3291ff}
+#visualEditItems .visual-tree-row[data-visual-state="off"] .visual-tree-name{color:var(--muted-foreground)}
+#visualEditItems .visual-tree-row[data-visual-state="mixed"] input{accent-color:#69abff}
+#visualEditItems .visual-tree-arrow,#visualEditItems .visual-tree-leaf{display:grid;place-items:center;flex:none;width:26px;height:26px;padding:0;border:0;background:transparent;color:var(--muted-foreground)}
+#visualEditItems .visual-tree-arrow:hover{background:var(--border-strong);color:var(--foreground)}
+#visualEditItems .visual-tree-arrow:before{content:"";width:7px;height:7px;display:block;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:rotate(-45deg)}
+#visualEditItems .visual-tree-arrow[aria-expanded="true"]:before{transform:rotate(45deg);margin-top:-3px}
+#visualEditItems .visual-tree-leaf:before{content:"";display:block;width:4px;height:4px;background:var(--border-strong);border-radius:50%}
+#visualEditItems .visual-tree-arrow+label .visual-tree-name{font-weight:650}
+#visualEditItems button:focus-visible,#visualEditItems input:focus-visible{outline:2px solid #3291ff;outline-offset:1px}
+@media(max-width:700px){#visualEditItems ul ul{margin-left:9px}#visualEditItems .visual-tree-row small{font-size:10px}}
+#visualEditDialog .visual-edit-footer{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}#visualEditStatus{margin-right:auto;color:var(--muted-foreground);font-size:12px}@media(max-width:700px){#visualEditDialog .visual-edit-layout{grid-template-columns:1fr}#visualEditItems{max-height:32vh}}`;document.head.appendChild(visualStyle);
  function openVisualEditor(initialMode='hide'){
  if(isStudent||view!=='teacher')return;
  if(initialMode==='text'&&!$('current')?.querySelector('.stage')){notify('코드 작성 화면은 문구 편집 대상이 아닙니다.');return}
@@ -2054,21 +2157,87 @@ const referenceTools=document.createElement('div');referenceTools.className='not
  const d=getD(s,scene,st);$('visualEditPhase').textContent=courseLabel(step)+' · '+(scene+1)+(d.mode==='base'?' · 기본 자료':'-'+(d.phase+1));
  const preview=$('visualEditPreview'),list=$('visualEditItems'),textList=$('visualTextItems'),status=$('visualEditStatus'),controls=new Map(),textControls=new Map();
  let mode=initialMode,liveText=new Map(),liveComponents=new Map();dlg.showModal();
- function updateStatus(){status.textContent='현재 단계 '+Array.from(controls.keys()).filter(id=>draft.has(id)).length+'개 숨김 · '+Array.from(liveText.keys()).filter(id=>draftText.has(id)).length+'개 문구 수정'}
+ function updateStatus(){status.textContent='현재 단계 '+Array.from(controls.values()).filter(input=>!input.checked).length+'개 숨김 · '+Array.from(liveText.keys()).filter(id=>draftText.has(id)).length+'개 문구 수정'}
  function redraw(){normalPutStage(preview,{...s,hiddenVisuals:[...draft],visualTextOverrides:[]},st,scene);const stage=preview.querySelector('.stage'),components=visualComponents(stage,s,st,scene),texts=visualTextItems(stage,s,st,scene);liveText=new Map(texts.map(t=>[t.id,t]));liveComponents=new Map(components.map(t=>[t.id,t]));applyTextItems(texts,draftText);fit(preview);return {components,texts}}
- function setMode(next){mode=next;dlg.dataset.editMode=mode;list.hidden=mode!=='hide';textList.hidden=mode!=='text';$('visualHideMode').setAttribute('aria-pressed',String(mode==='hide'));$('visualTextMode').setAttribute('aria-pressed',String(mode==='text'));$('visualEditHint').textContent=mode==='hide'?'미리보기의 개별 도형·선·문구를 클릭하거나 목록 체크를 해제하세요. 그림 그룹은 목록에서 한꺼번에 숨길 수 있습니다. 원본은 삭제되지 않습니다.':'미리보기의 글자를 클릭하거나 오른쪽 목록에서 문구를 수정하세요. 코드, 계산값, 입력 컨트롤은 변경하지 않습니다.'}
+ function setMode(next){mode=next;dlg.dataset.editMode=mode;list.hidden=mode!=='hide';textList.hidden=mode!=='text';$('visualHideMode').setAttribute('aria-pressed',String(mode==='hide'));$('visualTextMode').setAttribute('aria-pressed',String(mode==='text'));$('visualEditHint').textContent=mode==='hide'?'화살표로 하위 목록을 접거나 펼칠 수 있습니다. 그룹의 체크를 해제하면 하위 요소도 함께 숨겨집니다. 미리보기에서 요소를 눌러도 숨길 수 있습니다.':'미리보기의 글자를 클릭하거나 오른쪽 목록에서 문구를 수정하세요. 코드, 계산값, 입력 컨트롤은 변경하지 않습니다.'}
  const {components:items,texts}=redraw(),names={card:'카드',code:'코드 박스',diagram:'그림/흐름',heading:'제목',text:'설명 문구',svggroup:'그림 그룹',svgshape:'도형/선',svgtext:'그림 문구'};
- if(!items.length){const empty=document.createElement('p');empty.textContent='이 단계에 지원되는 표시 요소가 없습니다.';list.appendChild(empty)}
- for(const item of items){const label=document.createElement('label'),input=document.createElement('input'),text=document.createElement('span'),kind=document.createElement('small');input.type='checkbox';input.checked=!draft.has(item.id);input.dataset.visualEditId=item.id;kind.textContent=names[item.kind];label.style.marginInlineStart=Math.min(item.depth||0,5)*12+'px';label.dataset.visualEditKind=item.kind;label.addEventListener('pointerenter',()=>liveComponents.get(item.id)?.el.setAttribute('data-visual-editor-highlight','1'));label.addEventListener('pointerleave',()=>liveComponents.get(item.id)?.el.removeAttribute('data-visual-editor-highlight'));text.append(kind,document.createTextNode(item.label));label.append(input,text);list.appendChild(label);controls.set(item.id,input);input.onchange=()=>{if(input.checked)draft.delete(item.id);else if(draft.size<512)draft.add(item.id);else{input.checked=true;notify('장면당 최대 512개 요소를 숨길 수 있습니다.');return}redraw();updateStatus()}}
+ const tree=visualTree(items),rows=new Map(),branches=new Map();
+ const treeTools=document.createElement('div'),treeList=document.createElement('ul');
+ treeTools.className='visual-tree-tools';treeList.id='visualTreeList';treeList.setAttribute('aria-label','시연 요소 계층');
+ const title=document.createElement('strong');title.textContent='요소 목록';treeTools.append(title);
+ list.append(treeTools,treeList);
+ function expandNode(id,open){
+  const branch=branches.get(id);if(!branch)return;
+  branch.button.setAttribute('aria-expanded',String(open));branch.group.hidden=!open;
+  const label=branch.name+(open?' 접기':' 펼치기');
+  branch.button.setAttribute('aria-label',label);branch.button.title=label;
+ }
+ function refreshChecks(){
+  const states=visualTreeStates(tree.roots,draft);
+  for(const [id,input] of controls){
+   const value=states.get(id);input.checked=value!=='off';input.indeterminate=value==='mixed';
+   rows.get(id).dataset.visualState=value;
+  }
+ }
+ function showTreeItem(id){
+  const node=tree.byId.get(id);if(!node)return;
+  for(let p=node.parent;p;p=p.parent)expandNode(p.id,true);
+  const row=rows.get(id),area=treeList.getBoundingClientRect(),box=row.getBoundingClientRect();
+  treeList.scrollTop+=(box.top+box.bottom-area.top-area.bottom)/2;
+ }
+ function appendBranch(node,parent,depth){
+  const li=document.createElement('li'),row=document.createElement('div'),label=document.createElement('label'),input=document.createElement('input'),text=document.createElement('span'),kind=document.createElement('small');
+  row.className='visual-tree-row';row.dataset.visualRow=node.id;rows.set(node.id,row);li.append(row);parent.append(li);
+  const branch=node.children.length>0;
+  if(branch){
+   const button=document.createElement('button'),group=document.createElement('ul');
+   button.type='button';button.className='visual-tree-arrow';button.dataset.visualBranch=node.id;
+   group.id='visual-child-'+node.id;button.setAttribute('aria-controls',group.id);
+   branches.set(node.id,{button,group,name:node.label});
+   button.onclick=()=>expandNode(node.id,group.hidden);
+   row.append(button);li.append(group);expandNode(node.id,depth===0);
+  }else{const dot=document.createElement('span');dot.className='visual-tree-leaf';dot.setAttribute('aria-hidden','true');row.append(dot)}
+  input.type='checkbox';input.dataset.visualEditId=node.id;input.setAttribute('aria-label',node.label);
+  text.className='visual-tree-name';text.textContent=node.label;text.title=node.label;
+  kind.textContent=names[node.kind]+(branch?' · '+node.children.length:'');
+  label.dataset.visualEditKind=node.kind;label.append(input,text,kind);row.append(label);controls.set(node.id,input);
+  row.onpointerenter=()=>liveComponents.get(node.id)?.el.setAttribute('data-visual-editor-highlight','1');
+  row.onpointerleave=()=>liveComponents.get(node.id)?.el.removeAttribute('data-visual-editor-highlight');
+  row.onkeydown=e=>{
+   if(e.key==='ArrowLeft'){
+    e.preventDefault();if(branch&&!branches.get(node.id).group.hidden)expandNode(node.id,false);
+    else if(node.parent)controls.get(node.parent.id).focus();
+   }else if(e.key==='ArrowRight'&&branch){
+    e.preventDefault();if(branches.get(node.id).group.hidden)expandNode(node.id,true);else controls.get(node.children[0].id).focus();
+   }
+  };
+  input.onchange=()=>{
+   const next=setVisualBranch(draft,node,input.checked);
+   if(next.size>512){refreshChecks();notify('장면당 최대 512개 요소를 숨길 수 있습니다.');return}
+   draft.clear();for(const id of next)draft.add(id);
+   refreshChecks();redraw();updateStatus();
+  };
+  if(branch)for(const child of node.children)appendBranch(child,branches.get(node.id).group,depth+1);
+ }
+ for(const root of tree.roots)appendBranch(root,treeList,0);
+ if(branches.size){
+  for(const [open,caption] of [[true,'모두 펼치기'],[false,'모두 접기']]){
+   const button=document.createElement('button');button.type='button';button.textContent=caption;
+   button.id=open?'visualExpandAll':'visualCollapseAll';button.onclick=()=>{for(const id of branches.keys())expandNode(id,open);treeList.scrollTop=0};
+   treeTools.append(button);
+  }
+ }
+ if(!items.length){treeTools.hidden=true;treeList.hidden=true;const empty=document.createElement('p');empty.textContent='이 단계에 지원되는 표시 요소가 없습니다.';list.appendChild(empty)}
+ refreshChecks();
  if(!texts.length){const empty=document.createElement('p');empty.textContent='현재 단계에는 수정할 수 있는 일반 문구가 없습니다.';textList.appendChild(empty)}
  for(const item of texts){
  const wrap=document.createElement('div'),label=document.createElement('label'),input=document.createElement('textarea'),restore=document.createElement('button');wrap.className='visual-text-row';input.id='edit-'+item.id;input.dataset.visualTextEditId=item.id;input.maxLength=1000;input.rows=2;input.value=draftText.has(item.id)?draftText.get(item.id):item.original;label.htmlFor=input.id;label.textContent=item.original;restore.type='button';restore.textContent='원문 복원';wrap.append(label,input,restore);textList.appendChild(wrap);textControls.set(item.id,input);
  input.oninput=()=>{const original=item.original,value=input.value,previous=draftText.get(item.id),had=draftText.has(item.id);if(value===original)draftText.delete(item.id);else draftText.set(item.id,value);try{checkedVisualTextOverrides(Array.from(draftText,([id,text])=>({id,text})))}catch(error){if(had)draftText.set(item.id,previous);else draftText.delete(item.id);input.value=had?previous:original;notify(error.message);return}const current=liveText.get(item.id);if(current)current.el.textContent=value;fit(preview);updateStatus()};
  restore.onclick=()=>{input.value=item.original;input.dispatchEvent(new Event('input'))};
  }
- preview.onclick=e=>{if(mode==='text'){const el=e.target.closest?.('[data-visual-text-id]'),input=el&&textControls.get(el.dataset.visualTextId);if(input){e.preventDefault();input.focus();input.scrollIntoView({block:'nearest'});input.select()}return}const el=e.target.closest?.('[data-visual-component]'),input=el&&controls.get(el.dataset.visualComponent);if(input){e.preventDefault();input.checked=false;input.dispatchEvent(new Event('change'))}};
+ preview.onclick=e=>{if(mode==='text'){const el=e.target.closest?.('[data-visual-text-id]'),input=el&&textControls.get(el.dataset.visualTextId);if(input){e.preventDefault();input.focus();input.scrollIntoView({block:'nearest'});input.select()}return}const el=e.target.closest?.('[data-visual-component]'),input=el&&controls.get(el.dataset.visualComponent);if(input){e.preventDefault();showTreeItem(el.dataset.visualComponent);input.checked=false;input.dispatchEvent(new Event('change'))}};
  $('visualHideMode').onclick=()=>setMode('hide');$('visualTextMode').onclick=()=>setMode('text');
- $('visualEditReset').onclick=()=>{for(const id of [...draft])if(id.startsWith('v1-'+scope+'-'))draft.delete(id);for(const id of [...draftText.keys()])if(id.startsWith('t1-'+scope+'-'))draftText.delete(id);for(const input of controls.values())input.checked=true;for(const item of texts)textControls.get(item.id).value=item.original;redraw();updateStatus()};
+ $('visualEditReset').onclick=()=>{for(const id of [...draft])if(id.startsWith('v1-'+scope+'-'))draft.delete(id);for(const id of [...draftText.keys()])if(id.startsWith('t1-'+scope+'-'))draftText.delete(id);refreshChecks();for(const item of texts)textControls.get(item.id).value=item.original;redraw();updateStatus()};
  $('visualEditCancel').onclick=()=>dlg.close();
  $('visualEditApply').onclick=()=>{if(DATA.step!==step||idx!==scene){dlg.close();return}const entry={...(edits[scene]||{})};try{if(draft.size)entry.hiddenVisuals=checkedHiddenVisuals([...draft]);else delete entry.hiddenVisuals;if(draftText.size)entry.visualTextOverrides=checkedVisualTextOverrides(Array.from(draftText,([id,text])=>({id,text})));else delete entry.visualTextOverrides}catch(error){notify(error.message);return}if(Object.keys(entry).length)edits[scene]=entry;else delete edits[scene];const ok=save();dlg.close();refreshVisual();notify(ok?'시연 요소 및 문구 설정을 저장했습니다.':'현재 세션에만 적용했습니다. 저장 공간을 확인해 주세요.')};
  setMode(mode);updateStatus();
