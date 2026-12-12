@@ -1089,6 +1089,37 @@ try {
   for(let i=0;i<40;i++){const disk=JSON.parse(store.readStorage()['physicalai-lecture-stepM01-v1']||'{}');if(disk[128]?.visualTextOverrides?.[0]?.text===editedVisualText)break;await new Promise(resolve=>setTimeout(resolve,100));}
   assert.deepEqual(JSON.parse(store.readStorage()['physicalai-lecture-stepM01-v1'])[128].visualTextOverrides,expectedTextOverride);
   results.push('M01 visual text editing: live preview, plain-text safety, independent hide controls, per-phase sync, cancel/reset, JSON and portable data persistence');
+  // Inline SVG parts are independently editable, grouped, and synchronized without hiding the complete diagram.
+  await teacher.evaluate(()=>{nav(2);document.querySelector('#d-reset').click();for(let i=0;i<4;i++)document.querySelector('#d-next').click();});
+  await teacher.locator('#visualEdit').click();await teacher.locator('#visualEditDialog[open]').waitFor();
+  const svgPreview=teacher.locator('#visualEditPreview [data-m01-ram-cpu-proximity]');
+  const cpuGroup=svgPreview.locator('[data-visual-key="cpu-socket"]'),signalGroup=svgPreview.locator('[data-visual-key="signal-paths"]'),ramGroup=svgPreview.locator('[data-visual-key="ram-slot-one"]');
+  const boardPart=svgPreview.locator('[data-visual-key="board"]'),boardText=svgPreview.locator('[data-visual-key="board-label"]');
+  assert.equal(await svgPreview.locator('rect[x="109"],rect[x="842"],path[d^="M854"]').count(),0);
+  const partIds=await Promise.all([cpuGroup,signalGroup,ramGroup,boardPart,boardText].map(el=>el.getAttribute('data-visual-component')));
+  assert.equal(new Set(partIds).size,5);assert.ok(partIds.every(id=>/^v1-[a-f0-9]{8}-svgpart-/.test(id)));
+  const svgToggle=id=>teacher.locator('#visualEditItems input[data-visual-edit-id="'+id+'"]');
+  await svgToggle(partIds[1]).uncheck();await signalGroup.waitFor({state:'hidden'});await cpuGroup.waitFor({state:'visible'});await ramGroup.waitFor({state:'visible'});await svgPreview.waitFor({state:'visible'});
+  await boardText.click();assert.equal(await svgToggle(partIds[4]).isChecked(),false);await boardText.waitFor({state:'hidden'});await boardPart.waitFor({state:'visible'});
+  const linePart=signalGroup.locator('path').first(),lineId=await linePart.getAttribute('data-visual-component');
+  await svgToggle(partIds[1]).check();await signalGroup.waitFor({state:'visible'});
+  await svgToggle(lineId).uncheck();await linePart.waitFor({state:'hidden'});await signalGroup.locator('path').nth(1).waitFor({state:'visible'});
+  await svgToggle(partIds[2]).uncheck();await ramGroup.waitFor({state:'hidden'});await svgPreview.locator('[data-visual-key="ram-slot-two"]').waitFor({state:'visible'});
+  await shot(teacher,'m01-svg-element-editor');
+  await teacher.locator('#visualEditApply').click();
+  for(const receiver of [teacher,popup,student]){const root=receiver===teacher?'#current':'#studentPreview',pic=receiver.locator(root+' [data-m01-ram-cpu-proximity]');await pic.waitFor({state:'visible'});await pic.locator('[data-visual-key="ram-slot-one"]').waitFor({state:'hidden'});await pic.locator('[data-visual-key="ram-slot-two"]').waitFor({state:'visible'});await pic.locator('[data-visual-key="board-label"]').waitFor({state:'hidden'});await pic.locator('[data-visual-key="signal-paths"] path').first().waitFor({state:'hidden'});await pic.locator('[data-visual-key="signal-paths"] path').nth(1).waitFor({state:'visible'});}
+  const svgSaved=[partIds[4],lineId,partIds[2]];
+  assert.deepEqual(await teacher.evaluate(()=>buildNotesBackupData().courses.M01[136].hiddenVisuals),svgSaved);
+  await teacher.locator('#d-next').click();await teacher.locator('#visualEdit').click();
+  const otherSvg=teacher.locator('#visualEditPreview [data-m01-ram-volatility]'),otherGroup=otherSvg.locator('[data-m01-ram-power-state="off"]'),otherId=await otherGroup.getAttribute('data-visual-component');
+  assert.ok(/^v1-[a-f0-9]{8}-svgpart-/.test(otherId));await svgToggle(otherId).uncheck();await otherGroup.waitFor({state:'hidden'});await otherSvg.locator('[data-m01-ram-power-state="on"]').waitFor({state:'visible'});
+  await teacher.locator('#visualEditCancel').click();await teacher.locator('#current [data-m01-ram-power-state="off"]').waitFor({state:'visible'});
+  await teacher.locator('#d-prev').click();await teacher.locator('#visualEdit').click();assert.equal(await svgToggle(partIds[2]).isChecked(),false);assert.equal(await svgToggle(lineId).isChecked(),false);
+  await teacher.locator('#visualEditReset').click();await ramGroup.waitFor({state:'visible'});await boardText.waitFor({state:'visible'});await linePart.waitFor({state:'visible'});
+  await teacher.locator('#visualEditApply').click();
+  for(const receiver of [teacher,popup,student]){const root=receiver===teacher?'#current':'#studentPreview';await receiver.locator(root+' [data-visual-key="ram-slot-one"]').waitFor({state:'visible'});}
+  results.push('Inline SVG independent group, shape, line and text selection: preview, sibling isolation, popup/LAN sync, backup, phase isolation, cancel/reset');
+
 
 
   await teacher.locator('#end').click();
