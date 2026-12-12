@@ -1148,6 +1148,8 @@ try {
   };
   const fullBox=await otherSvg.getAttribute('viewBox');
   await svgToggle(otherId).uncheck();await svgToggle(restartId).uncheck();
+  assert.equal(await otherSvg.locator('[data-visual-between]').count(),2);
+  assert.equal(await otherSvg.locator('[data-visual-between]:visible').count(),0);
   const centeredBox=await assertCentered(otherSvg);
   assert.notEqual(centeredBox,fullBox);
   await teacher.evaluate(()=>{const p=document.getElementById('visualEditPreview');fit(p);fit(p)});
@@ -1166,6 +1168,7 @@ try {
   await teacher.locator('#visualEdit').click();await checkVisualChildren(otherId,false);await checkVisualChildren(restartId,false);
   await teacher.locator('#visualEditReset').click();
   assert.equal(await otherSvg.getAttribute('viewBox'),fullBox);await checkVisualChildren(otherId,true);
+  assert.equal(await otherSvg.locator('[data-visual-between]:visible').count(),2);
   await teacher.locator('#visualEditApply').click();
   for(const receiver of [teacher,popup,student]){
     const root=receiver===teacher?'#current':'#studentPreview';

@@ -1293,3 +1293,18 @@ test('Visual recentering preserves viewBox size, includes transformed bounds and
  box={x:-26,y:40,width:0,height:100};center(wrap);assert.equal(vb.x,-576);assert.equal(vb.y,-75);
  box={x:0,y:0,width:0,height:0};center(wrap);assert.equal(updates,2);
 });
+
+test('Arrows between two visual groups follow the endpoints, without changing explicit settings',()=>{
+ const {visualTree,visualTreeStates}=editorHierarchy();
+ const root={dataset:{visualComponent:'svg'},namespaceURI:'http://www.w3.org/2000/svg'};
+ const tree=visualTree([{id:'svg',el:root},...['a','ab','b','bc','c'].map(id=>({id,el:{dataset:{visualBetween:id.length===2?'true':undefined},parentElement:{closest:()=>root}}}))]);
+ const hidden=new Set(['a','bc']),detached=new Set();
+ const states=visualTreeStates(tree.roots,hidden,detached);
+ assert.deepEqual([...detached],['ab']);assert.equal(states.get('ab'),'off');assert.equal(states.get('bc'),'off');
+ assert.deepEqual([...hidden],['a','bc']);
+ hidden.delete('a');
+ const restored=visualTreeStates(tree.roots,hidden);
+ assert.equal(restored.get('ab'),'on');assert.equal(restored.get('bc'),'off');
+ assert.equal(visualTreeStates(tree.roots,new Set(['a','b','c'])).get('svg'),'off');
+ assert.equal((page.match(/data-visual-between=/g)||[]).length,6);
+});
