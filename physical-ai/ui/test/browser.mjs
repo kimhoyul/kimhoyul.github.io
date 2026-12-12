@@ -1109,7 +1109,7 @@ try {
   await teacher.locator('#visualEditApply').click();
   for(const receiver of [teacher,popup,student]){const root=receiver===teacher?'#current':'#studentPreview',pic=receiver.locator(root+' [data-m01-ram-cpu-proximity]');await pic.waitFor({state:'visible'});await pic.locator('[data-visual-key="ram-slot-one"]').waitFor({state:'hidden'});await pic.locator('[data-visual-key="ram-slot-two"]').waitFor({state:'visible'});await pic.locator('[data-visual-key="board-label"]').waitFor({state:'hidden'});await pic.locator('[data-visual-key="signal-paths"] path').first().waitFor({state:'hidden'});await pic.locator('[data-visual-key="signal-paths"] path').nth(1).waitFor({state:'visible'});}
   const svgSaved=[partIds[4],lineId,partIds[2]];
-  assert.deepEqual(await teacher.evaluate(()=>buildNotesBackupData().courses.M01[138].hiddenVisuals),svgSaved);
+  assert.deepEqual(await teacher.evaluate(()=>buildNotesBackupData().courses.M01[139].hiddenVisuals),svgSaved);
   await teacher.locator('#d-next').click();await teacher.locator('#visualEdit').click();
   const otherSvg=teacher.locator('#visualEditPreview [data-m01-ram-volatility]'),otherGroup=otherSvg.locator('[data-m01-ram-power-state="off"]'),otherId=await otherGroup.getAttribute('data-visual-component');
   assert.ok(/^v1-[a-f0-9]{8}-svgpart-/.test(otherId));await svgToggle(otherId).uncheck();await otherGroup.waitFor({state:'hidden'});await otherSvg.locator('[data-m01-ram-power-state="on"]').waitFor({state:'visible'});
