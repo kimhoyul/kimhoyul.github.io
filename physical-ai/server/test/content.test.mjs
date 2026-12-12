@@ -905,11 +905,11 @@ test('900-hour curriculum accounts for assigned and unallocated hours; planned S
 
 test('M01 beginner-first rebuilt course uses its own timing and preserves the earlier layout as archived rows',()=>{
  const c=lessonData().find(c=>c.step==='M01'),l=JSON.parse(page.match(/^const M01_LESSON = (\{.*\});$/m)[1]),t=JSON.parse(page.match(/^const M01_TIMING = (\{.*\});$/m)[1]);
- assert.equal(c.slides.length,26);assert.equal(Object.keys(l).length,26);assert.equal(t.phases,175);assert.equal(t.total,820);assert.equal(t.scheduledHours,15);assert.equal(t.unallocatedHours,9);
+ assert.equal(c.slides.length,26);assert.equal(Object.keys(l).length,26);assert.equal(t.phases,179);assert.equal(t.total,813);assert.equal(t.scheduledHours,15);assert.equal(t.unallocatedHours,9);
  assert.equal(l['M01-01'][0][0],'프로그래밍 수업의 첫 시간');assert.equal(l['M01-01'][0][3],1);assert.ok(l['M01-01'][0][1].includes('프로그래밍 수업의 첫 시간'));assert.ok(l['M01-01'][0][1].includes('평소에 사용하는 프로그램'));assert.equal(l['M01-01'][0][2].kind,'cards');assert.equal(l['M01-01'][0][2].items.length,3);assert.ok(!/컴파일러|링커|인터프리터|빌드|개발 도구|작업 폴더/.test(l['M01-01'][0][1]+JSON.stringify(l['M01-01'][0][2])));assert.equal(l['M01-01'][1][0],'우리가 매일 사용하는 프로그램');assert.ok(l['M01-01'][1][1].includes('계산기'));assert.ok(!/컴파일러|링커|인터프리터/.test(l['M01-01'][1][1]));
  const sums={설명:0,시연:0,실습:0,검증:0},parts={'1':0,'2':0,'3':0,'4':0};let count=0;
  for(let i=0;i<c.slides.length;i++){const ps=l['M01-'+String(i+1).padStart(2,'0')];assert.equal(c.slides[i].notes,ps.map(p=>p[1]).join('\n\n'));assert.equal(c.slides[i].cards.length,ps.length);assert.ok(!/예상 \d+분/.test(c.slides[i].sub));for(const p of ps){assert.ok(p[0]&&p[1]&&p[2].kind&&p[3]>0&&p[5]);assert.ok(!/^\[(?:설명|시연|실습|검증) · \d+분\]/.test(p[1]));sums[p[4]]+=p[3];parts[String(Number(c.slides[i].section.match(/PART (\d+)/)[1]))]+=p[3];count++;}}
- assert.equal(count,t.phases);assert.deepEqual(parts,t.parts);assert.deepEqual(sums,t.kinds);assert.equal(Object.values(parts).reduce((a,b)=>a+b,0),t.total);assert.equal(t.scheduledHours*60-t.total,80);
+ assert.equal(count,t.phases);assert.deepEqual(parts,t.parts);assert.deepEqual(sums,t.kinds);assert.equal(Object.values(parts).reduce((a,b)=>a+b,0),t.total);assert.equal(t.scheduledHours*60-t.total,87);
  assert.equal(lessonData().slice(0,8).map(c=>c.step).join(','),'01,02,03,04,05,06,07,08');assert.ok(!page.includes('m01-phase-time'));assert.ok(page.includes("case'flow':return flow(v.items,-1);"));
  const legacy={phaseNotes:['old custom'],phaseStudentVisible:[false],hiddenVisuals:['v1-12345678-card-12345678-0']},disk={stepM01:{0:legacy,17:{notes:'old last'},100:{phaseNotes:['old first page'],phaseStudentVisible:[false]},126:{phaseNotes:['new intro'],phaseStudentVisible:[true]}}},h=editHarness(disk),rows=h.readEdits('stepM01');
  assert.equal(rows[0].phaseNotes[0],'new intro');assert.deepEqual(rows.retiredLayout0,legacy);assert.equal(rows.retiredLayout17.notes,'old last');assert.equal(rows.retiredLayout100.phaseNotes[0],'old first page');assert.equal(rows[1],undefined);assert.equal(h.persistEdits('stepM01',rows),true);assert.deepEqual(disk.stepM01[0],legacy);const b=h.buildNotesBackupData().courses.M01;assert.deepEqual(b[0],legacy);assert.equal(b[100].phaseNotes[0],'old first page');assert.equal(b[126].phaseNotes[0],'new intro');assert.equal(b[128].phaseNotes[0],'new intro');assert.equal(b[128].phaseNotes.length,15);assert.equal(b[17].notes,'old last');
@@ -925,15 +925,15 @@ test('M01 second page preserves both archived layouts, shifts stable notes and r
 
 test('M01 sequence introduces prerequisites and retains real practical checkpoints',async()=>{
  const l=JSON.parse(page.match(/^const M01_LESSON = (\{.*\});$/m)[1]),p=(n,i)=>l['M01-'+String(n).padStart(2,'0')][i-1],d=await readFile(new URL('../../M01-LECTURE-PLAN.md',import.meta.url),'utf8');
- assert.ok(p(2,10)[1].includes('컴파일러'));assert.ok(p(3,4)[1].includes('RAM'));assert.ok(p(4,3)[1].includes('50'));assert.ok(p(5,3)[1].includes('notes.txt'));assert.ok(p(8,5)[1].includes('링커'));
+ assert.ok(p(2,10)[1].includes('컴파일러'));assert.ok(p(3,4)[1].includes('RAM'));assert.ok(p(4,3)[1].includes('사과와 귤'));assert.ok(p(5,3)[1].includes('notes.txt'));assert.ok(p(8,5)[1].includes('링커'));
  const a=JSON.stringify(l);for(const x of ['F10','git diff --cached','feature/review-owner','Files changed','cl /EHsc','git rev-parse HEAD:smoke.cpp','Ctrl+O','chmod u-x','Permission denied','CLONE_FAILED','g++ smoke.cpp -o smoke && ./smoke','M01_FINAL'])assert.ok(a.includes(x),x);
- assert.ok(d.includes('820분')&&d.includes('9시간')&&d.includes('설치 대기'));for(const ps of Object.values(l))for(const p of ps)assert.ok(d.includes(p[5]));
+ assert.ok(d.includes('813분')&&d.includes('9시간')&&d.includes('설치 대기'));for(const ps of Object.values(l))for(const p of ps)assert.ok(d.includes(p[5]));
 });
 
 
 test('M01 content keys remain sequential while saved scene IDs are isolated from the previous curriculum',()=>{
  const l=JSON.parse(page.match(/^const M01_LESSON = (\{.*\});$/m)[1]);const keyLine=page.split('\n').find(line=>line.startsWith('const key=(s,n)=>'));
- const f=new Function(lessonIds()+'\n'+keyLine+'\nreturn {key,sourceSceneIndex};')();for(let i=0;i<26;i++){assert.equal(f.sourceSceneIndex('M01',i),i===0?128:i===1?132:i===2?146:i===3?147:100+i);assert.ok(l[f.key({step:'M01'},i)]);}
+ const f=new Function(lessonIds()+'\n'+keyLine+'\nreturn {key,sourceSceneIndex};')();for(let i=0;i<26;i++){assert.equal(f.sourceSceneIndex('M01',i),i===0?128:i===1?132:i===2?146:i===3?148:100+i);assert.ok(l[f.key({step:'M01'},i)]);}
  assert.ok(page.includes("if(s.step==='M01'&&n===0)return oldLayoutNotesText('M01');"));
 });
 
@@ -1382,15 +1382,15 @@ test('M01 146 archives 145, trims only the AI closing question, and starts a fre
  assert.deepEqual(imported.retiredLayout145,refOnly);
 });
 
-test('M01 page 4 follows the same forest scene and verifies the practice before file management',async()=>{
+test('M01 page 4 follows one sorter through program structure, data and logic with editable visuals',async()=>{
  const lesson=JSON.parse(page.match(/^const M01_LESSON = (\{.*\});$/m)[1]),p=lesson['M01-04'];
  const plan=(await readFile(new URL('../../M01-LECTURE-PLAN.md',import.meta.url),'utf8')).replace(/\r\n/g,'\n');
  const roadmap=await readFile(new URL('../../COURSE-ROADMAP.md',import.meta.url),'utf8');
  const section=plan.split('#### 04 · 데이터와 로직')[1].split('### PART 02')[0];
  const slide=lessonData().find(c=>c.step==='M01').slides[3];
  assert.deepEqual(slide.cards.map(v=>v[0]),p.map(v=>v[0]));
- assert.deepEqual(p.map(v=>v[2].kind),['forestData','forestLogic','forestEncounter','forestPractice','forestReview']);
- assert.deepEqual(p.map(v=>v[3]),[3,3,4,5,3]);
+ assert.deepEqual(p.map(v=>v[2].kind),["programUses","programParts","fruitSystem","fruitSignals","fruitTypes","fruitBranch","fruitCycle","controlFlow","programDesign"]);
+ assert.deepEqual(p.map(v=>v[3]),[1,1,1,1.5,1.5,1,1.5,1.5,1]);
  for(let i=0;i<4;i++){
    const key='M01-0'+(i+1),minutes=lesson[key].reduce((sum,v)=>sum+v[3],0);
    const title=lessonData().find(c=>c.step==='M01').slides[i].title;
@@ -1402,50 +1402,63 @@ test('M01 page 4 follows the same forest scene and verifies the practice before 
    assert.ok(roadmap.includes('| 4-'+(i+1)+' | '+title+' | '+mode+' | '+minutes+'분 |'));
  });
  assert.match(lesson['M01-03'].at(-1)[1],/방향키[\s\S]*캐릭터의 다음 위치/);
- assert.match(p[0][1],/^이때 CPU가 캐릭터의 다음 위치[\s\S]*10번 칸[\s\S]*데이터\(Data\)/);
- assert.match(p[1][1],/12번 칸[\s\S]*8번 칸[\s\S]*로직\(Logic\)/);
- assert.match(p[2][1],/12번 칸[\s\S]*몬스터[\s\S]*50에서 공격력/);
- assert.doesNotMatch(p[3][1],/20이 남|마이너스 10/);
- assert.match(p[4][1],/20이 남[\s\S]*마이너스 10[\s\S]*Game\.cpp[\s\S]*파일로 저장/);
+ assert.deepEqual([p[0][0],p[2][0],p[5][0]],['프로그램은 무엇으로 구성되어 있는가','데이터란 무엇인가','로직이란 무엇인가']);
+ assert.match(p[0][1],/^자, 이번엔 장치에 이어서 데이터와 로직[\s\S]*CPU[\s\S]*RAM[\s\S]*카카오톡/);
+ assert.match(p[1][1],/데이터\(Data\)[\s\S]*로직\(Logic\)[\s\S]*프로그램은 데이터와 그 데이터를 처리하는 로직으로 구성/);
+ assert.match(p[2][1],/사과와 귤[\s\S]*컨베이어 벨트[\s\S]*로봇 팔/);
+ assert.match(p[3][1],/이미지[\s\S]*위치[\s\S]*몇 개씩/);
+ assert.match(p[4][1],/정수[\s\S]*30\.5도[\s\S]*문자[\s\S]*참과 거짓[\s\S]*0과 1/);
+ assert.match(p[5][1],/사과라면 왼쪽[\s\S]*귤이라면 오른쪽/);
+ assert.match(p[6][1],/집고[\s\S]*내려놓[\s\S]*9개[\s\S]*10이라는 값[\s\S]*반복/);
+ assert.match(p[7][1],/순차[\s\S]*분기[\s\S]*반복/);
+ assert.match(p[8][1],/어떠한 데이터[\s\S]*규칙과 순서[\s\S]*Python[\s\S]*C\+\+[\s\S]*변수나 자료형[\s\S]*조건문, 반복문/);
+ assert.doesNotMatch(JSON.stringify(p),/몬스터|캐릭터|숲길|Game\.cpp|forestData/);
  assert.match(lesson['M01-05'][0][1],/SSD[\s\S]*파일[\s\S]*폴더/);
- const fn=page.slice(page.indexOf('function m01ForestLesson('),page.indexOf('function m01Visual(page,p)'));
+ const fn=page.slice(page.indexOf('function m01SorterLesson('),page.indexOf('function m01Visual(page,p)'));
  const render=new Function(fn+'\nreturn m01VisualContent')(),drawings=p.map(v=>render(v[2]));
+ const terms=["카카오톡","로직","왼쪽 · 사과 상자","인식 결과","30.5도","목적지 선택","9 + 1 = 10","Iteration","변수 · 자료형"];
  for(const [i,svg] of drawings.entries()){
-   assert.ok(svg.includes('data-m01-forest-lesson="'+p[i][2].kind+'"'));
+   assert.ok(svg.includes('data-m01-sorter-lesson="'+p[i][2].kind+'"'));
+   assert.ok(svg.includes(terms[i]),terms[i]);
+   assert.doesNotMatch(svg,/NaN|undefined/);
    const keys=[...svg.matchAll(/data-visual-key="([^"]+)"/g)].map(m=>m[1]);
    assert.ok(keys.length>=5);assert.equal(keys.length,new Set(keys).size);
    assert.equal(keys.length,(svg.match(/data-visual-label=/g)||[]).length);
  }
- const recap=new Function(lessonFn('m01HardwareRecap')+'\nreturn m01HardwareRecap()')();
- for(const svg of drawings.slice(0,3))for(const key of ['forest','forest-runner']){
-   const art=recap.split('data-visual-key="'+key+'"')[1].split('</g>')[0];
-   assert.ok(svg.includes(art.slice(art.indexOf('>')+1)));
- }
- assert.match(drawings[1],/10 \+ 2 = 12[\s\S]*10 − 2 = 8/);
- assert.match(drawings[2],/data-m01-game-hp="80"[\s\S]*80 − 30 = 50[\s\S]*data-m01-game-hp="50"/);
- assert.equal((drawings[3].match(/>\?<\/text>/g)||[]).length,6);
- assert.doesNotMatch(drawings[3],/50 − 30 = 20|20 − 30 = −10/);
- assert.match(drawings[4],/50 − 30 = 20[\s\S]*20 − 30 = −10[\s\S]*쓰러짐[\s\S]*Game\.cpp/);
+ assert.match(drawings[2],/카메라[\s\S]*왼쪽 · 사과 상자[\s\S]*오른쪽 · 귤 상자/);
+ assert.match(drawings[4],/X 150, Y 200[\s\S]*30\.5도[\s\S]*9개 · 귤 12개[\s\S]*0과 1/);
+ assert.match(drawings[5],/왼쪽 상자[\s\S]*오른쪽 상자/);
+ assert.match(drawings[6],/집기[\s\S]*상자로 이동[\s\S]*내려놓기[\s\S]*9 \+ 1 = 10[\s\S]*다음 과일/);
+ assert.match(drawings[7],/Sequence[\s\S]*Selection[\s\S]*Iteration/);
+ assert.match(drawings[8],/자료형[\s\S]*연산자[\s\S]*조건문[\s\S]*반복문/);
 });
 
-test('M01 147 preserves old page 4 in 103, migrates visibility once, and keeps resets and fresh edits across backup',()=>{
- const flags=[true,false,null,true,false];
- const old={phaseNotes:['old A','old B',null,'old C','old D'],phaseStudentVisible:flags,
-   noteReferences:[{id:'lesson',phase:0,start:0,quote:'old A',title:'example',image:''}],
+test('M01 page 4 archives both game layouts and migrates only the most recent visibility to the nine sorter phases',()=>{
+ const old={phaseNotes:['old data','old logic',null,'practice','review'],phaseStudentVisible:[false,true,null,false,true],
+   noteReferences:[{id:'lesson',phase:0,start:0,quote:'old data',title:'example',image:''}],
    hiddenVisuals:['v1-12345678-card-11111111-0'],visualTextOverrides:[{id:'t1-12345678-11223344-0',text:'old label'}]};
- const disk={stepM01:{103:old}},h=editHarness(disk),rows=h.readEdits('stepM01');
- assert.deepEqual(rows.retiredLayout103,old);
- assert.deepEqual(rows[3],{phaseStudentVisible:flags});
+ const earlier={phaseNotes:['first game lesson'],phaseStudentVisible:[true,false,true,null,false]};
+ const disk={stepM01:{103:earlier,147:old}},h=editHarness(disk),rows=h.readEdits('stepM01');
+ assert.deepEqual(rows.retiredLayout103,earlier);assert.deepEqual(rows.retiredLayout147,old);
+ assert.deepEqual(rows[3],{phaseStudentVisible:[false,false,false,false,false,true,null,false,true]});
+ assert.deepEqual(editHarness({stepM01:{103:earlier}}).readEdits('stepM01')[3],{phaseStudentVisible:[true,true,true,true,true,false,true,null,false]});
+ for(const prior of [{phaseNotes:old.phaseNotes},{phaseNotes:Array(5).fill(null)}]){
+   const noFlags=editHarness({stepM01:{103:earlier,147:prior}});
+   assert.equal(noFlags.readEdits('stepM01')[3],undefined);
+   assert.deepEqual(noFlags.buildNotesBackupData().courses.M01[147],prior);
+ }
  rows[3].phaseStudentVisible[1]=true;
- rows[3].phaseNotes=['updated data example',null,null,null,'updated review'];
- assert.ok(h.persistEdits('stepM01',rows));assert.deepEqual(disk.stepM01[103],old);
+ rows[3].phaseNotes=['updated intro',...Array(7).fill(null),'updated recap'];
+ rows[3].noteReferences=[{...old.noteReferences[0],phase:8,quote:'updated recap'}];
+ assert.ok(h.persistEdits('stepM01',rows));assert.deepEqual(disk.stepM01[103],earlier);assert.deepEqual(disk.stepM01[147],old);
  const b=h.buildNotesBackupData().courses.M01;
- assert.deepEqual(b[103],old);assert.deepEqual(b[147],rows[3]);
+ assert.deepEqual(b[103],earlier);assert.deepEqual(b[147],old);assert.deepEqual(b[148],rows[3]);
  assert.deepEqual(editHarness({stepM01:b}).readEdits('stepM01')[3],rows[3]);
- delete rows[3];assert.ok(h.persistEdits('stepM01',rows));
- const reset={phaseNotes:Array(5).fill(null)};
- assert.deepEqual(editHarness(disk).readEdits('stepM01')[3],reset);
- assert.deepEqual(h.buildNotesBackupData().courses.M01[147],reset);
- assert.deepEqual(h.buildNotesBackupData().courses.M01[103],old);
- assert.equal(editHarness({stepM01:{103:{phaseNotes:old.phaseNotes}}}).readEdits('stepM01')[3],undefined);
+ const reset={phaseNotes:Array(9).fill(null)};
+ for(const clear of [()=>{delete rows[3]},()=>{rows[3]={}}]){
+   clear();assert.ok(h.persistEdits('stepM01',rows));assert.deepEqual(editHarness(disk).readEdits('stepM01')[3],reset);
+   const saved=h.buildNotesBackupData().courses.M01;
+   assert.deepEqual(saved[148],reset);assert.deepEqual(saved[147],old);assert.deepEqual(saved[103],earlier);
+   assert.deepEqual(editHarness({stepM01:saved}).readEdits('stepM01')[3],reset);
+ }
 });
